@@ -48,6 +48,51 @@ class SubzoneTests(unittest.TestCase):
             assert(#chat==1)
         """)
 
+    def test_automatic_survey_batches_display_but_records_immediately(self):
+        self.lua.execute("""
+            C_Map.GetMapWorldSize=function() return 4000,3000 end
+            s.store[101]={{kind='interior',mapID=101,name='Meadow',x=1000,y=1000}}
+            s.index[101]=nil;s:Changed(101)
+            j.state.showSubzones=true;j.state.showSubzonePoints=true
+            c:Refresh();settle()
+
+            local timers={}
+            C_Timer={After=function(delay,fn)
+                assert(delay==4);timers[#timers+1]=fn
+            end}
+            local observer=c.subzoneObserver
+            local function walk()
+                px=px+.01;tick=tick+.25
+                observer.scripts.OnUpdate(observer,.25)
+                m.map:RenderSubzones()
+            end
+            s:Reset();sample('Meadow',.1,.1)
+            local first=m.map.subzoneModel
+            local revision=s:Revision(101)
+            for _=1,7 do walk();settle() end
+            assert(#s.store[101]==8 and s:Revision(101)==revision+7)
+            assert(m.map.subzoneModel==first and #timers==1,'Keep the published overlay during the batch')
+
+            walk();settle()
+            local next=m.map.subzoneModel
+            assert(next~=first and #next.rows==9,'Publish when the eighth new point arrives')
+            timers[1]();settle();assert(m.map.subzoneModel==next,'Ignore an expired batch timer')
+
+            walk();settle();assert(m.map.subzoneModel==next and #timers==2)
+            timers[2]();settle()
+            assert(#m.map.subzoneModel.rows==10,'Publish a lone point when the timer expires')
+
+            walk();settle();assert(#m.map.subzoneModel.rows==10)
+            px=px+.01
+            assert(s:RecordPoint());settle()
+            local edited=m.map.subzoneModel
+            assert(#edited.rows==12,'A manual point publishes itself and the pending observations')
+            timers[3]();settle();assert(m.map.subzoneModel==edited)
+
+            name='New area';walk();settle()
+            assert(m.map.subzoneModel.areas['New area'],'New area names are published immediately')
+        """)
+
     def test_existing_map_above_milestone_notifies_on_first_index(self):
         self.lua.execute("""
             local rows={}
@@ -243,7 +288,7 @@ class SubzoneTests(unittest.TestCase):
             function WorldMapFrame:GetCanvasScale() return canvas:GetScale() end
             function WorldMapFrame:GetMapID() return 101 end
             j.state.showSubzonesOnWorldMap=true;j.state.worldSubzoneLabels=true
-            j.state.subzoneLabelSize=7
+            j.state.worldSubzonePoints=true;j.state.subzoneLabelSize=7
             s.store[101]={{kind='interior',mapID=101,name='Meadow',x=5000,y=5000,at=100}}
             s:Changed(101)
             local control=c.worldSubzones;control:Refresh();settle()
@@ -253,10 +298,14 @@ class SubzoneTests(unittest.TestCase):
             assert(j.state.worldSubzoneLabelSize==12 and j.state.subzoneLabelSize==7)
             local overlay=control.overlay
             assert(overlay.subzoneLabels[1]:GetHeight()==16)
-            canvas:SetScale(2);control:Refresh();settle()
-            assert(overlay.subzoneLabels[1]:GetHeight()==28,'World labels grow with zoom')
-            canvas:SetScale(1);control:Refresh();settle()
-            assert(overlay.subzoneLabels[1]:GetHeight()==16,'World labels shrink with zoom')
+            local label,dot=overlay.subzoneLabels[1],overlay.subzoneDots[1]
+            canvas:SetScale(2);control:Refresh()
+            assert(not overlay.subzonePending and label==overlay.subzoneLabels[1])
+            assert(label:GetHeight()*overlay:GetEffectiveScale()==32,'World labels grow with the canvas')
+            assert(dot:GetWidth()*overlay:GetEffectiveScale()==3,'World dots keep a fixed screen size')
+            canvas:SetScale(1);control:Refresh()
+            assert(not overlay.subzonePending and label:GetHeight()*overlay:GetEffectiveScale()==16)
+            assert(dot:GetWidth()==3,'World dots recover their original local size')
             local reload=ns.CreateAtlasJournal(j.saved)
             assert(reload.state.worldSubzoneLabelSize==12 and reload.state.subzoneLabelSize==7)
             j.state.worldSubzoneLabels=false;control:Refresh();assert(not panel:IsShown())
@@ -537,8 +586,12 @@ class SubzoneTests(unittest.TestCase):
             control:Refresh();assert(not control.overlay,'Disabled overlay allocates no drawing widgets')
             j.state.showSubzones=true;j.state.showSubzoneLabels=true;j.state.showSubzonePoints=true
             assert(m.worldSubzones==nil,'World map filters replace the redundant Atlas checkbox')
-            j.state.showSubzonesOnWorldMap=true;control:Refresh();settle() -- Existing saved preference.
+            j.state.showSubzonesOnWorldMap=true;control:Refresh() -- Existing saved preference.
             local overlay=assert(control.overlay)
+            local opening=assert(overlay.subzonePending)
+            canvas:SetScale(1.25)
+            assert(overlay.subzonePending==opening,'Zoom leaves an in-flight zone build intact')
+            canvas:SetScale(1);settle()
             local function clickThrough()
                 assert(not overlay:IsMouseClickEnabled() and not overlay:IsMouseMotionEnabled() and not overlay.mouseWheel,
                     'Native map overlay must pass clicks, drags and wheel input through')
@@ -558,8 +611,13 @@ class SubzoneTests(unittest.TestCase):
             j.state.showSubzoneLabels=false;c:Refresh();settle()
             assert(overlay.subzoneModel==model,'Layer changes reuse geometry')
             for _,label in ipairs(overlay.subzoneLabels) do assert(not label:IsShown()) end
-            canvas:SetScale(2);settle();assert(overlay:GetWidth()==2000 and overlay:GetScale()==0.5)
-            assert(overlay.subzoneModel==model,'Zoom does not rebuild survey geometry')
+            local triangles=overlay.subzoneTriangles
+            for i=1,10 do
+                canvas:SetScale(1+i/10)
+                assert(not overlay.subzonePending,'Zoom keeps the existing textures and labels')
+            end
+            assert(overlay:GetWidth()==1000 and overlay:GetEffectiveScale()==2)
+            assert(overlay.subzoneModel==model and overlay.subzoneTriangles==triangles)
             j.state.showSubzoneLabels=true
             s.store[100]={{kind='interior',mapID=100,name='Dwarven District',x=5000,y=5000,at=100}}
             s:Changed(100)

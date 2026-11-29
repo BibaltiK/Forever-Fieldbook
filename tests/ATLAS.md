@@ -460,10 +460,11 @@ Existing rows are thinned when indexed on visiting/displaying their map. Only
 validated redundant samples are removed; unknown metadata and invalid rows
 remain. Unavailable dimensions retain the prior normalized-coordinate fallback.
 
-A shared coroutine worker targets 1 ms per frame across index, mesh and widget
-work. A bounded operation fallback applies without the profiling clock. Bounds,
-scalar queries, cooperative merge sorting and shared KD-tree scratch storage
-reduce work/allocation; empty or collinear hulls skip rasterization. The mesh
+A shared coroutine worker targets 4 ms per frame across index, mesh and widget
+work. Each slice is capped at 16,384 work units with the profiling clock and
+256 without it. Bounds, scalar queries, cooperative merge sorting and shared
+KD-tree scratch storage reduce work and allocations. Empty or collinear hulls
+skip rasterization. The mesh
 now starts at 64 instead of 128, with at most 3,000 boundary triangles. Refined
 triangle edges remain; new snapshots reuse the last workable resolution unless
 thinning substantially reduced the data. Revisions invalidate only their map.
@@ -471,8 +472,13 @@ thinning substantially reduced the data. Revisions invalidate only their map.
 Two non-interactive native frames reuse bounded texture pools. The completed
 frame remains visible while the hidden frame is prepared, then they swap in
 one publication step. Updates arriving mid-build queue a subsequent snapshot
-without constantly restarting work. Hidden/disabled/changed-map requests cancel
-stale work. Display-only edits reuse geometry; unchanged hover positions reuse
+without constantly restarting work. Routine automatic observations for known
+areas are stored and indexed immediately. Visible overlays publish a batch after
+eight observations or four seconds from the first observation, whichever comes
+first. New area names and manual edits publish immediately. Hidden, disabled or
+changed-map requests cancel stale work. The native world map scales existing
+shading and labels in canvas coordinates, and resizes survey dots to stay the
+same screen size. Display-only edits reuse geometry. Unchanged hover positions reuse
 the tooltip. Completed and cancelled coroutines release their temporary data;
 only the two buffers retain completed meshes. Dense updates can take several
 frames to complete, without charging their entire build to a single crossing.

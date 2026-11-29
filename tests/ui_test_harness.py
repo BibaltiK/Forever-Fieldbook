@@ -48,6 +48,7 @@ def new_ui_client(modules=()):
         end
     end
     function methods:SetParent(parent) self.parent=parent end
+    function methods:GetParent() return self.parent end
     function methods:GetScript(event) return self.scripts[event] end
     function methods:IsEnabled() return self.enabled~=false end
     function methods:HookScript(event,fn)

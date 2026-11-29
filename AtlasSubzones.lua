@@ -7,7 +7,9 @@ S.INTERIOR_YARDS=25
 S.SIMPLIFY_YARDS=5
 S.SETTLE_SECONDS=1
 ns.AtlasSubzones=S
-S.WORK_MS=1
+S.WORK_MS=4
+local WORK_UNIT_LIMIT=16384
+local SURVEY_BATCH_POINTS,SURVEY_BATCH_SECONDS=8,4
 local jobs={}
 local function noWork() end
 -- Search the free rectangles around existing names. Obstacle edges include every
@@ -93,7 +95,7 @@ function S.Step()
             S.Cancel(job)
         else
             job.clock=type(debugprofilestop)=="function" and debugprofilestop or nil
-            job.units,job.checkAt,job.limit=0,16,job.clock and 4096 or 256
+            job.units,job.checkAt,job.limit=0,16,job.clock and WORK_UNIT_LIMIT or 256
             job.deadline=job.clock and job.clock()+S.WORK_MS or 0
             local ok,result=coroutine.resume(job.thread)
             if not ok or coroutine.status(job.thread)=="dead" then
@@ -172,10 +174,33 @@ function S.Attach(j)
         for _,name in ipairs(model.names) do rows[name]=model.areas[name].colourID end
         saved.maps[id]=rows
     end
-    function s:Changed(id)
-        self.revision=self.revision+1;self.revisions[id]=(self.revisions[id] or 0)+1
-    end
+    local surveyBatches={}
     function s:Revision(id) return self.revisions[id] or 0 end
+    function s:DisplayRevision(id)
+        local batch=surveyBatches[id]
+        return batch and batch.revision or self:Revision(id)
+    end
+    function s:Changed(id,batchDisplay)
+        local revision=self:Revision(id)
+        self.revision=self.revision+1;self.revisions[id]=revision+1
+        -- Storage and cleanup see every change. Only overlay publication waits.
+        if not batchDisplay or not self.onChange or not C_Timer or type(C_Timer.After)~="function" then
+            surveyBatches[id]=nil
+            return
+        end
+        local batch=surveyBatches[id]
+        if batch then
+            if revision+1-batch.revision>=SURVEY_BATCH_POINTS then surveyBatches[id]=nil end
+            return
+        end
+        batch={revision=revision}
+        surveyBatches[id]=batch
+        C_Timer.After(SURVEY_BATCH_SECONDS,function()
+            if surveyBatches[id]~=batch then return end
+            surveyBatches[id]=nil
+            if self.onChange then self.onChange(id) end
+        end)
+    end
     function s:Samples(id,checkpoint,crossingsOnly)
         checkpoint=checkpoint or noWork
         local out,names={},{};local count=0;local rows=store[id]
@@ -299,7 +324,9 @@ function S.Attach(j)
         if index.count+extra>S.MAX_AREAS or (row.manual~=true and spatial(index,row)) then return end
         -- Interior spacing is map-wide; crossings retain their own border-pair rule.
         if row.kind=="interior" and spatial(index,row,false,true,row.manual==true and 15 or nil) then return end
-        rows[#rows+1]=row;remember(index,row);s:Changed(row.mapID)
+        rows[#rows+1]=row;remember(index,row)
+        -- Show newly discovered area names and deliberate edits immediately.
+        s:Changed(row.mapID,row.manual~=true and extra==0)
         if row.kind=="interior" then checkMilestone(row.mapID,index) end
         return true
     end
@@ -1081,7 +1108,7 @@ local function cleanInterior(journal,id,done,progress,batch)
         local index=survey:Index(id,true)
         while not index.ready do
             if index.error then error(index.error) end
-            checkpoint(4096)
+            checkpoint(WORK_UNIT_LIMIT)
         end
         local source=survey.store[id];local revision=survey:Revision(id)
         local coverageRoot=journal.saved.subzoneCoverage
@@ -1636,8 +1663,9 @@ function S.InstallMap(map,journal,cursorPoint)
     function map:UpdateSubzoneDotSize()
         if dotZoom==self.zoom then return end
         dotZoom=self.zoom
+        local size=3/self.zoom
         for _,pool in ipairs(self.subzoneBuffers) do
-            for _,dot in ipairs(pool.dots) do dot:SetSize(3/self.zoom,3/self.zoom) end
+            for _,dot in ipairs(pool.dots) do dot:SetSize(size,size) end
         end
     end
     function map:CancelSubzones()
@@ -1749,6 +1777,7 @@ function S.InstallMap(map,journal,cursorPoint)
     end
     function map:RenderSubzones()
         local id=self.subzoneMapID
+        local survey=journal.subzones
         local regions=journal.state.showSubzones==true
         local names=journal.state.showSubzoneLabels==true
         local points=journal.state.showSubzonePoints==true
@@ -1770,7 +1799,7 @@ function S.InstallMap(map,journal,cursorPoint)
         local size=A.Integer(journal.state.subzoneLabelSize,2,24) and journal.state.subzoneLabelSize or S.DEFAULT_LABEL_SIZE
         if self.subzoneWorldLayers then
             local worldSize=journal.state.worldSubzoneLabelSize
-            size=(A.Integer(worldSize,2,24) and worldSize or S.DEFAULT_WORLD_LABEL_SIZE)*(self.subzoneLabelZoom or 1)
+            size=A.Integer(worldSize,2,24) and worldSize or S.DEFAULT_WORLD_LABEL_SIZE
         end
         if not self.available or not (regions or names or points) or A.Read(self.IsVisible,self)==false then
             self:CancelSubzones();front.frame:Hide();self.subzoneModel=nil
@@ -1778,9 +1807,9 @@ function S.InstallMap(map,journal,cursorPoint)
             return
         end
         local w,h=self:GetWidth(),self:GetHeight()
-        local revision=journal.subzones:Revision(id)
+        local revision=survey:DisplayRevision(id)
         if cacheID~=id then front.frame:Hide();self.subzoneModel=nil end
-        if failed and failed.id==id and failed.revision==revision and failed.method==method then return end
+        if failed and failed.id==id and failed.revision>=revision and failed.method==method then return end
         local pending=self.subzonePending
         if pending and not pending.thread then self.subzonePending=nil;pending=nil end
         if pending and pending.thread then
@@ -1788,25 +1817,27 @@ function S.InstallMap(map,journal,cursorPoint)
                 and pending.names==names and pending.points==points and pending.size==size and pending.hidden==hidden and pending.method==method then return end
             self:CancelSubzones()
         end
-        if cacheID==id and cacheRevision==revision and model and model.method==method and width==w and height==h
+        if cacheID==id and cacheRevision>=revision and model and model.method==method and width==w and height==h
             and lastRegions==regions and lastLabels==names and lastPoints==points and lastSize==size and lastHidden==hidden then
             self.subzoneModel=model;front.frame:Show();return
         end
         local revisionAtStart=revision
         local job
         job=S.Queue(function(checkpoint)
-            local index=journal.subzones:Index(id,true)
+            local index=survey:Index(id,true)
             while not index.ready do
                 if index.error then error(index.error) end
-                checkpoint(4096)
+                checkpoint(WORK_UNIT_LIMIT)
             end
-            revisionAtStart=journal.subzones:Revision(id)
             local nextModel=model
-            if cacheID~=id or cacheRevision~=revisionAtStart or not model or model.method~=method then
-                local rows=journal.subzones:Samples(id,checkpoint)
+            if cacheID~=id or not model or model.method~=method or cacheRevision<survey:DisplayRevision(id) then
+                revisionAtStart=survey:Revision(id)
+                local rows=survey:Samples(id,checkpoint)
                 local resolution=cacheID==id and model and #rows>=#model.rows*0.75 and model.grid or nil
-                nextModel=S.Build(rows,checkpoint,resolution,cacheID==id and model or journal.subzones:RecallColours(id),method,
+                nextModel=S.Build(rows,checkpoint,resolution,cacheID==id and model or survey:RecallColours(id),method,
                     coverageRows(journal.saved,id,checkpoint))
+            else
+                revisionAtStart=cacheRevision
             end
             paint(self,back,nextModel,w,h,regions,names,points,size,hidden,checkpoint)
             return nextModel
@@ -1820,13 +1851,12 @@ function S.InstallMap(map,journal,cursorPoint)
             end
             if self.subzoneMapID~=id or A.Read(self.IsVisible,self)==false then return end
             front.frame:Hide();front,back=back,front;front.frame:Show();expose()
-            journal.subzones:RememberColours(id,result)
+            if result~=model then survey:RememberColours(id,result) end
             model=result;self.subzoneModel=model;self.subzoneError=nil;failed=nil
             cacheID,cacheRevision,width,height=id,revisionAtStart,w,h
             lastRegions,lastLabels,lastPoints,lastSize,lastHidden=regions,names,points,size,hidden
-            -- Crossings arriving during a build are collected in the next
-            -- snapshot, rather than repeatedly restarting and starving drawing.
-            if journal.subzones:Revision(id)~=revisionAtStart then self:RenderSubzones() end
+            -- Mature survey batches and edits can request the next snapshot.
+            if survey:DisplayRevision(id)>revisionAtStart then self:RenderSubzones() end
         end,self)
         job.id,job.width,job.height,job.regions,job.names,job.size=id,w,h,regions,names,size
         job.points=points;job.hidden=hidden;job.method=method
@@ -1901,7 +1931,7 @@ end
 
 
 -- A display-only adapter for Blizzard's canvas. Reuse the survey renderer and
--- its shared 1 ms work budget; never attach an idle OnUpdate or scan all maps.
+-- its shared worker budget; never attach an idle OnUpdate or scan all maps.
 function S.CreateWorldOverlay(journal)
     local controller={}
     local keys={Points="showSubzonePoints",Labels="showSubzoneLabels",Zones="showSubzones"}
@@ -1971,7 +2001,8 @@ function S.CreateWorldOverlay(journal)
         if not A.Number(scale,0.0001,1000) or not A.Number(w,1,100000) or not A.Number(h,1,100000) then stop();return end
         if not overlay then
             overlay=CreateFrame("Frame",nil,canvas);controller.overlay=overlay
-            overlay.canvas=overlay;overlay.zoom=1
+            overlay:SetPoint("TOPLEFT",canvas,"TOPLEFT",0,0)
+            overlay.canvas=overlay;overlay.zoom=scale
             overlay.subzoneWorldLayers=selected;overlay.subzoneStrictPoints=true
             S.InstallMap(overlay,journal,function() return nil end)
             -- The shared Atlas renderer installs hover scripts, which enable
@@ -1981,16 +2012,18 @@ function S.CreateWorldOverlay(journal)
             overlay:EnableMouse(false);overlay:EnableMouseWheel(false)
             overlay:SetScript("OnHide",function(self) self:CancelSubzones() end)
         end
-        overlay:SetParent(canvas)
+        if overlay:GetParent()~=canvas then
+            overlay:SetParent(canvas);overlay:ClearAllPoints();overlay:SetPoint("TOPLEFT",canvas,"TOPLEFT",0,0)
+        end
         local manager=A.Read(world.GetPinFrameLevelsManager,world)
         local level=manager and A.Read(manager.GetValidFrameLevel,manager,"PIN_FRAME_LEVEL_AREA_POI")
         overlay:SetFrameLevel(A.Integer(level,0,65535) and level or canvas:GetFrameLevel()+1)
         for _,buffer in ipairs(overlay.subzoneBuffers) do buffer.frame:SetFrameLevel(overlay:GetFrameLevel()) end
-        -- Keep survey dots constant-sized, but scale label text and its layout
-        -- with the canvas so names grow and shrink around their map anchors.
-        overlay.subzoneLabelZoom=scale
-        overlay:SetScale(1/scale);overlay:ClearAllPoints();overlay:SetPoint("TOPLEFT",canvas,"TOPLEFT",0,0)
-        overlay:SetSize(w*scale,h*scale);overlay.subzoneMapID=id;overlay.available=true;overlay:Show()
+        -- Canvas coordinates let the map scale shading and labels in place.
+        -- Only survey dots counter-scale so their screen size stays fixed.
+        overlay.zoom=scale;overlay:UpdateSubzoneDotSize()
+        if overlay:GetWidth()~=w or overlay:GetHeight()~=h then overlay:SetSize(w,h) end
+        overlay.subzoneMapID=id;overlay.available=true;overlay:Show()
         overlay:RenderSubzones()
     end
     function controller:Refresh()

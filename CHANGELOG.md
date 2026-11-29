@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.46.1 - 2026-11-29
+
+- Traveller’s Atlas and the world map fill in sub-zone labels and shading faster after opening a zone. Thanks to AstroCat00 on CurseForge for suggesting a larger work budget.
+- Batch routine survey redraws while exploring, and reuse existing sub-zone shading and labels when zooming the world map.
+- Add regression coverage for survey batching, zoom, and fixed-size map dots.
+
 ## v0.46.0 - 2026-11-28
 
 - Search the Bestiary by full or partial item name to find creatures with matching observed drops, including items listed under Skinning.
