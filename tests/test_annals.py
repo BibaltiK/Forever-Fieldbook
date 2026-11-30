@@ -276,6 +276,46 @@ class AnnalsTests(unittest.TestCase):
             assert(snapshot(j.db.events)==before,'sorting rewrote history')
         ''')
 
+    def test_paging_reuses_filtered_rows_without_refreshing_journey_or_archive(self):
+        l=full_client();l.execute(ENV);l.execute('''
+            local c=ns.AnnalsController;local j=c.journal
+            for i=1,2049 do
+                j:Append(i%2==1 and 'accepted' or 'removed','Event '..i,nil,{},now-2049+i,true)
+            end
+            c.shell:ShowSection('annals')
+            c:SetRange(now-2048,now)
+            c:SetEventFilter('removed',false)
+            local m=c.main
+            m.rows[1].scripts.OnClick(m.rows[1])
+            c:TogglePlayback()
+            local playhead,selected,rows=c.at,c.selected,c.rows
+            assert(#rows==1025)
+            for _,method in ipairs({'Bounds','Range','StorageStatus','PlaybackClock'}) do
+                j[method]=function() error('Paging called '..method) end
+            end
+            m.map.ShowJourney=function() error('Paging redrew Journey') end
+            now=now+1
+            m.timeline.scripts.OnMouseWheel(m.timeline,-1)
+            assert(c.offset==8 and m.rows[1].record.id==2033)
+            m.timelineScroll.scripts.OnValueChanged(m.timelineScroll,128)
+            assert(c.offset==1024 and m.rows[1].record.id==1 and not m.rows[2]:IsShown())
+            assert(m.rows[1].playheadHighlight:IsShown() and not m.rows[1].selected:IsShown())
+            m.timeline.scripts.OnMouseWheel(m.timeline,-1)
+            assert(c.offset==1024)
+            local latest
+            for _,button in ipairs({m.paging:GetChildren()}) do
+                if button:GetText()=='Latest' then latest=button end
+            end
+            latest.scripts.OnClick(latest)
+            assert(c.offset==0 and m.rows[1].record.id==2049 and m.rows[1].selected:IsShown())
+            assert(not m.rows[1].playheadHighlight:IsShown())
+            m.sort.scripts.OnClick(m.sort)
+            assert(c.offset==0 and m.rows[1].record.id==1)
+            latest.scripts.OnClick(latest)
+            assert(c.offset==1024 and m.rows[1].record.id==2049 and m.rows[1].selected:IsShown())
+            assert(c.at==playhead and c.playing and c.selected==selected and c.rows==rows)
+        ''')
+
     def test_custom_playback_and_timeline_scrollbar(self):
         l=full_client();l.execute(ENV);l.execute('''
             local c=ns.AnnalsController;local j=c.journal

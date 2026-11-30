@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.47.1 - 2026-12-01
+
+- Fixed a gameplay hitch when paging through Adventurer’s Annals. Scrolling now reuses the filtered event list and updates only the visible timeline page.
+- Limited the hunter pet tooltip surprise to the Boar family.
+- The Bestiary shows a creature’s soul counter starting with its first recorded capture.
+- Added regression tests for paging through 2,049 events during Journey playback, hunter pet family checks and the first recorded soul capture.
+
 ## v0.47.0 - 2026-11-30
 
 - Once a warlock learns Drain Soul, the Bestiary shows each creature’s soul capture count beside its kills. Shards from observed Drain Soul channels keep their source name and quality colour across bag moves and logouts. World bosses such as Onyxia yield Legendary souls. The default bags and Baganator show the shard’s quality colour.

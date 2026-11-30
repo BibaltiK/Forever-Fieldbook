@@ -524,6 +524,8 @@ local function refreshAbilityTooltip()
     refreshingTooltip = false
 end
 
+local BOAR_FAMILY_ID = 5
+
 local function addTooltip(tooltip)
     if bestiaryPaused() then return end
     if not db or tooltip ~= GameTooltip then return end
@@ -535,7 +537,8 @@ local function addTooltip(tooltip)
     if not publicString(unit) then tooltipStatus = "GetUnit token: " .. valueState(unit) .. "."; return end
     if publicString(name) and name == "Buck" and readTrue(UnitIsUnit, unit, "pet") then
         local _, class = UnitClass("player")
-        if publicString(class) and class == "HUNTER" then
+        local _, familyID = UnitCreatureFamily("pet")
+        if publicString(class) and class == "HUNTER" and public(familyID) and familyID == BOAR_FAMILY_ID then
             tooltip:AddLine("Diet: Books", 128/255, 208/255, 1)
             tooltipStatus = "Added Buck's diet."
             return

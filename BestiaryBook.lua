@@ -906,8 +906,8 @@ local ink = { 0.75, 0.8, 0.8 }
         book.shareButton:SetEnabled(sharingWindow~=nil and (e~=nil or journal.sharing:HasActiveOutgoing()))
         book.killCount:SetShown(e ~= nil)
         local _, star, kills = journal:GetKillReward(selected)
-        local captures = e and e.soulCaptures
-        book.killCount:SetText("Kills: " .. kills .. (journal.knowsDrainSoul and ("   Souls: " .. (captures or 0)) or ""))
+        local captures = e and e.soulCaptures or 0
+        book.killCount:SetText("Kills: " .. kills .. (journal.knowsDrainSoul and captures > 0 and ("   Souls: " .. captures) or ""))
         book.killStar:SetReward(star)
         book.deleteButton:SetEnabled(e ~= nil)
         if book.deleteForm:IsShown() and book.deleteForm.entry ~= e then book.deleteForm:Hide() end

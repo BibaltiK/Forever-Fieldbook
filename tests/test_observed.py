@@ -546,6 +546,8 @@ check(#GameTooltip.lines==0,'journal still excludes players')
 
 controlled = true
 local petName, playerClass, ownPet = 'Buck', 'HUNTER', true
+local familyID = 5
+function UnitCreatureFamily(unit) assert(unit == 'pet'); return 'Localized family', familyID end
 function GameTooltip:GetUnit() return petName, 'mouseover' end
 function UnitClass(unit) assert(unit == 'player'); return 'Localized class', playerClass end
 function UnitIsUnit(unit, other) return ownPet and unit == 'mouseover' and other == 'pet' end
@@ -553,6 +555,13 @@ GameTooltip:SetUnit('mouseover')
 local colour = GameTooltip.colours[1]
 check(#GameTooltip.lines == 1 and GameTooltip.lines[1] == 'Diet: Books', 'Buck gets his diet line')
 check(colour[1] == 128/255 and colour[2] == 208/255 and colour[3] == 1, 'diet uses Fieldbook cyan')
+familyID = 1
+GameTooltip:SetUnit('mouseover')
+check(#GameTooltip.lines == 0, 'a wolf named Buck gets no diet line')
+familyID = nil
+GameTooltip:SetUnit('mouseover')
+check(#GameTooltip.lines == 0, 'the family must be known')
+familyID = 5
 ownPet = false
 GameTooltip:SetUnit('mouseover')
 check(#GameTooltip.lines == 0, 'another pet named Buck gets no diet line')

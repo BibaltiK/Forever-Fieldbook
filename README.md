@@ -1,4 +1,4 @@
-# Azeroth Fieldbook 0.47.0 (Pre-1.0)
+# Azeroth Fieldbook 0.47.1 (Pre-1.0)
 
 Bestiary Options includes a master AFB tooltip switch (on by default) and separate
 spell observation/ID chat feedback (off by default). Player debuffs and Loss of

@@ -223,7 +223,11 @@ class SoulShardTests(unittest.TestCase):
         lua.execute("""
             book:Refresh(); assert(section.killCount:GetText()=='Kills: 1')
             j.knowsDrainSoul=true; book:Refresh()
-            assert(section.killCount:GetText()=='Kills: 1   Souls: 0')
+            assert(section.killCount:GetText()=='Kills: 1')
+            e.soulCaptures=0; book:Refresh()
+            assert(section.killCount:GetText()=='Kills: 1')
+            e.soulCaptures=1; book:Refresh()
+            assert(section.killCount:GetText()=='Kills: 1   Souls: 1')
             e.soulCaptures,e.soulQuality=3,5; book:Refresh()
             assert(section.killCount:GetText()=='Kills: 1   Souls: 3')
             j.knowsDrainSoul=false; book:Refresh()
