@@ -81,6 +81,10 @@ local function mergeEntry(target, source)
     end
     end
     target.kills = (tonumber(target.kills) or 0) + (tonumber(source.kills) or 0)
+    if source.soulCaptures then
+        target.soulCaptures = (target.soulCaptures or 0) + source.soulCaptures
+        target.soulQuality = maximum(target.soulQuality, source.soulQuality)
+    end
     target.sightings = (tonumber(target.sightings) or 0) + (tonumber(source.sightings) or 0)
     if ns.CreatureLocations then
         ns.CreatureLocations.Merge(target,source.killLocations)

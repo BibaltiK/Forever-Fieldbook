@@ -238,6 +238,12 @@ match the ready heading. Right-clicking a bag button with a client-confirmed
 readable slot also supplies a candidate. Bag candidates expire after ten seconds.
 Cold item data gets up to twelve quarter-second retries. A matching world-object
 ID and name at the cursor or interact key can identify an uncatalogued plaque.
+The Object tooltip callback supplies its own snapshot even if the live cursor
+has moved. A world right-click refreshes the candidate after a long hover.
+When the creator API is absent and the opener is unknown, an English
+catalogue heading plus native multi-page evidence can identify a world book.
+This fallback records the displayed title and pages without assigning an object ID.
+It requires no competing source, and mailbox exclusions still apply.
 A replacement reader can hide the stock frame during passive capture. Automatic
 navigation requires visible stock controls.
 
@@ -247,6 +253,11 @@ catalogue. A named author or a restricted or failed author check still requires
 positive game-writing evidence, such as a quest item or a known game writing.
 The mailbox and carried Plain Letter exclude automatic capture. The Chronicle
 status gives the reason when it skips a page. Explicit capture remains available.
+
+For the Darkshire report, reopen **The Birth of the Lich King** in the Town Hall
+at 72.0, 46.7 with automatic archiving enabled. With only opened pages enabled,
+close after page one and check that the tooltip lists page two as missing.
+Read through page ten, close, and verify one complete writing after a reload.
 
 For live acceptance, reload and open **Manual of Engineering Disciplines** (10789)
 from the bags with automatic archiving enabled. Check the first page, advance a

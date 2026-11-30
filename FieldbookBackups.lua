@@ -340,7 +340,7 @@ function B.CanRestore(snapshot)
         need(main.accountWideTracking==nil or type(main.accountWideTracking)=="boolean","Invalid tracking scope.")
         need(ns.ValidTrackingSections(main.accountTrackingSections) and ns.ValidTrackingSections(main.accountTrackingSectionsActive),"Invalid journal tracking scopes.")
         need(main.accountTrackingActive==nil or type(main.accountTrackingActive)=="boolean","Invalid applied tracking scope.")
-        tables(main,{"eventLog","spellIDWindowBlacklist","sourceClasses"});bestiary(main)
+        tables(main,{"eventLog","spellIDWindowBlacklist","sourceClasses","soulShards"});bestiary(main)
         if main.eventLog then tables(main.eventLog,{"entries"}) end
         local account=snapshot.stores[B.roots[2]]
         if account~=nil then

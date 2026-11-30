@@ -543,6 +543,28 @@ controlled=false; hostile=true; UnitLevel=oldLevel
 dead=false
 guid='Player-1-42'; GameTooltip.lines={}; tooltipHook(GameTooltip)
 check(#GameTooltip.lines==0,'journal still excludes players')
+
+controlled = true
+local petName, playerClass, ownPet = 'Buck', 'HUNTER', true
+function GameTooltip:GetUnit() return petName, 'mouseover' end
+function UnitClass(unit) assert(unit == 'player'); return 'Localized class', playerClass end
+function UnitIsUnit(unit, other) return ownPet and unit == 'mouseover' and other == 'pet' end
+GameTooltip:SetUnit('mouseover')
+local colour = GameTooltip.colours[1]
+check(#GameTooltip.lines == 1 and GameTooltip.lines[1] == 'Diet: Books', 'Buck gets his diet line')
+check(colour[1] == 128/255 and colour[2] == 208/255 and colour[3] == 1, 'diet uses Fieldbook cyan')
+ownPet = false
+GameTooltip:SetUnit('mouseover')
+check(#GameTooltip.lines == 0, 'another pet named Buck gets no diet line')
+ownPet, playerClass = true, 'WARLOCK'
+GameTooltip:SetUnit('mouseover')
+check(#GameTooltip.lines == 0, 'the owner must be a hunter')
+playerClass, petName = 'HUNTER', 'buck'
+GameTooltip:SetUnit('mouseover')
+check(#GameTooltip.lines == 0, 'the pet name must match exactly')
+petName, AzerothFieldbookDB.showTooltips = 'Buck', false
+GameTooltip:SetUnit('mouseover')
+check(#GameTooltip.lines == 0, 'the diet respects the master tooltip setting')
 ''')
 book_namespace.ShowDebugReport = lua.eval('function(text) copiedDebugReport=text end')
 lua.execute(r'''messages={}

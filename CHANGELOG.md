@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.47.0 - 2026-11-30
+
+- Once a warlock learns Drain Soul, the Bestiary shows each creature’s soul capture count beside its kills. Shards from observed Drain Soul channels keep their source name and quality colour across bag moves and logouts. World bosses such as Onyxia yield Legendary souls. The default bags and Baganator show the shard’s quality colour.
+- Bestiary backups retain capture counts and quality, account-wide Bestiary imports combine captures, and whole-Fieldbook backups preserve the character’s shard records.
+- Fixed a case where The Birth of the Lich King and other known multi-page world books stayed Unread after opening. The Chronicle remembers the book under the cursor when you right-click. If the client supplies neither an opener nor an author API, it can also recognize a multi-page book by its catalogued English heading.
+- Added a small tooltip surprise for a hunter and his pet.
+- Added regression coverage for soul attribution, tooltip and bag display, persistence, backups, account imports, and Chronicle book capture. Updated the Chronicle’s in-game verification guide.
+
 ## v0.46.1 - 2026-11-29
 
 - Traveller’s Atlas and the world map fill in sub-zone labels and shading faster after opening a zone. Thanks to AstroCat00 on CurseForge for suggesting a larger work budget.

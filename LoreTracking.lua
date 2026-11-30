@@ -85,10 +85,9 @@ local function defaultAdapter()
         local locale=read(GetLocale)
         return locale=="enUS" or locale=="enGB"
     end
-    local function cursorObject()
-        local cursor=read(C_TooltipInfo and C_TooltipInfo.GetWorldCursor)
+    local function tooltipObject(cursor)
         local kind=Enum and Enum.TooltipDataType and Enum.TooltipDataType.Object
-        if not kind or type(cursor)~="table" or not public(cursor.type) or cursor.type~=kind then return end
+        if not kind or not public(cursor) or type(cursor)~="table" or not public(cursor.type) or cursor.type~=kind then return end
         local id=L.GameObjectID(cursor.guid) or (number(cursor.id,1,2147483647) and cursor.id)
         local lines=cursor.lines
         local first=public(lines) and type(lines)=="table" and lines[1]
@@ -97,11 +96,15 @@ local function defaultAdapter()
             return {id=id or nil,name=name}
         end
     end
+    local function cursorObject()
+        return tooltipObject(read(C_TooltipInfo and C_TooltipInfo.GetWorldCursor))
+    end
     function a.BeginSource()
         a.item=nil;a.cursorObject=cursorObject()
         -- Some interactions expose the opener only at BEGIN. Keep it as a
         -- candidate and corroborate its name against the eventual ready page.
-        local guid=read(UnitGUID,"npc")
+        local guidOK,guid=value(UnitGUID,"npc")
+        a.beganWithoutOpener=guidOK and guid==nil
         a.openingItem=readerItemID(guid)
         local objectID=L.GameObjectID(guid)
         a.openingObject=objectID and {id=objectID,name=label(read(UnitName,"npc"))
@@ -117,7 +120,7 @@ local function defaultAdapter()
     end
     function a.EndSource()
         a.item=nil;a.usedItem=nil;a.openingItem=nil;a.openingObject=nil
-        a.cursorObject=nil;a.softObject=nil;a.hovered=nil
+        a.cursorObject=nil;a.softObject=nil;a.hovered=nil;a.beganWithoutOpener=nil
     end
     function a.EndDialogue() a.usedItem=nil end
     local function rememberBag(bag,slot,requireReadable)
@@ -133,13 +136,32 @@ local function defaultAdapter()
         a.usedItem=number(id,1,2147483647) and {id=id,at=a.Now(),readable=readable,
             name=type(info)=="table" and label(info.itemName) or nil} or nil
     end
-    function a.BagClick(button)
+    local function rememberObject(object)
+        a.hovered=object
+        if object then object.at=a.Now() end
+    end
+    function a.RightClick(button)
         if not public(button) or button~="RightButton" then return end
         a.usedItem=nil
         local foci=read(GetMouseFoci)
         local focus
-        if type(foci)=="table" then focus=foci[1] else focus=read(GetMouseFocus) end
-        if not public(focus) or not focus or read(focus.IsForbidden,focus) then return end
+        if type(foci)=="table" then
+            -- A world click may have no mouse-enabled frame. UI controls
+            -- take precedence even if a root frame appears first.
+            for _,frame in ipairs(foci) do
+                if not public(frame) then return end
+                if frame~=WorldFrame and frame~=UIParent then focus=frame;break end
+            end
+        else
+            focus=read(GetMouseFocus)
+            if not public(focus) or not focus then return end
+        end
+        if not focus or focus==WorldFrame or focus==UIParent then
+            local object=cursorObject()
+            if object then rememberObject(object) end
+            return
+        end
+        if read(focus.IsForbidden,focus) then return end
         if type(focus.GetBagID)=="function" then
             rememberBag(read(focus.GetBagID,focus),read(focus.GetID,focus),true)
         end
@@ -147,10 +169,9 @@ local function defaultAdapter()
     function a.HookSource()
         local kind=Enum and Enum.TooltipDataType and Enum.TooltipDataType.Object
         if kind and TooltipDataProcessor and type(TooltipDataProcessor.AddTooltipPostCall)=="function" then
-            pcall(TooltipDataProcessor.AddTooltipPostCall,kind,function(tooltip)
+            pcall(TooltipDataProcessor.AddTooltipPostCall,kind,function(tooltip,data)
                 if tooltip~=GameTooltip or paused() then return end
-                a.hovered=cursorObject()
-                if a.hovered then a.hovered.at=a.Now() end
+                rememberObject(tooltipObject(data) or cursorObject())
             end)
         end
         if type(hooksecurefunc)~="function" then return end
@@ -222,8 +243,19 @@ local function defaultAdapter()
             local candidate=a.openingObject
             if not candidate or candidate.name~=title then candidate=a.cursorObject end
             if not candidate or candidate.name~=title then candidate=a.softObject end
-            if guidOK and guid==nil and not item and not a.openingItem and not a.usedItem and candidate and candidate.name and candidate.name==title
-                and (creator==nil or creator==false or creator=="") then objectID=candidate.id;matchedObject=true end
+            if guidOK and guid==nil and not item and not a.openingItem and not a.usedItem
+                and (creator==nil or creator==false or creator=="") then
+                if candidate and candidate.name and candidate.name==title then
+                    objectID=candidate.id;matchedObject=true
+                elseif a.beganWithoutOpener and not a.cursorObject and not a.softObject
+                    and type(ItemTextGetCreator)~="function" and english() and L.IsReadableObjectTitle(title)
+                    and (hasNext==true or hasNext==1 or number(page,2,1000000)) then
+                    -- A catalogued heading on a multi-page reader distinguishes
+                    -- a world book from a personal letter even after the hover is gone.
+                    -- No particular object ID was observed.
+                    matchedObject=true
+                end
+            end
         end
         return {title=title,raw=type(raw)=="string" and raw or nil,
             page=number(page,0,1000000) and page or nil,
@@ -687,7 +719,7 @@ function ns.CreateLoreTracking(journal,settings,adapter)
     function t:Event(event,...)
         if paused() then return end
         if event=="GLOBAL_MOUSE_DOWN" then
-            if a.BagClick then a.BagClick(...) end
+            if a.RightClick then a.RightClick(...) end
         elseif event=="ITEM_TEXT_BEGIN" then
             self.dialogueToken=nil;self.dialogue=nil
             local active=self.active

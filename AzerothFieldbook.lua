@@ -530,9 +530,17 @@ local function addTooltip(tooltip)
     tooltipCreatureID = nil
     if db.showTooltips == false then tooltipStatus = "Fieldbook tooltips disabled."; return end
     diagnostics.tooltips = diagnostics.tooltips + 1
-    local ok, _, unit = pcall(tooltip.GetUnit, tooltip)
+    local ok, name, unit = pcall(tooltip.GetUnit, tooltip)
     if not ok then tooltipStatus = "GetUnit: API ERROR."; return end
     if not publicString(unit) then tooltipStatus = "GetUnit token: " .. valueState(unit) .. "."; return end
+    if publicString(name) and name == "Buck" and readTrue(UnitIsUnit, unit, "pet") then
+        local _, class = UnitClass("player")
+        if publicString(class) and class == "HUNTER" then
+            tooltip:AddLine("Diet: Books", 128/255, 208/255, 1)
+            tooltipStatus = "Added Buck's diet."
+            return
+        end
+    end
     local id, reason = npcID(unit)
     if not id then tooltipStatus = reason; return end
     local creature = id and trackingDB.bestiary.creatures[id]
@@ -618,7 +626,7 @@ local function supportedRoot(value)
     if value.accountTrackingKey~=nil and not positiveID(value.accountTrackingKey) then return false end
     if value.accountWideTracking~=nil and type(value.accountWideTracking)~="boolean" then return false end
     if not ns.ValidTrackingSections(value.accountTrackingSections) or not ns.ValidTrackingSections(value.accountTrackingSectionsActive) then return false end
-    for _,key in ipairs({"bestiary","eventLog","bestiaryBackups","spellIDWindowBlacklist"}) do
+    for _,key in ipairs({"bestiary","eventLog","bestiaryBackups","spellIDWindowBlacklist","soulShards"}) do
         if value[key]~=nil and not plain(value[key]) then return false end
     end
     local bestiary=value.bestiary
@@ -744,6 +752,9 @@ local function initializeImpl()
     if ns.CastIDs then ns.CastIDs:Initialize(db) end
     if ns.CreateBestiaryJournal then journal = ns.CreateBestiaryJournal(db, watchedEnemy, trackingDB) end
     if journal then
+        if ns.InitializeSoulShards then
+            ns.InitializeSoulShards(db, journal, watchedEnemy, function() return bestiaryPaused() or afterWipeHold end)
+        end
         if ns.SpellIDWindow and ns.SpellIDWindow.SetCreatureLockedCheck then
             ns.SpellIDWindow:SetCreatureLockedCheck(function(candidate)
                 local entry = journal.entries[candidate.id]

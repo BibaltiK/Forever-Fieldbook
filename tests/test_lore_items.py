@@ -40,6 +40,71 @@ def item_client():
 
 
 class LoreItemTests(unittest.TestCase):
+    def test_darkshire_world_book_without_an_opener(self):
+        lua = item_client()
+        lua.execute('''
+            openerGUID=nil;book.title='The Birth of the Lich King';book.pages={}
+            for i=1,10 do book.pages[i]='Displayed page '..i end
+            function ItemTextHasNextPage() return book.page<#book.pages end
+            local hints=ns.CreateLoreTooltips(j,settings)
+            assert(hints:Status(book.title,175748)=='[AFB] Chronicle: Unread')
+            begin();step(5)
+            local e=assert(writing(),t:GetStatus())
+            assert(e.pages[1].raw==book.pages[1] and pageCount(e)==1)
+            assert(hints:Status(book.title,175748)=='[AFB] Chronicle: Missing pages (2)')
+            for i=2,10 do book.page=i;t:Event('ITEM_TEXT_READY');step(.25) end
+            close();j=ns.CreateLoreJournal(saved)
+            e=assert(j:Get(e.id));assert(pageCount(e)==10 and j:WritingSummary(e).complete)
+            assert(ns.CreateLoreTooltips(j,settings):Status(book.title,175748)==nil)
+        ''')
+
+    def test_world_book_heading_cannot_override_conflicting_source(self):
+        for setup in ["function ItemTextGetCreator() return 'Player' end",
+                      "function ItemTextGetCreator() return secret end",
+                      "function ItemTextGetCreator() error('restricted') end",
+                      "openerGUID=secret", "openerGUID='Creature-0-1-2-3-42-ABC'",
+                      "itemID=8383;itemName=book.title;useBag()", "t:Event('MAIL_SHOW')",
+                      "function GetLocale() return 'deDE' end", "settings.autoArchiveLore=false",
+                      "book.title='Unlisted world book'"]:
+            with self.subTest(setup=setup):
+                lua = item_client()
+                lua.execute("""
+                    openerGUID=nil;book.title='The Birth of the Lich King'
+                    function ItemTextHasNextPage() return true end
+                """ + setup + ";begin();step(5);assert(not writing())")
+
+    def test_world_tooltip_callback_identifies_book_after_cursor_moves(self):
+        lua = item_client()
+        lua.execute('''
+            openerGUID=nil;book.title='A localized world book'
+            function GetLocale() return 'frFR' end
+            Enum.TooltipDataType={Object=4}
+            C_TooltipInfo={GetWorldCursor=function() return nil end}
+            TooltipDataProcessor={AddTooltipPostCall=function(_,fn) hover=fn end}
+            t=ns.CreateLoreTracking(j,settings)
+            hover(GameTooltip,{type=4,guid='GameObject-0-1-2-3-175748-ABC',
+                lines={{leftText=book.title}}})
+            assert(not writing());begin();step(1)
+            assert(writing() and writing().identity=='gameobject:175748')
+        ''')
+
+    def test_world_click_refreshes_a_long_held_hover(self):
+        lua = item_client()
+        lua.execute('''
+            openerGUID=nil;book.title='Livre de Sombre-Comté'
+            function GetLocale() return 'frFR' end
+            WorldFrame={};function GetMouseFoci() return {WorldFrame} end
+            Enum.TooltipDataType={Object=4}
+            local cursor={type=4,id=175748,lines={{leftText=book.title}}}
+            C_TooltipInfo={GetWorldCursor=function() return cursor end}
+            TooltipDataProcessor={AddTooltipPostCall=function(_,fn) hover=fn end}
+            t=ns.CreateLoreTracking(j,settings)
+            hover(GameTooltip,cursor);step(10)
+            t:Event('GLOBAL_MOUSE_DOWN','RightButton');cursor=nil
+            assert(not writing());begin();step(1)
+            assert(writing() and writing().identity=='gameobject:175748')
+        ''')
+
     def test_manual_right_clicked_without_bag_use_hook_or_reader_guid(self):
         lua = item_client()
         lua.execute('''
