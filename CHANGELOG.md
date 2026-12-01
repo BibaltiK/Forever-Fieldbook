@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.49.0 - 2026-12-02
+
+- The Bestiary and Merchant’s Ledger map buttons now close the Fieldbook when their journal is already showing the viewed zone. Browsing another zone or clicking the other journal’s button opens the matching view. The tooltip describes what the next click will do.
+
+- Fixed the Bestiary Notes window so its parchment follows the Fieldbook's light and dark themes and background brightness.
+
+- Added a per-character Combat Log for observed casts and effects. Open the right-hand drawer beside Confirm while editing or beside Show ability editor when collapsed. Locked creatures and the Bestiary home page keep the button in the same footer position as collapsed pages. Observations keep their date, time, creature and readable spell fields across logout and reload. Hover a pink restricted field for an explanation, click a linked creature to open its entry, or use Clear and confirm to erase the log.
+
+- The Combat Log keeps recording when the Spell ID window is hidden. It adds readable spell details when they become available for an existing observation. Whole-Fieldbook backups include the log, and Bestiary resets preserve it.
+
+- Updated the README with the Combat Log controls and map button behavior. Added automated coverage for log persistence and restricted values, the Spell ID window, map button toggling, Ledger zone filters and Notes theming.
+
 ## v0.48.0 - 2026-12-01
 
 - Added Bestiary and Merchant’s Ledger buttons to the world map. Click the paw for creatures or the coin for merchants and services recorded in the zone you are viewing. The buttons share available space beside existing map controls. The map stays open by default. Under Options > General > Appearance, you can hide either button or enable “Close map when opening a journal” for both.

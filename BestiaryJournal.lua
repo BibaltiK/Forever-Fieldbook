@@ -1918,6 +1918,7 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
     function journal:ResetDatabase()
         local personalBestiary, trackingKey, eventLog = db.bestiary, db.accountTrackingKey, self:GetEventLog()
         local savedBackups = db.bestiaryBackups
+        local combatLog = db.combatLog
         local trackingActive = db.accountTrackingActive
         local trackingSections,sectionActive=db.accountTrackingSections,db.accountTrackingSectionsActive
         local trackingDefault=db.accountWideTracking
@@ -1929,6 +1930,7 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
         db.sectionVisibility=sectionVisibility
         db.autoArchiveLore,db.loreOnlyOpenedPages=autoArchiveLore,loreOnlyOpenedPages
         db.eventLog=eventLog
+        db.combatLog=combatLog
         db.bestiaryBackups=savedBackups
         db.version, db.announce, db.creatureAnnouncements = 1, false, true
         db.accountTrackingKey, db.accountWideTracking = trackingKey, trackingDefault

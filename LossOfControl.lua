@@ -121,6 +121,16 @@ function ns.CreateLossOfControlObserver(journal, identify, say)
         end
         state.at, state.absentAt, state.active = at, nil, true
         local name = text(C_Spell and read(C_Spell.GetSpellName, spellID))
+        if ns.BestiaryCombatLog and not state.logged then
+            local entry = journal.entries[verifiedID]
+            if not entry or not entry.confirmed then
+                local ok, creature = pcall(UnitName, verifiedUnit)
+                if not ok then creature = nil end
+                ns.BestiaryCombatLog:Record(creature, spellID, name,
+                    auraID and ("aura:player:" .. auraID) or state.token, verifiedGUID)
+                state.logged = true
+            end
+        end
         local reason, caster = "no readable aura instance (" .. auraState .. ")", state.caster
         local recordingDisabled = not journal:GetAutoRecordAbilities()
         if not state.saved and auraID then

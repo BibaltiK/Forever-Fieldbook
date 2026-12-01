@@ -1,7 +1,7 @@
 local _, ns = ...
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
 
-function ns.CreateCreatureNotesWindow(journal,getBook)
+function ns.CreateCreatureNotesWindow(journal,shell)
     local frame, selected, entry, loading, expanded, pinned
     local controller = {}
     local function label(parent, value, x, y, width, font)
@@ -73,15 +73,13 @@ function ns.CreateCreatureNotesWindow(journal,getBook)
         frame.notesBorder:SetShown(entry ~= nil and expanded == true)
         frame.notesCount:SetShown(entry ~= nil and expanded == true)
         frame:SetHeight(bottom + (expanded and 180 or 46))
-        local brightness=journal:GetBackgroundBrightness()
-        frame.paper:SetVertexColor(0.504*brightness,0.504*brightness,0.48888*brightness)
     end
     local function build()
         if frame then return end
         frame=CreateFrame("Frame","AzerothFieldbookCreatureNotes",UIParent,"BackdropTemplate")
         frame.afbPreferBookEdge=true
         frame:SetSize(400,198)
-        local book=getBook and getBook()
+        local book=shell:GetFrame()
         if book then frame:SetPoint("TOPLEFT",book,"TOPRIGHT",6,0)
         else frame:SetPoint("CENTER",UIParent,"CENTER",200,0) end
         frame:SetFrameStrata("DIALOG"); frame:SetClampedToScreen(true)
@@ -94,6 +92,7 @@ function ns.CreateCreatureNotesWindow(journal,getBook)
         frame.paper=frame:CreateTexture(nil,"BACKGROUND")
         frame.paper:SetPoint("TOPLEFT",6,-6); frame.paper:SetPoint("BOTTOMRIGHT",-6,6)
         frame.paper:SetTexture("Interface\\AddOns\\AzerothFieldbook\\Artwork\\ParchmentBook.png")
+        shell:AddBackgroundLayer(frame.paper,0.504,0.504,0.48888)
         label(frame,"Notes",18,-18,280,"GameFontNormalLarge")
         frame.creature=label(frame,"",18,-43,360,"GameFontNormal")
         frame.creature:SetHeight(28)

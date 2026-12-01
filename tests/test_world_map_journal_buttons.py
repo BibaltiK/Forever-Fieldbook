@@ -14,6 +14,7 @@ class WorldMapJournalButtonTests(unittest.TestCase):
             AzerothFieldbookDB=db
             shell=ns.CreateBestiaryBook(j):GetShell()
             shell:RegisterSection('merchants',{title='Merchant’s Ledger',icon='coin',build=function() end,
+                getFilteredZone=function() return merchantZone end,
                 onOpen=function(context) merchantZone=context and context.zone end})
             GameTooltip={SetOwner=function(self,b) self.owner=b end,
                 IsOwned=function(self,b) return self.owner==b end,
@@ -72,6 +73,30 @@ class WorldMapJournalButtonTests(unittest.TestCase):
             b.listFilterButton.scripts.OnClick(b.listFilterButton,'RightButton')
             assert(b.rows[1].id and b.rows[2].id)
             browse(1);assert(not icon:IsShown());browse(999);assert(not icon:IsShown())
+        ''')
+
+    def test_same_zone_toggles_and_different_journal_or_zone_opens(self):
+        self.lua.execute('''
+            local frame
+            for _,button in ipairs({icon,coin}) do
+                browse(2);button.scripts.OnClick()
+                frame=shell:GetFrame();assert(frame:IsShown())
+                browse(3);button.scripts.OnClick();assert(frame:IsShown())
+                button.scripts.OnEnter(button);assert(GameTooltip.line:find('Already showing Unknown zone',1,true))
+                button.scripts.OnClick();assert(not frame:IsShown() and map:IsShown())
+                button.scripts.OnClick();assert(frame:IsShown())
+                shell:Hide()
+            end
+            browse(2);icon.scripts.OnClick();coin.scripts.OnClick()
+            assert(frame:IsShown() and shell.active=='merchants' and merchantZone=='Test zone')
+            icon.scripts.OnClick();assert(frame:IsShown() and shell.active=='bestiary')
+            local b=AzerothFieldbookBestiarySection
+            b.listFilterButton.ResetFilters()
+            icon.scripts.OnClick();assert(frame:IsShown() and b.locationsButton:GetText()=='Locations (1)')
+            browse(4);icon.scripts.OnClick();assert(not frame:IsShown(),'Child map uses the same zone filter')
+            j:SetCloseMapOnJournalOpen(true);coin.scripts.OnClick()
+            assert(frame:IsShown() and not map:IsShown())
+            browse(2);coin.scripts.OnClick();assert(not frame:IsShown() and map:IsShown())
         ''')
 
     def test_reflows_around_scaled_and_late_controls_and_yields_a_full_edge(self):

@@ -1,4 +1,4 @@
-# Azeroth Fieldbook 0.48.0 (Pre-1.0)
+# Azeroth Fieldbook 0.49.0 (Pre-1.0)
 
 Bestiary Options includes a master AFB tooltip switch (on by default) and separate
 spell observation/ID chat feedback (off by default). Player debuffs and Loss of
@@ -497,7 +497,7 @@ Install the addon as `Interface/AddOns/AzerothFieldbook` and enable
 
 - `/fieldbook` or `/fieldbook book` toggles the journal, reopening its last section.
 - The minimap button opens or closes the journal; its visibility is optional.
-- On a zone map, click the paw for creatures or the coin for merchants and services recorded in that zone. The map stays open. To close it automatically after clicking either button, enable **Close map when opening a journal** under **Options > General > Appearance**. Each map button also has its own visibility toggle there. Right-click the journal’s filter button to clear the zone.
+- On a zone map, click the paw for creatures or the coin for merchants and services recorded in that zone. Click the same button again to close the Fieldbook. If you browse another zone, the next click shows that zone instead. Right-click the journal’s filter button to clear the zone. The map stays open by default. Under **Options > General > Appearance**, you can hide either button or enable **Close map when opening a journal**.
 - `/bestiary` remains available as a compatibility alias.
 - The Bestiary starts on its title page each session. After selecting a creature,
   reopening the book or returning to its tab keeps that entry and unfinished inputs.
@@ -959,7 +959,7 @@ In the ability editor, enter a full or partial localized spell name, such as
 Bestiary searches the Forever spell catalog, including spells your character
 has never learned. Exact names appear first. If several spells match, choose
 by name, rank (when available), or ID. Hover a match for its spell tooltip.
-**Confirm this ability** saves the selected spell to the creature.
+**Confirm** saves the selected spell to the creature.
 
 The **Last detected spells** footer beneath the optional spell ID field keeps
 four numbered cast IDs for each creature, oldest first. A fifth cast replaces
@@ -971,6 +971,18 @@ stay available for individual dismissal because the addon cannot match them
 against the typed ID. A later restricted cast can appear again. Hints last for
 the current session only and disappear on reload/logout. They work with the
 Spell ID window hidden and automatic recording off, and have no timeout.
+
+Open **Combat Log** beside **Confirm** when editing or beside **Show ability editor** when collapsed. Locked creature pages and the Bestiary home page keep the button in the same position as collapsed pages.
+The drawer slides out on the right below the visible journal tabs and shows the newest observations first.
+Each row lists the local date, time and creature, followed by the spell ID and name.
+Click a blue creature name to open its Bestiary entry.
+For a target buff, the creature is the buff recipient. For a debuff or
+loss-of-control effect on you, it is the observed source. Use **Older** and
+**Newer** or the mouse wheel to browse. The log is saved per character across logout
+and `/reload`. A pink asterisk marks a restricted value WoW can still display
+during the session. After reload, the field reads **Restricted**. Hover either
+to see why. If the same observation later supplies a readable value, Fieldbook
+saves it. To erase this character's log, click **Clear** in the footer and confirm.
 
 The **Spell ID window** shows only populated sections and grows upward from its
 bottom edge. Caster names appear when available; unknown casters leave no extra

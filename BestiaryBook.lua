@@ -205,7 +205,7 @@ local function setupSpellLookup(book,journal,message,save)
             filledName=name
         end
         resolvedReference=input:GetText()
-        message(name.." (ID "..spellID.."). Confirm this ability to save.")
+        message(name.." (ID "..spellID.."). Click Confirm to save.")
         return true
     end
     local function showPage(nextPage)
@@ -292,7 +292,7 @@ local function setupSpellLookup(book,journal,message,save)
         resolve(resolvedReference~=nil and self:GetText()==resolvedReference)
     end)
     book.resolveButton=ui.Button(editor,"Resolve",640,-656,92,function() resolve(false) end)
-    book.confirmAbilityButton=ui.Button(editor,"Confirm this ability",740,-656,195,function() resolve(true) end)
+    book.confirmAbilityButton=ui.Button(editor,"Confirm",740,-656,82,function() resolve(true) end)
 end
 
 function ns.CreateBestiaryBook(journal,shell)
@@ -302,7 +302,7 @@ function ns.CreateBestiaryBook(journal,shell)
     local book, selected, offset, abilityOffset = nil, nil, 0, 0
     local creaturePageSize = 18
     local creatureRows, creatureRowsRevision, creatureCount = {}, nil, 0
-    local creatureNotes = ns.CreateCreatureNotesWindow and ns.CreateCreatureNotesWindow(journal,function() return shell:GetFrame() end)
+    local creatureNotes = ns.CreateCreatureNotesWindow and ns.CreateCreatureNotesWindow(journal,shell)
     local creatureLocations = ns.CreateCreatureLocationsWindow and ns.CreateCreatureLocationsWindow(journal,function() return book.detail end)
     local sharingWindow = journal.sharing and ns.CreateSharingWindow and ns.CreateSharingWindow(journal,journal.sharing,function() return shell:GetFrame() end)
     local function basicInfo(id) return journal.GetBasicInfo and journal:GetBasicInfo(id) or journal.entries[id] end
@@ -311,6 +311,10 @@ function ns.CreateBestiaryBook(journal,shell)
     local indexOpen = false
     local locationFilters, rankFilters = {}, {}
     local browsedZone
+    local function getFilteredZone()
+        local zone=next(locationFilters)
+        if zone and not next(locationFilters,zone) then return zone end
+    end
     local lootSearch = {names={}, queue={}, head=1, query=""}
     local lootDetailsDirty = false
     local typeOrder = { "Beast", "Humanoid", "Dragonkin", "Demon", "Elemental", "Giant", "Undead", "Mechanical", "Critter", "Aberration", "Other" }
@@ -956,6 +960,14 @@ local ink = { 0.75, 0.8, 0.8 }
         if ns.CreateDetectedAbilityHint and book.detectedAbility then book.detectedAbility:Refresh(selected) end
         book.detail:SetShown(e ~= nil)
         book.empty:SetShown(e == nil)
+        local editorOpen=e~=nil and not e.confirmed and not journal:IsAbilityEditorCollapsed()
+        -- The home, locked and collapsed views share the same Combat Log row.
+        local abilityHeight=editorOpen and 168 or 328
+        book.abilityEditorToggle:SetPoint("TOPLEFT",342,-360-abilityHeight)
+        book.abilityEditorToggle:SetShown(e~=nil and not e.confirmed)
+        book.abilityEditorToggle.caption:SetText(editorOpen and "Hide ability editor" or "Show ability editor")
+        book.abilityEditor:SetShown(editorOpen)
+        if book.combatLogButton then book.combatLogButton:UpdatePlacement() end
         if not e then
             book.empty:SetText(browsedZone and #creatureRows==0 and ("No matching creatures recorded in "..browsedZone..".")
                 or "Every page begins with an encounter or an accepted report.\n\nSelect an entry from the index to review your notes.")
@@ -1093,14 +1105,6 @@ local ink = { 0.75, 0.8, 0.8 }
         book.abilityScrollBar:SetValue(abilityOffset)
         book.abilityScrollBar:SetShown(maxAbilityOffset > 0)
         book.updatingAbilityScroll = false
-        local editorOpen=not e.confirmed and not journal:IsAbilityEditorCollapsed()
-        -- Unlocked entries reserve a clickable divider between the list and
-        -- the editor (or the footer when the editor is collapsed).
-        local abilityHeight=e.confirmed and 344 or (editorOpen and 168 or 328)
-        book.abilityEditorToggle:SetShown(not e.confirmed)
-        book.abilityEditorToggle:SetPoint("TOPLEFT",342,-360-abilityHeight)
-        book.abilityEditorToggle.caption:SetText(editorOpen and "Hide ability editor" or "Show ability editor")
-        book.abilityEditor:SetShown(editorOpen)
         book.abilityScrollBar:SetHeight(abilityHeight-34)
         if not editorOpen then
             book.manualName:ClearFocus(); book.manualNote:ClearFocus(); book.spellLink:ClearFocus()
@@ -1457,8 +1461,8 @@ local ink = { 0.75, 0.8, 0.8 }
         listFilter:SetScript("OnEnter",function(self)
             if not GameTooltip then return end
             GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText("Filter creatures")
-            local location=next(locationFilters)
-            if location and not next(locationFilters,location) then GameTooltip:AddLine("Location: "..location,1,1,1) end
+            local location=getFilteredZone()
+            if location then GameTooltip:AddLine("Location: "..location,1,1,1) end
             GameTooltip:AddLine("Right-click to reset filters.",1,1,1)
             GameTooltip:Show()
         end)
@@ -2300,8 +2304,10 @@ local ink = { 0.75, 0.8, 0.8 }
         local editorToggle=CreateFrame("Button",nil,abilityPanel)
         book.abilityEditorToggle=editorToggle
         editorToggle:SetSize(593,20)
-        ui.EntryDivider(editorToggle,-10,448,{0.52,0.40,0.24})
-        editorToggle.caption=label(editorToggle,"",451,-3,142,"GameFontHighlightSmall")
+        ui.EntryDivider(editorToggle,-10,function() return editorToggle:GetWidth()-145 end,{0.52,0.40,0.24})
+        editorToggle.caption=label(editorToggle,"",0,0,142,"GameFontHighlightSmall")
+        editorToggle.caption:ClearAllPoints()
+        editorToggle.caption:SetPoint("TOPRIGHT",editorToggle,"TOPRIGHT",0,-3)
         editorToggle.caption:SetJustifyH("RIGHT")
         editorToggle.caption:SetTextColor(1,0.82,0.14)
         editorToggle:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
@@ -2393,6 +2399,34 @@ local ink = { 0.75, 0.8, 0.8 }
         end)
         book.message=label(detail,"",342,-716,593,"GameFontHighlightSmall")
         book.message:SetHeight(18); book.message:SetJustifyV("TOP")
+        if ns.BestiaryCombatLog then
+            local drawer, toggle=ns.BestiaryCombatLog:CreateDrawer(book,shell:GetFrame(),journal,function(id)
+                if id~=selected then choose(id,true) end
+            end)
+            book.combatLog, book.combatLogButton=drawer, toggle
+            toggle:SetFrameLevel(abilityEditor:GetFrameLevel()+2)
+            local lastAnchor
+            local function placeToggle()
+                local anchor=abilityEditor:IsVisible() and book.confirmAbilityButton
+                    or (abilityPanel:IsVisible() or not book.detail:IsShown()) and editorToggle or book
+                if anchor==lastAnchor then return end
+                lastAnchor=anchor
+                toggle:ClearAllPoints()
+                if anchor==book then
+                    toggle:SetPoint("BOTTOMRIGHT",book,"BOTTOMRIGHT",-25,4)
+                else
+                    toggle:SetPoint("LEFT",anchor,"RIGHT",8,0)
+                end
+                editorToggle:SetWidth(anchor==editorToggle and (593-toggle:GetWidth()-8) or 593)
+                book.message:SetWidth(anchor==book and 478 or 593)
+            end
+            toggle.UpdatePlacement=placeToggle
+            for _,control in ipairs({abilityEditor,abilityPanel}) do
+                control:HookScript("OnShow",placeToggle)
+                control:HookScript("OnHide",placeToggle)
+            end
+            placeToggle()
+        end
         local effectPicker=CreateFrame("Frame",nil,UIParent,"BackdropTemplate")
         effectPicker:SetSize(560,673); effectPicker:SetPoint("CENTER",book,"CENTER"); effectPicker:SetFrameStrata("FULLSCREEN_DIALOG")
         effectPicker:SetBackdrop({edgeFile="Interface\\DialogFrame\\UI-DialogBox-Border",edgeSize=24})
@@ -2857,6 +2891,7 @@ local ink = { 0.75, 0.8, 0.8 }
         book:Hide()
     end
     shell:RegisterSection("bestiary",{
+        getFilteredZone=getFilteredZone,
         title="Bestiary",icon="Interface\\Icons\\Ability_Tracking",frameName="AzerothFieldbookBestiarySection",build=build,
         onOpen=function(context)
             if context and context.zone then book.listFilterButton.ResetFilters(context.zone);return end

@@ -1779,9 +1779,12 @@ class LedgerUITests(unittest.TestCase):
             assert(j:Locations(coast)[1].zone=='Other coast')
             c:Select(hills.id);m.search:SetText('repair')
             choose(openMenu(m.filters),'Current Zone');choose(openMenu(m.filters),'Favourites')
+            local filteredZone=shell.sections.merchants.definition.getFilteredZone
+            eq(filteredZone(),ns.Atlas.CurrentLocation().zone)
             c:Catalogue('goods')
             shell:ShowSection('merchants',{zone='Synthetic coast'})
             assert(not c.panel and c.state.zone=='Synthetic coast' and not c.state.currentZone)
+            eq(filteredZone(),'Synthetic coast')
             assert(not c.state.favourites and c.state.query=='' and m.search:GetText()=='')
             assert(#c.rows==1 and c.rows[1].contact==coast and c.state.selected==coast.id)
             assert(m.location:GetText():find('Synthetic coast',1,true))
@@ -1792,6 +1795,7 @@ class LedgerUITests(unittest.TestCase):
             local zones=choose(openMenu(m.filters),'Zone / location')
             assert(choose(zones,'Unexplored zone'))
             m.filters.ResetFilters();assert(not c.state.zone and #c.rows==2)
+            eq(filteredZone(),nil)
         ''')
 
     def test_current_zone_checkbox_tracks_travel_and_excludes_fixed_zone_filters(self):

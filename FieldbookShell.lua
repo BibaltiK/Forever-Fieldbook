@@ -164,7 +164,8 @@ local function registerDividerColour(texture,red,green,blue,alpha)
 end
 local function entryDivider(parent,y,width,colour,thickness)
     local count=thickness and 128 or 32
-    local segmentWidth=(width or 224)/count
+    local measureWidth=type(width)=="function" and width
+    local segmentWidth=(measureWidth and measureWidth() or width or 224)/count
     local segments={}
     for segment=1,count do
         local line=parent:CreateTexture(nil,"ARTWORK")
@@ -185,6 +186,14 @@ local function entryDivider(parent,y,width,colour,thickness)
     local lastTop,lastScale
     local function align()
         local top,scale=parent:GetTop(),parent:GetEffectiveScale()
+        if measureWidth then
+            local nextWidth=measureWidth()/count
+            if nextWidth~=segmentWidth then
+                segmentWidth=nextWidth
+                for _,line in ipairs(segments) do line:SetWidth(segmentWidth) end
+                lastTop=nil
+            end
+        end
         if type(top)~="number" or type(scale)~="number" or scale<=0 then return end
         if top==lastTop and scale==lastScale then return end
         lastTop,lastScale=top,scale

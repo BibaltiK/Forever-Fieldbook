@@ -64,9 +64,18 @@ assert(journal:GetIDNotes(2).text==string.rep(string.char(195,169),400))
 assert(journal:SetCreatureNotes(2,'Uses wards.'))
 local restored=ns.CreateBestiaryJournal(db,function() return nil end)
 assert(restored:GetIDNotes(1).spells[1]==6268 and restored:GetIDNotes(2).text=='Uses wards.')
-local notes=ns.CreateCreatureNotesWindow(journal)
+local paper
+local shell={
+    GetFrame=function() return nil end,
+    AddBackgroundLayer=function(_,texture,red,green,blue,fixedStyle)
+        assert(red==0.504 and green==0.504 and blue==0.48888 and not fixedStyle)
+        paper=texture
+    end,
+}
+local notes=ns.CreateCreatureNotesWindow(journal,shell)
 notes:Open(1)
 local frame=AzerothFieldbookCreatureNotes
+assert(paper==frame.paper)
 assert(frame.shown and frame.creature.text=='Mountain Boar |cff999999[#1]|r')
 assert(frame.firstEncountered.text=='First encountered: 25 Sep 2026, 15:43:20' and frame.firstEncountered.shown)
 assert(frame.notes.limit==400 and frame.notesBorder.shown and frame.notesArea.shown)

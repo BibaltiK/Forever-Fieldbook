@@ -955,3 +955,43 @@ local before=calls;mode='loaded';advance(1);fire('UNIT_PORTRAIT_UPDATE','target'
 assert(calls==before and not portrait.shown and not castPortrait.shown)
 ''')
 print('PASS: empty/failed/restricted portraits, delayed loading, frozen pins, identity races and retry cleanup')
+
+lua.execute((Path(__file__).resolve().parents[1] / 'BestiaryCombatLog.lua').read_text(encoding='utf-8'),
+            'AzerothFieldbook', lua.globals().ns)
+lua.execute(r'''
+function date() return '12:34:56' end
+local log, window = ns.BestiaryCombatLog, ns.SpellIDWindow
+local entries, observed = {}, {}
+local record = log.Record
+function log:Record(...)
+    local e = record(self,...)
+    if e and not observed[e] then observed[e]=true;entries[#entries+1]=e end
+    return e
+end
+window:SetAssignmentCapture(nil);window:SetCreatureLockedCheck(nil);window:SetRecordedAbilityCheck(nil)
+function UnitGUID(unit) return 'Creature-0-1-2-3-' .. (unit=='target' and 42 or 43) .. '-' .. unit end
+function UnitName(unit) return unit=='target' and 'Buff recipient' or 'Debuff source' end
+casting,channel=false,false
+auras={player={},target={}}
+C_UnitAuras={GetAuraDataByIndex=function(unit,i) return auras[unit][i] end}
+local settings={displaySpellIDWindow=false}
+window:Initialize(settings)
+auras.player[1]={sourceUnit='nameplate1',auraInstanceID=10,spellId=101,name='Net',isHarmful=true}
+auras.target[1]={sourceUnit='nameplate1',auraInstanceID=11,spellId=secret,name=secret}
+fire('UNIT_AURA','player',{addedAuras=auras.player})
+fire('UNIT_AURA','target',{})
+assert(#entries==2 and entries[1].creature=='Debuff source' and entries[2].creature=='Buff recipient')
+assert(entries[1].creatureID==43 and entries[2].creatureID==42)
+assert(entries[2].spellIDRestricted and entries[2].spellNameRestricted and not entries[2].spellID and not entries[2].spellName)
+fire('UNIT_AURA','player',{updatedAuraInstanceIDs={10}})
+assert(#entries==2 and not AzerothFieldbookSpellIDWindow.shown)
+settings.displaySpellIDWindow=true;window:ApplySettings()
+assert(frames[7].shown and frames[8].shown and #entries==2)
+for bar=101,105 do
+    fire('UNIT_SPELLCAST_SUCCEEDED','target',nil,99,bar)
+    if bar<105 then assert(window:PinLatestCast()) end
+end
+assert(#entries==7 and entries[7].spellID==99 and not window:PinLatestCast())
+fire('UNIT_SPELLCAST_SUCCEEDED','target',nil,99,105);assert(#entries==7)
+''')
+print('PASS: session log retains hidden effects and casts beyond the four pinned slots')

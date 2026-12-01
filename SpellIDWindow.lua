@@ -16,6 +16,7 @@ local function suppressed(candidate)
     return candidate and candidate.suppressionVerified and creatureLocked and creatureLocked(candidate)
 end
 local db, panel, background
+local wasDisplayed
 local captureAssignment
 local openCreature
 local customPosition = false
@@ -478,11 +479,15 @@ updateTargetSuppression = function()
         else panel.hint:SetTextColor(0.6, 0.6, 0.6) end
     end
 end
-local function present(index, id, name, effect, caster, token, candidate)
+local function present(index, id, name, effect, caster, token, candidate, creatureGUID)
     local isCast = index==1 or index==2
     -- Only positively attributed observations can use the creature's lock.
     if suppressed(candidate) then return false,"locked" end
     if public(id) and (type(id) ~= "number" or id <= 0) then return end
+    if isCast and ns.BestiaryCombatLog then
+        ns.BestiaryCombatLog:Cast(caster, id, name, creatureGUID, token)
+    end
+    if db.displaySpellIDWindow == false then return false,"suppressed" end
     local matching
     if isCast and token then
         for _, slot in ipairs(castRows) do
@@ -570,7 +575,7 @@ function window:ObserveLossOfControl(id, name, effect, caster, token, candidate)
     local shown, reason = present(5, id, name or "Name unavailable", effect, caster, token, candidate)
     return shown or reason == "suppressed"
 end
-local function scanAuras(unit, updates)
+local function scanAuras(unit, updates, forceDisplay)
     if unit == "target" and not npcTarget() then
         seen.target = {}
         auraStatus.target = "target excluded (absent, player or player-controlled)"
@@ -620,12 +625,17 @@ local function scanAuras(unit, updates)
         -- Public slots track enumeration even when auraInstanceID is secret.
         -- Use public instance identity when available to distinguish slot reuse.
         local identity = true
-        if public(instance) and type(instance) == "number" then
+        local hasInstance = public(instance) and type(instance) == "number"
+        if hasInstance then
             identity = instance
             key = "instance:" .. instance
-        else key = path .. ":" .. key end
+        else
+            key = path .. ":" .. key
+            if validID(spellID) then identity = spellID end
+        end
         current[key] = identity
-        if added or seen[unit][key] ~= identity or (identity ~= true and updated[identity]) then
+        local fresh = added or seen[unit][key] ~= identity
+        if fresh or forceDisplay or (hasInstance and updated[instance]) then
             local source=read(function() return aura.sourceUnit end)
             local caster
             if public(source) and type(source)=="string" and source~="" then caster=read(UnitName,source) end
@@ -643,6 +653,22 @@ local function scanAuras(unit, updates)
                     candidate=candidateFor("target", spellID, "debuff", targetGUID,
                         "Your target when this debuff was detected. The caster is unverified.", "Target:")
                 end
+            end
+            if ns.BestiaryCombatLog and fresh and not suppressed(candidate) then
+                local creature, creatureGUID
+                if unit == "target" then
+                    creature, creatureGUID = read(UnitName, "target"), targetGUID
+                else
+                    creature, creatureGUID = caster, read(UnitGUID, source)
+                end
+                local logKey
+                if hasInstance then
+                    logKey = "aura:" .. unit .. ":" .. identity
+                    if unit == "target" and public(targetGUID) and type(targetGUID) == "string" then
+                        logKey = logKey .. ":" .. targetGUID
+                    end
+                end
+                ns.BestiaryCombatLog:Record(creature, spellID, name, logKey, creatureGUID)
             end
             local shown,reason=present(unit == "player" and 3 or 4, spellID, name, effect,caster,"aura:"..unit..":"..key,candidate)
             if shown then
@@ -739,7 +765,7 @@ local function observeCast()
             if #castBarOrder > 32 then castBars[table.remove(castBarOrder, 1)] = nil end
         end
         local candidate=candidateFor("target", id, "cast", guid, "This creature was observed casting the spell.", "Cast by:")
-        present(1, id, name,nil,read(UnitName,"target"),castToken(guid,bar),candidate)
+        present(1, id, name,nil,read(UnitName,"target"),castToken(guid,bar),candidate,guid)
         return true
     end
     local channelOK, channelName, _, _, _, _, _, _, channelID, _, _, channelBar = pcall(UnitChannelInfo, "target")
@@ -749,13 +775,13 @@ local function observeCast()
             if #castBarOrder > 32 then castBars[table.remove(castBarOrder, 1)] = nil end
         end
         local candidate=candidateFor("target", channelID, "cast", guid, "This creature was observed channeling the spell.", "Cast by:")
-        present(1, channelID, channelName,nil,read(UnitName,"target"),castToken(guid,channelBar),candidate)
+        present(1, channelID, channelName,nil,read(UnitName,"target"),castToken(guid,channelBar),candidate,guid)
         return true
     end
 end
 events:SetScript("OnEvent", function(_, event, unit, second, id, bar)
     if paused() then return end
-    if not db or db.displaySpellIDWindow == false then return end
+    if not db or db.displaySpellIDWindow == false and not ns.BestiaryCombatLog then return end
     if event == "UNIT_PORTRAIT_UPDATE" then
         if not public(unit) or type(unit)~="string" then return end
         for _,row in ipairs(rows) do
@@ -788,7 +814,8 @@ events:SetScript("OnEvent", function(_, event, unit, second, id, bar)
             local name = C_Spell and read(C_Spell.GetSpellName, id)
             -- Unclassified successes remain casts; SENT alone never proves an instant succeeded.
             local candidate=candidateFor("target", id, "cast", guid, "This creature was observed casting the spell.", "Cast by:")
-            present(instant and 2 or 1, id, name, instant and nil or "Succeeded",read(UnitName,"target"),castToken(guid,bar),candidate)
+            present(instant and 2 or 1, id, name, instant and nil or "Succeeded",read(UnitName,"target"),castToken(guid,bar),candidate,guid)
+            if ns.BestiaryCombatLog then ns.BestiaryCombatLog:Idle(guid) end
         else observeCast() end
     end
 end)
@@ -804,12 +831,18 @@ function window:ApplySettings()
     updateTargetSuppression()
     background:SetColorTexture(0, 0, 0, db.spellIDWindowAlpha)
     events:UnregisterAllEvents()
+    local display = db.displaySpellIDWindow ~= false
+    local redisplay = display and wasDisplayed == false
+    wasDisplayed = display
     if db.displaySpellIDWindow == false or paused() then
         panel:Hide()
         for _, row in ipairs(rows) do clear(row) end
         castTokens,castTokenOrder={},{};castSerial=0
-        seen = { player = {}, target = {} }; castBars = {}; castBarOrder = {}
-        return
+        castBars = {}; castBarOrder = {}
+        if paused() or not ns.BestiaryCombatLog then
+            seen = { player = {}, target = {} }
+            return
+        end
     end
     events:RegisterEvent("PLAYER_TARGET_CHANGED")
     events:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -820,8 +853,8 @@ function window:ApplySettings()
     for _, event in ipairs({ "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_EMPOWER_START" }) do
         events:RegisterUnitEvent(event, "target")
     end
-    panel:Show()
-    scanAuras("player"); scanAuras("target")
+    panel:SetShown(display)
+    scanAuras("player", nil, redisplay); scanAuras("target", nil, redisplay)
     updateFade(0)
 end
 function window:AnchorToBook(book)

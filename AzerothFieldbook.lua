@@ -296,7 +296,7 @@ local function watchedEnemy(unit, explicit, sourceGUID, trace)
             return nil, "Aura source identity changed/unavailable."
         end
     end
-    return id, identityReason, affiliation, questObjective
+    return id, identityReason, affiliation, questObjective, identityGUID
 end
 
 local function say(message)
@@ -428,11 +428,15 @@ end
 
 local function remember(unit, spellID, observedName, castBarID)
     if afterWipeHold then return end
-    local id, reason = watchedEnemy(unit)
+    local id, reason, _, _, guid = watchedEnemy(unit)
     if not id then diagnostics.last = reason; return end
     -- Instant cast events may arrive before target/mouseover discovery. Resolve
     -- the watched unit's identity before either observation store is written.
     if journal then journal:Observe(unit) end
+    if ns.BestiaryCombatLog and journal and journal.entries[id] and not journal.entries[id].confirmed then
+        ns.BestiaryCombatLog:Cast(journal:GetCreatureName(id), spellID, observedName, guid,
+            ns.BestiaryCombatLog:CastToken(guid, castBarID))
+    end
     if journal and journal.DetectAbility then journal:DetectAbility(id,spellID,observedName,castBarID) end
     -- Only fresh, directly attributed casts qualify for automatic confirmation.
     -- Historical encounter imports and readable names without an ID stay pending.
@@ -488,8 +492,9 @@ local function observeCurrent(unit, explicit)
     inspect("UnitCastingInfo", UnitCastingInfo, false)
     inspect("UnitChannelInfo", UnitChannelInfo, true)
     if not castPresent and journal and journal.FinishDetectedCast then
-        local id=watchedEnemy(unit)
+        local id, _, _, _, guid=watchedEnemy(unit)
         if id then journal:FinishDetectedCast(id) end
+        if id and ns.BestiaryCombatLog then ns.BestiaryCombatLog:Idle(guid) end
     end
 end
 
@@ -629,9 +634,10 @@ local function supportedRoot(value)
     if value.accountTrackingKey~=nil and not positiveID(value.accountTrackingKey) then return false end
     if value.accountWideTracking~=nil and type(value.accountWideTracking)~="boolean" then return false end
     if not ns.ValidTrackingSections(value.accountTrackingSections) or not ns.ValidTrackingSections(value.accountTrackingSectionsActive) then return false end
-    for _,key in ipairs({"bestiary","eventLog","bestiaryBackups","spellIDWindowBlacklist","soulShards"}) do
+    for _,key in ipairs({"bestiary","eventLog","combatLog","bestiaryBackups","spellIDWindowBlacklist","soulShards"}) do
         if value[key]~=nil and not plain(value[key]) then return false end
     end
+    if value.combatLog and ns.BestiaryCombatLog and not ns.BestiaryCombatLog:IsValidHistory(value.combatLog) then return false end
     local bestiary=value.bestiary
     if bestiary then
         for _,key in ipairs({"creatures","entries","points","recentKills","sharing","sharingCharacters","zoneTerritories"}) do
@@ -727,6 +733,7 @@ local function initializeImpl()
         AzerothFieldbookDB = { version = 1, bestiary = { creatures = {}, entries = {} }, announce = false }
     end
     db = AzerothFieldbookDB
+    if ns.BestiaryCombatLog then ns.BestiaryCombatLog:Initialize(db) end
     trackingDB = ns.InitializeTracking and ns.InitializeTracking(db) or db
     if ns.InitializeSectionTracking then ns.InitializeSectionTracking(db) end
     trackingDB.bestiary = type(trackingDB.bestiary) == "table" and trackingDB.bestiary or {}

@@ -61,6 +61,9 @@ function ns.InitializeWorldMapJournalButtons(journal,shell)
     local function currentZone()
         return ns.CreatureLocations.BrowsedZoneName(map:GetMapID())
     end
+    local function showingZone(shortcut,name)
+        return shell:IsSectionShown(shortcut.section) and shell.sections[shortcut.section].definition.getFilteredZone()==name
+    end
     local function hideTooltip(button)
         if GameTooltip:IsOwned(button) then GameTooltip:Hide() end
     end
@@ -69,7 +72,11 @@ function ns.InitializeWorldMapJournalButtons(journal,shell)
         if not zone or not shortcut then return end
         GameTooltip:SetOwner(button,"ANCHOR_RIGHT")
         GameTooltip:SetText("Azeroth Fieldbook • "..shell.sections[shortcut.section].definition.title)
-        GameTooltip:AddLine("Click to see "..shortcut.subjects.." recorded in "..zone..".",1,1,1,true)
+        if showingZone(shortcut,zone) then
+            GameTooltip:AddLine("Already showing "..zone..". Click to close Azeroth Fieldbook.",1,1,1,true)
+        else
+            GameTooltip:AddLine("Click to see "..shortcut.subjects.." recorded in "..zone..".",1,1,1,true)
+        end
         GameTooltip:Show()
     end
     local function place()
@@ -128,7 +135,13 @@ function ns.InitializeWorldMapJournalButtons(journal,shell)
         button:SetScript("OnHide",hideTooltip)
         button:SetScript("OnClick",function()
             local name=enabled(shortcut) and currentZone()
-            if not name or not shell:ShowSection(shortcut.section,{zone=name}) then return end
+            if not name then return end
+            if showingZone(shortcut,name) then
+                hideTooltip(button)
+                shell:Hide()
+                return
+            end
+            if not shell:ShowSection(shortcut.section,{zone=name}) then return end
             if journal:GetCloseMapOnJournalOpen() then
                 HideUIPanel(map)
             else

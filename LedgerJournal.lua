@@ -520,6 +520,10 @@ function ns.CreateLedgerJournal(saved)
         local value={text=string.lower(table.concat(fields," ")),offerings=offerings,recipe=recipe,locations=locations,roles=self:Roles(e)}
         self.cache[e.id]=value;return value
     end
+    function j:GetLocationFilter(f)
+        if f.currentZone==true then return L.Name(ns.Atlas.CurrentLocation().zone) end
+        return f.zone,f.subzone
+    end
     function j:List(f)
         f=f or {};local q=string.lower(f.query or "");local rows={};local total=0
         local duplicates={}
@@ -528,12 +532,11 @@ function ns.CreateLedgerJournal(saved)
                 local key=L.Key(e.npcID,e.name);duplicates[key]=(duplicates[key] or 0)+1
             end end
         end
-        local zone,subzone=f.zone,f.subzone;local currentOnly=f.currentZone==true
-        if currentOnly then zone=L.Name(ns.Atlas.CurrentLocation().zone);subzone=nil end
+        local zone,subzone=self:GetLocationFilter(f)
         for _,e in pairs(db.contacts) do
             total=total+1;local ix=self:Index(e);local roleOK=not f.roles or not next(f.roles)
             for role in pairs(f.roles or {}) do if ix.roles[role] then roleOK=true end end
-            local zoneOK=not zone and not currentOnly
+            local zoneOK=not zone and f.currentZone~=true
             for _,p in ipairs(ix.locations) do if p.zone==zone and (not subzone or p.subzone==subzone) then zoneOK=true end end
             if roleOK and zoneOK and (not f.favourites or e.favourite) and (not f.recipes or ix.recipe)
                 and (not f.duplicates or (e.npcID and (duplicates[L.Key(e.npcID,e.name)] or 0)>1))
