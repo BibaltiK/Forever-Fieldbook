@@ -89,9 +89,17 @@ function ns.CreateLedgerBook(journal,tracking,shell,eventJournal)
         if MenuUtil and type(MenuUtil.CreateContextMenu)=="function" then MenuUtil.CreateContextMenu(button,build) end
     end
     function c:Filter() state.offset=0;state.contactScroll=0;self:Refresh() end
-    function c:Reset()
-        for _,k in ipairs({"currentZone","zone","subzone","knowledge","favourites","recipes","duplicates","sort"}) do state[k]=nil end
-        state.roles={};state.query="";state.offset=0;state.contactScroll=0;self.main.search:SetText("");self:Refresh()
+    function c:Reset(zone)
+        for _,k in ipairs({"currentZone","subzone","knowledge","favourites","recipes","duplicates"}) do state[k]=nil end
+        state.zone=zone;state.roles={};state.query="";state.offset=0;state.contactScroll=0
+        if zone then
+            state.selected=nil;state.sightingKey=nil;state.focus=nil;state.focusReported=nil;state.detailScroll=0
+            self:ClosePanel()
+            self.main.search:ClearFocus()
+        else
+            state.sort=nil;self.main.search:SetText("")
+        end
+        self:Refresh()
     end
     function c:DefaultDetail(e)
         local roles=journal:Roles(e)
@@ -145,7 +153,7 @@ function ns.CreateLedgerBook(journal,tracking,shell,eventJournal)
                 if #names>0 then lines[#lines+1]=group[2]..": "..table.concat(names,", ") end
             end
             if e.note~="" then lines[#lines+1]="Personal notes: "..e.note end
-            if e.travelling then lines[#lines+1]="Travelling merchant: reuse this contact within the same zone (your annotation)." end
+            if e.travelling then lines[#lines+1]="Marked as a travelling merchant in your notes." end
             local retained=journal:ImportedNotes(e);if retained~="" then lines[#lines+1]=retained end
             if e.migrationIssue then lines[#lines+1]=e.migrationIssue end
             for speciality,o in pairs(e.specialities) do
@@ -617,7 +625,7 @@ function ns.CreateLedgerBook(journal,tracking,shell,eventJournal)
             end)
             p.travellingButton:SetScript("OnEnter",function(self)
                 GameTooltip:SetOwner(self,"ANCHOR_LEFT");GameTooltip:SetText("Travelling merchant")
-                GameTooltip:AddLine("Mark a recognized travelling merchant to reuse this contact for new spawns anywhere in the same zone. Save to apply. Review existing duplicates with Filters > Duplicates and Link identity.",1,1,1,true)
+                GameTooltip:AddLine("Save a personal note that this merchant travels. The Ledger groups sightings in the same zone automatically.",1,1,1,true)
                 GameTooltip:Show()
             end)
             p.travellingButton:SetScript("OnLeave",function() GameTooltip:Hide() end)
@@ -682,7 +690,7 @@ function ns.CreateLedgerBook(journal,tracking,shell,eventJournal)
             end)
         end
         p.contact=e.id;p.destination=nil;p.choice:SetText("Choose the same contact")
-        p.description:SetText("Different NPCs may share a name, sublabel or template. This contact keeps its own inventory.\n\nFor a recognized returning or travelling NPC, select its earlier record and confirm the same individual. You can also link a personally encountered record to an imported report without confirming its reported goods.\n\nThis is an explicit identity annotation; no stock is combined until confirmation.",true)
+        p.description:SetText("Choose an earlier record if you recognize this NPC. Confirming combines the two contacts’ goods, notes and locations.\n\nYou can also link a personal encounter to an imported report. The report keeps its original source.",true)
     end
     function c:UpdateDetailToggles()
         if self.main.cashFlowButton then self.main.cashFlowButton:SetSelected(self.panel~=nil and self.panel==self.panels.cashFlow) end
@@ -1079,6 +1087,14 @@ function ns.CreateLedgerBook(journal,tracking,shell,eventJournal)
             if ok then m.portrait:Show();m.portraitUnknown:Hide() end
         end
     end
+    local function firstSighting(locations)
+        if state.zone then
+            for i,p in ipairs(locations) do
+                if p.zone==state.zone and (not state.subzone or p.subzone==state.subzone) then return i end
+            end
+        end
+        return 1
+    end
     function c:Refresh(preserveTop)
         if not self.main then return end;local m=self.main
         local top=preserveTop and self.rows and self.rows[state.offset+1];local topID=top and top.contact.id
@@ -1098,14 +1114,16 @@ function ns.CreateLedgerBook(journal,tracking,shell,eventJournal)
         m.updatingList=true;m.listBody:SetHeight(math.max(listHeight,fullHeight));m.contactList:SetVerticalScroll(scroll)
         m.contactList:UpdateScrollChildRect();m.contactList:RefreshScrollBar();m.updatingList=nil
         m.count:SetCounts(total,#rows)
-        m.empty:SetText(total==0 and "Your Ledger begins empty.\n\nMeet a service provider and open its interface, record a contact manually, or import a labelled report." or "No matching contacts.\nUse Filters > Clear to show your known directory.")
+        m.empty:SetText(state.zone and ("No matching contacts in "..L.Safe(state.zone)..".\nUse Filters > Clear to show your known directory.")
+            or total==0 and "Your Ledger begins empty.\n\nMeet a service provider and open its interface, record a contact manually, or import a labelled report." or "No matching contacts.\nUse Filters > Clear to show your known directory.")
         m.empty:SetShown(#rows==0)
         local rowTop=tops[state.offset+1] or 0
         local hasGreen=false
         for i,row in ipairs(m.rows) do
             local found=rows[state.offset+i];row:Hide();row.id=nil
             if found then
-                local e=found.contact;local p=journal:Index(e).locations[1];row.id=e.id;row.match=found.match
+                local e=found.contact;local locations=journal:Index(e).locations
+                local p=locations[firstSighting(locations)];row.id=e.id;row.match=found.match
                 row.name:SetText((e.favourite and U.SavedIcon(true) or "")..L.Safe(e.name))
                 if not e.personal and #e.reports>0 then
                     row.name:SetTextColor(114/255,214/255,91/255)
@@ -1165,7 +1183,8 @@ function ns.CreateLedgerBook(journal,tracking,shell,eventJournal)
             end
         end end
         if not explicitlySelected then
-            local latest=sightings[1]
+            state.sighting=firstSighting(sightings)
+            local latest=sightings[state.sighting]
             if latest and not L.Position(latest) then
                 -- Passive sightings know the zone, not the NPC's coordinates.
                 -- Prefer the latest positioned sighting in that same area so
@@ -1266,7 +1285,9 @@ function ns.CreateLedgerBook(journal,tracking,shell,eventJournal)
                 end)
                 local locations=root:CreateButton("Zone / location");locations:SetScrollMode(400)
                 checkbox(locations,"All zones",function() return not state.currentZone and state.zone==nil and state.subzone==nil end,function() state.currentZone=nil;state.zone=nil;state.subzone=nil end)
-                local zones=journal:Zones();for _,zone in ipairs(sortedKeys(zones)) do
+                local zones=journal:Zones()
+                if state.zone then zones[state.zone]=zones[state.zone] or {} end
+                for _,zone in ipairs(sortedKeys(zones)) do
                     local name=zone;local sub=locations:CreateButton(L.Safe(name));sub:SetScrollMode(400)
                     checkbox(sub,"All of "..L.Safe(name),function() return not state.currentZone and state.zone==name and state.subzone==nil end,function() state.currentZone=nil;state.zone=name;state.subzone=nil end)
                     for _,s in ipairs(sortedKeys(zones[name])) do local subzone=s
@@ -1426,11 +1447,15 @@ function ns.CreateLedgerBook(journal,tracking,shell,eventJournal)
     shell:RegisterSection("merchants",{title="Merchant’s Ledger",icon="Interface\\Icons\\INV_Misc_Coin_01",frameName="AzerothFieldbookLedgerSection",build=build,
         help=L.VISION.."\n\n|cffffd100Directory|r\nFind remembered merchants, trainers and services by name, goods, training, zone or notes. Use role, location and recipe filters to narrow the directory. Tick Current Zone to combine searches such as repair with sightings in your current zone; it follows zone changes. Choosing a fixed zone or Filters > Clear turns it off. Record contact adds a contact manually. Known Goods and Observed Training sit below Search, above the contact list; both always share the row equally and are greyed out when no offerings are recorded. Link identity sits in the contact header.\n\n"..
             "|cffffd100Observation|r\nOpen a merchant or trainer to record readable offerings without buying. Supported service interactions also record contacts; recognizable class-trainer titles can reveal a trainer before you open its services.\n\nGoods, prices and stock describe past inspections, not live availability. A partial or filtered view may miss offerings. Something absent from the latest inspection is not proof it is no longer sold.\n\n"..
-            "|cffffd100Locations and identity|r\nLocations shows remembered encounters. Encountered near means your approximate position during an interaction, not the NPC's exact position. Distant targeting does not add your position as the contact's location.\n\nFilters > Duplicates shows entries sharing an NPC ID and name. It combines with your other filters. These are candidates for review: contacts with the same identity may be different individuals. Use Link identity only when you recognize two entries as the same contact; their goods and history are combined after confirmation.\n\nIn Personal / access notes, set Travelling merchant to Yes and Save to recognize new spawns of that merchant anywhere in the same zone. Matching requires the same NPC ID, name and compatible title, and a unique marked contact. Existing duplicate entries still need Link identity.\n\n"..
+            "|cffffd100Locations and identity|r\nThe Ledger groups sightings of the same NPC across a zone. Select a contact to see its recorded patrol stops on the map. Encountered near marks your position during an interaction. A distant sighting can record the area without a pin.\n\nFilters > Duplicates finds remaining entries with the same NPC ID and name, including contacts from different zones. Use Link identity if you recognize two records as the same contact.\n\n"..
             "|cffffd100Access notes and details|r\nUse Edit for entrances, floors, personal notes or a manual role annotation. Known Goods and Observed Training open offering lists; click the same button again to return to the directory.\n\n"..
             "|cffffd100Share|r\nSelect a contact and open Share. Choose what to include, then Prepare text for copying. When preparing your own observations, the current search limits included offerings. Notes start excluded. To import, use Preview pasted data, review it, then Accept reported facts. Received facts remain Reported with their original source and observation dates; receiving them is not a personal encounter. Reports use copy and paste and cost no Knowledge.\n\n"..
             "|cffffd100Your journal|r\nContacts, notes and browsing settings follow the global Account-wide tracking option. It starts on in Options; turn it off to use this character's separate journal after /reload. Existing character records import once; later changes in the two scopes stay separate.",
-        onOpen=function() if c.main then c:Refresh();c:RefreshCashFlow();c.main.details:SetVerticalScroll(state.detailScroll or 0) end end})
+        onOpen=function(context)
+            if not c.main then return end
+            if context and context.zone then c:Reset(context.zone) else c:Refresh() end
+            c:RefreshCashFlow();c.main.details:SetVerticalScroll(state.detailScroll or 0)
+        end})
     journal.onContactDiscovered=function(entry)
         if eventJournal and eventJournal:GetCreatureAnnouncement() and DEFAULT_CHAT_FRAME then
             local role=entry.roles.trainer and "Trainer" or entry.roles.merchant and "Merchant"

@@ -733,6 +733,18 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
     function journal:GetMinimapButton()
         return db.showMinimapButton ~= false
     end
+    function journal:GetWorldMapBestiaryButton() return db.showWorldMapBestiaryButton~=false end
+    function journal:SetWorldMapBestiaryButton(enabled)
+        db.showWorldMapBestiaryButton=enabled==true
+        if ns.RefreshWorldMapJournalButtons then ns.RefreshWorldMapJournalButtons() end
+    end
+    function journal:GetWorldMapMerchantButton() return db.showWorldMapMerchantButton~=false end
+    function journal:SetWorldMapMerchantButton(enabled)
+        db.showWorldMapMerchantButton=enabled==true
+        if ns.RefreshWorldMapJournalButtons then ns.RefreshWorldMapJournalButtons() end
+    end
+    function journal:GetCloseMapOnJournalOpen() return db.closeMapOnJournalOpen==true end
+    function journal:SetCloseMapOnJournalOpen(enabled) db.closeMapOnJournalOpen=enabled==true end
     function journal:GetMapClickNavigation() return db.mapClickNavigation~=false end
     function journal:SetMapClickNavigation(enabled) db.mapClickNavigation=enabled==true end
     ns.IsMapClickNavigationEnabled=function() return journal:GetMapClickNavigation() end
@@ -1900,6 +1912,7 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
         if self.sharing then self.sharing:Reset() end
         if ns.UIScale then ns.UIScale:Initialize(db) end
         if ns.MinimapButton then ns.MinimapButton:ApplySettings() end
+        if ns.RefreshWorldMapJournalButtons then ns.RefreshWorldMapJournalButtons() end
         self:Touch()
     end
     function journal:ResetDatabase()

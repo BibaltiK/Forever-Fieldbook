@@ -99,7 +99,7 @@ class LedgerPreflightTests(unittest.TestCase):
             text,d=review(reportFor(e));assert(d.updatedSource)
             now=now+10;visit(42,'ABC',{item(1001,0,250),item(1002,5,20)})
             text,d=review(reportFor(e));assert(d.updatedSource and #entry.reports[1].goods==2)
-            local other=visit(42,'DEF');local another=reportFor(other)
+            mapID=102;local other=visit(42,'DEF');local another=reportFor(other)
             text,d=review(another,entry.id);assert(not d.newContact and d.newSource and #entry.reports==2)
             local omitted=L.Copy(another);omitted.goods={};text,d=review(omitted,entry.id);assert(d.knownSource)
         """)

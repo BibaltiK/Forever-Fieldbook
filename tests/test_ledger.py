@@ -5,7 +5,7 @@ from ui_test_harness import ROOT
 
 
 class LedgerTests(unittest.TestCase):
-    def test_travelling_merchants_require_annotation_and_match_within_zone(self):
+    def test_patrolling_merchants_match_within_zone_without_annotation(self):
         lua=new_ledger()
         lua.execute('''
             local function encounter(journal,guid,x,zone,map,title,id,label)
@@ -14,23 +14,21 @@ class LedgerTests(unittest.TestCase):
                     {merchant=true},true)
             end
             local a=encounter(j,'A',1000)
-            assert(encounter(j,'B',5000)~=a,'Unmarked individuals remain separate')
+            assert(encounter(j,'B',5000)==a and #a.sightings==2)
             assert(j:Annotate(a.id,'',nil,nil,true))
             local b=encounter(j,'C',9000)
-            assert(b==a and #a.sightings==2,'Marked merchant follows travel across subzones')
+            assert(b==a and #a.sightings==3,'Each patrol stop belongs to the same merchant')
             assert(encounter(j,'D',8000,'Other zone',102)~=a)
             assert(encounter(j,'E',8000,nil,102)~=a,'Different maps do not match')
             assert(encounter(j,'F',8000,nil,nil,'Other title')~=a)
             assert(encounter(j,'G',8000,nil,nil,nil,43)~=a)
             assert(encounter(j,'H',8000,nil,nil,nil,nil,'Other name')~=a)
             local loaded=ns.CreateLedgerJournal(saved)
-            assert(encounter(loaded,'I',7000)==a,'Annotation survives reload')
+            assert(a.travelling and encounter(loaded,'I',7000)==a)
             local unknown=encounter(loaded,'J',6000,'Unknown zone')
             assert(unknown~=a,'Unknown zone cannot establish identity')
-            -- Multiple marked candidates are unresolved; do not choose one.
-            local second=j:Get(j.db.aliases.B)
+            local second=j:Get(j.db.aliases.D)
             assert(j:Annotate(second.id,'',nil,nil,true))
-            assert(encounter(loaded,'K',4000)~=a)
             assert(j:Annotate(a.id,'',nil,nil,false) and not a.travelling)
             local linked=assert(j:Link(second.id,a.id))
             assert(linked.travelling,'Explicit identity linking preserves the annotation')
@@ -973,7 +971,7 @@ class LedgerTests(unittest.TestCase):
             assert(a.merchantInspection.complete and b.merchantInspection.complete)
         ''')
 
-    def test_nearby_identity_fallback_across_sessions_and_ambiguity(self):
+    def test_area_identity_across_sessions_and_missing_observations(self):
         self.lua.execute('''
             local function encounter(book,guid,x,y,title,near)
                 return book:Encounter({guid=guid,npcID=42,name='Stationary service',sublabel=title,
@@ -987,21 +985,17 @@ class LedgerTests(unittest.TestCase):
             assert(a==b and L.Count(saved.contacts)==1 and b.note=='Keep my notes')
             assert(loaded:Reference(ref)==b and saved.aliases.new==b.id)
             assert(encounter(loaded,'new',8000,8000,'Gryphon Master')==b,'Known GUID must follow movement')
-            local separate=encounter(loaded,'other',7132,7243,'Gryphon Master')
-            assert(separate~=b,'Same-session GUIDs must stay distinct')
-            loaded=ns.CreateLedgerJournal(saved)
-            assert(encounter(loaded,'ambiguous',7130,7240,'Gryphon Master')~=b,'Multiple candidates must not auto-match')
+            assert(encounter(loaded,'other',7132,7243,'Gryphon Master')==b)
             local function isolated(x,y,title,near)
                 local db={};local book=ns.CreateLedgerJournal(db)
                 local first=encounter(book,'first',1000,1000,'Trainer')
                 book=ns.CreateLedgerJournal(db)
                 return first,encounter(book,'second',x,y,title,near)
             end
-            local a,b=isolated(1015,1020,'Trainer');assert(a==b,'Radius boundary must match across grid cells')
-            a,b=isolated(1020,1020,'Trainer');assert(a~=b,'Diagonal beyond radius must not match')
+            local a,b=isolated(8000,8000,'Trainer');assert(a==b,'Distance within the zone is irrelevant')
             a,b=isolated(1000,1000,'Different title');assert(a~=b)
             a,b=isolated(1000,1000,nil);assert(a==b,'Missing title must not create a duplicate')
-            a,b=isolated(1000,1000,'Trainer',false);assert(a~=b,'No coordinates means no fallback')
+            a,b=isolated(1000,1000,'Trainer',false);assert(a==b,'A known zone suffices without coordinates')
         ''')
 
     def test_guid_context_identity_motion_reload_and_ambiguity(self):
@@ -1009,14 +1003,107 @@ class LedgerTests(unittest.TestCase):
             local a=visit();mapID=102;px=0.8;now=now+10;local b=visit()
             assert(a==b and #a.sightings==2 and L.Count(saved.contacts)==1)
             j=ns.CreateLedgerJournal(saved);t=ns.CreateLedgerTracking(j);assert(visit()==a)
-            local other=visit(42,'DEF');assert(other~=a and other.ambiguous and L.Count(saved.contacts)==2)
-            assert(other.name==a.name and other.npcID==a.npcID)
+            assert(visit(42,'DEF')==a and L.Count(saved.contacts)==1)
+        ''')
+
+    def test_trainer_duplicate_repair_and_repeat_discovery(self):
+        self.lua.execute('''
+            name='Bink';sublabel='Mage Trainer';targetNPC=5144;vendorNPC=5144
+            local refs,ids={},{}
+            for i=1,9 do
+                targetSpawn=string.format('%X',i)
+                local unit=L.Unit('target')
+                local e=j:New(name);ids[i]=e.id;refs[i]=e.reference
+                e.personal=true;e.npcID=5144;e.sublabel=sublabel;e.roles.trainer={at=now}
+                e.first=now;e.last=now;e.ambiguous=true
+                j:Bind(e,unit.guid);j:Sighting(e,L.Location(unit.location,false),now)
+                if i%2==0 then j:Sighting(e,L.Location(unit.location,true),now) end
+                e.lessons['spell'..i]={first=now,last=now}
+                e.trainerInspection={at=now};now=now+1
+            end
+            saved.state.selected=ids[9];saved.transportIdentityMigration=1;saved.serviceIdentityMigration=nil
+            local book=ns.CreateLedgerJournal(saved);local e=book:Reference(refs[1])
+            assert(#book:List({})==1 and not e.ambiguous and #e.sightings==2)
+            assert(e.first==now-9 and e.last==now-1 and e.trainerInspection.at==e.last)
+            assert(L.Count(e.lessons)==9 and L.Count(e.aliases)==8 and saved.state.selected==e.id)
+            for i=1,9 do
+                targetSpawn=string.format('%X',i)
+                assert(book:Get(ids[i])==e and book:Reference(refs[i])==e and book:Get(saved.aliases[UnitGUID('target')])==e)
+            end
+            local tracking=ns.CreateLedgerTracking(book)
+            book.onContactDiscovered=function() error('Repeat visit announced as new') end
+            for i=10,23 do
+                targetSpawn=string.format('%X',i);spawn=targetSpawn;sublabel='<Mage Trainer>'
+                tracking:OnEvent('UPDATE_MOUSEOVER_UNIT');tracking:OnEvent('PLAYER_TARGET_CHANGED')
+                assert(saved.aliases[UnitGUID('target')]==e.id)
+                tracking:OnEvent('GOSSIP_SHOW');tracking:OnEvent('TRAINER_SHOW')
+                assert(tracking.visits.trainer.contact==e.id and L.Count(saved.contacts)==1)
+            end
+            local before=snapshot(saved)
+            ns.CreateLedgerJournal(saved);assert(snapshot(saved)==before)
+        ''')
+
+    def test_conflicting_trainer_titles_remain_distinct(self):
+        self.lua.execute('''
+            local function observe(guid,x,subzone,title)
+                return j:Encounter({guid=guid,name='Trainer',npcID=123,sublabel=title or 'Mage Trainer',
+                    location={mapID=101,zone='Town',subzone=subzone,x=x,y=x}}, {trainer=true},x~=nil)
+            end
+            local a=observe('A',2000,'Hall')
+            assert(observe('B',nil,'Hall')==a and observe('C',3000,'Tower')==a)
+            local b=observe('D',3003,'Hall','Priest Trainer');assert(b and b~=a)
+            assert(not observe('E',nil,'Hall','') and L.Count(saved.contacts)==2)
+            saved.serviceIdentityMigration=1;ns.CreateLedgerJournal(saved)
+            assert(L.Count(saved.contacts)==2 and j:Get(a.id)~=j:Get(b.id))
+        ''')
+
+    def test_patrol_repair_keeps_all_stops_on_the_contact_map(self):
+        self.lua.execute('''
+            local ids,refs={},{}
+            local stops={{3887,4473,''},{3854,4776,'Darnassus'},{2924,6971,'The Temple Gardens'}}
+            for i,stop in ipairs(stops) do
+                local e=j:New('Alaindia');ids[i]=e.id;refs[i]=e.reference
+                e.personal=true;e.npcID=3562;e.sublabel='Reagent Vendor';e.roles.merchant={at=now}
+                j:Sighting(e,{mapID=101,zone='Darnassus',subzone=stop[3],x=stop[1],y=stop[2],precision='player'},now)
+                now=now+1
+            end
+            saved.serviceIdentityMigration=1
+            local book=ns.CreateLedgerJournal(saved)
+            local rows=book:List({query='Alaindia'});assert(#rows==1)
+            local e=rows[1].contact
+            for i,id in ipairs(ids) do assert(book:Get(id)==e and book:Reference(refs[i])==e) end
+            local map=ns.CreateLedgerMap(CreateFrame('Frame'),book,function() return e.id,1 end,function() end)
+            map:Render()
+            local visible={}
+            for _,pin in ipairs(map.pins) do if pin:IsShown() then
+                for _,marker in ipairs(pin.group) do
+                    local p=marker.point;visible[L.Key(p.x,p.y)]=true
+                end
+            end end
+            for _,stop in ipairs(stops) do assert(visible[L.Key(stop[1],stop[2])]) end
+            book.onContactDiscovered=function() error('Patrol stop announced as a new contact') end
+            assert(book:Encounter({guid='new',npcID=3562,name=e.name,sublabel=e.sublabel,
+                location={mapID=101,zone='Darnassus',subzone='Tradesmen’s Terrace',x=5700,y=3800}},
+                {merchant=true},true)==e)
+            assert(#e.sightings==4 and #book:List({})==1)
+        ''')
+
+    def test_vendor_layer_change_reuses_inventory(self):
+        self.lua.execute('''
+            local function merchant(layer,spawn)
+                return j:Encounter({guid='Creature-0-123-0-'..layer..'-42-'..spawn,name='Goods vendor',
+                    npcID=42,sublabel='Supplies',location={mapID=101,zone='Town',subzone='Shop',x=1000,y=2000}},
+                    {merchant=true},true)
+            end
+            local a=merchant(7,'AA')
+            assert(merchant(8,'BB')==a)
+            assert(merchant(8,'CC')==a and L.Count(saved.contacts)==1)
         ''')
 
     def test_transport_duplicate_migration_and_changed_spawn(self):
         self.lua.execute('''
             local refs,ids={},{}
-            saved.transportIdentityMigration=nil
+            saved.serviceIdentityMigration=nil
             -- Seed the four legacy records without invoking encounter matching.
             for i=1,4 do
                 local e=j:New('Dungar Longdrink');ids[i]=e.id;refs[i]=e.reference
@@ -1055,13 +1142,13 @@ class LedgerTests(unittest.TestCase):
 
     def test_transport_migration_keeps_unproven_contacts_separate(self):
         self.lua.execute('''
-            saved.transportIdentityMigration=nil
+            saved.serviceIdentityMigration=nil
             for i=1,5 do
                 local e=j:New('Service');e.npcID=352;e.personal=true
                 e.roles.transport={at=1};e.sublabel='Gryphon Master'
                 e.sightings={{mapID=1453,zone='Stormwind City',subzone='Trade District',
                     x=7100,y=7200,precision='player'}}
-                if i==2 then e.sightings[1].x=7500 end
+                if i==2 then e.sightings[1].zone='Elwynn Forest' end
                 if i==3 then e.sightings={} end
                 if i==4 then e.personal=nil end
                 if i==5 then e.sublabel='Different service' end
@@ -1319,7 +1406,8 @@ class LedgerTests(unittest.TestCase):
     def test_explicit_identity_link_keeps_notes_first_last_and_stable_references(self):
         self.lua.execute('''
             local a=visit();j:Annotate(a.id,'First entrance');local ref=a.reference;local first=one(a.goods).first
-            now=now+50;local b=visit(42,'DEF',{item(1001,0,777)});j:Annotate(b.id,'Second floor')
+            now=now+50;mapID=102
+            local b=visit(42,'DEF',{item(1001,0,777)});j:Annotate(b.id,'Second floor')
             local merged=assert(j:Link(b.id,a.id));assert(L.Count(saved.contacts)==1 and merged.id==a.id)
             assert(one(merged.goods).price==777 and one(merged.goods).first==first and one(merged.goods).stock.state=='soldout')
             assert(merged.note:find('First entrance',1,true) and merged.note:find('Second floor',1,true))
@@ -1461,7 +1549,7 @@ class LedgerUITests(unittest.TestCase):
     def test_duplicates_filter_and_travelling_annotation_controls(self):
         self.lua.execute('''
             local a=visit();local v=L.Unit('npc')
-            v.guid='Creature-0-1-2-3-42-DEF';local b=j:Encounter(v,{merchant=true},true)
+            v.location.mapID=102;v.guid='Creature-0-1-2-3-42-DEF';local b=j:Encounter(v,{merchant=true},true)
             v.npcID=43;v.guid='Creature-0-1-2-3-43-AAA';j:Encounter(v,{merchant=true},true);flush()
             assert(a~=b and #c.rows==3)
             local option=choose(openMenu(m.filters),'Duplicates')
@@ -1681,6 +1769,29 @@ class LedgerUITests(unittest.TestCase):
             c:Catalogue('goods');assert(c.panel==c.panels.catalogue)
             c:ClosePanel();c:Select(empty.id)
             assert(m.detailButtons.goods.enabled==false and m.detailButtons.goods:IsShown())
+        ''')
+
+    def test_map_shortcut_replaces_filters_and_opens_the_viewed_zone_directory(self):
+        self.lua.execute('''
+            local coast=visit();mapID=102;local hills=visit(43,'DEF');flush()
+            j:Sighting(coast,{zone='Other coast',subzone='',mapID=103,x=2000,y=4000,precision='npc'},now+1)
+            j:Changed(coast.id);flush()
+            assert(j:Locations(coast)[1].zone=='Other coast')
+            c:Select(hills.id);m.search:SetText('repair')
+            choose(openMenu(m.filters),'Current Zone');choose(openMenu(m.filters),'Favourites')
+            c:Catalogue('goods')
+            shell:ShowSection('merchants',{zone='Synthetic coast'})
+            assert(not c.panel and c.state.zone=='Synthetic coast' and not c.state.currentZone)
+            assert(not c.state.favourites and c.state.query=='' and m.search:GetText()=='')
+            assert(#c.rows==1 and c.rows[1].contact==coast and c.state.selected==coast.id)
+            assert(m.location:GetText():find('Synthetic coast',1,true))
+            assert(m.rows[1].zone:GetText():find('Synthetic coast',1,true))
+            fire('ZONE_CHANGED_NEW_AREA');assert(c.state.selected==coast.id and #c.rows==1)
+            shell:ShowSection('merchants',{zone='Unexplored zone'})
+            assert(#c.rows==0 and not c.state.selected and m.empty:GetText():find('Unexplored zone',1,true))
+            local zones=choose(openMenu(m.filters),'Zone / location')
+            assert(choose(zones,'Unexplored zone'))
+            m.filters.ResetFilters();assert(not c.state.zone and #c.rows==2)
         ''')
 
     def test_current_zone_checkbox_tracks_travel_and_excludes_fixed_zone_filters(self):

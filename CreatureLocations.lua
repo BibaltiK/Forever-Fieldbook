@@ -99,6 +99,15 @@ local function zoneDetails(id)
         id=info.parentMapID
     end
 end
+function locations.BrowsedZoneName(id)
+    if not positive(id) then return end
+    local info=mapDetails(id)
+    if not info or info.mapType<3 then return end
+    if info.mapType==5 or info.mapType==6 then -- Micro maps and orphan maps can belong to a recorded zone.
+        info=zoneDetails(info.parentMapID) or info
+    end
+    return info.name
+end
 local function queryMap(zone,lookup)
     if lookup=="zone" then return zone end
     local id,seen=zone.parentMapID,{}
@@ -188,10 +197,13 @@ function locations.BorderCheck(force,lookup)
         result.reason="player position unavailable";return result
     end
     result.x,result.y=x,y
+    local zoneText=read(GetRealZoneText)
+    result.liveZoneName=name(zoneText) and zoneText or nil
     local at=read(GetTime)
     -- Reuse only while stationary; movement always rechecks the full guard.
     if not force and borderCache and finite(at,0,1e12) and at>=borderCache.at and at-borderCache.at<0.5
         and borderCache.result.map.mapID==map.mapID and borderCache.result.query.mapID==query.mapID
+        and borderCache.result.liveZoneName==result.liveZoneName
         and borderCache.result.lookup==result.lookup and borderCache.result.x==x and borderCache.result.y==y then
         return borderCache.result
     end
@@ -200,7 +212,7 @@ function locations.BorderCheck(force,lookup)
         result.reason="yard scale unavailable";return result
     end
     result.width,result.height=w,h
-    result.allowed=true;result.reason="all 42-yard samples agree"
+    local mixedZones=false
     for _,offset in ipairs(probeOffsets) do
         local dx,dy=offset[1],offset[2]
         local qx,qy=x+dx/w,y+dy/h
@@ -210,17 +222,23 @@ function locations.BorderCheck(force,lookup)
         result.rows[#result.rows+1]=row
         local category=row.state=="same zone" and "same" or (row.state=="different zone" and "different" or "unknown")
         result.counts[category]=result.counts[category]+1
-        if row.state~="same zone" then
-            result.allowed=false
-            if dx==0 and dy==0 then result.reason="centre does not resolve to current zone"
-            elseif result.reason=="all 42-yard samples agree" then
-                result.reason=row.state=="different zone" and "another zone within border guard" or "border lookup unavailable"
-            end
-        end
+        if row.zoneID~=result.rows[1].zoneID then mixedZones=true end
     end
     result.centre=result.rows[1]
     result.centreMismatch=result.centre.state=="different zone"
-    if result.counts.same>0 and result.counts.different>0 then result.reason="another zone within border guard" end
+    if result.counts.unknown>0 then
+        result.reason="border lookup unavailable"
+    elseif mixedZones then
+        result.reason="another zone within border guard"
+    elseif not result.centreMismatch then
+        result.allowed=true;result.reason="all 42-yard samples agree"
+    elseif result.liveZoneName==zone.name then
+        -- Overlapping outdoor maps can resolve the entire circle to a neighbour
+        -- (Loch Modan/Wetlands). Attribute it to the corroborated player zone.
+        result.allowed=true;result.reason="uniform map overlap; live zone confirms player map"
+    else
+        result.reason="centre does not resolve to current zone"
+    end
     if finite(at,0,1e12) then borderCache={at=at,result=result} end
     return result
 end
@@ -241,7 +259,7 @@ function locations.CheckObservation(unit,guid,force)
     if not sample or (sample.point.x==0 and sample.point.y==0) or sample.mapID~=border.map.mapID or read(UnitGUID,unit)~=guid then
         result.reason="identity or map changed";return result
     end
-    result.allowed=true;result.reason="within 40 yards and all 42-yard samples agree"
+    result.allowed=true;result.reason="within 40 yards; "..border.reason
     sample.zoneID,sample.zoneName=border.zone.mapID,border.zone.name
     return result,sample
 end
@@ -254,7 +272,7 @@ function locations.SetPrototypeLookup(mode)
 end
 function locations.ReportPrototype(say,journal)
     say("Creature location live test: "..(locations.prototypeEnabled and "recording on (default)" or "recording paused until /reload"))
-    say("Probe revision 6: positive range <=40 yards; all 25 samples within a 42-yard radius must match the player's zone.")
+    say("Probe revision 7: positive range <=40 yards; all 25 samples within 42 yards must agree. Uniform overlaps require the live zone to confirm the player map.")
     say("Automatic target/mouseover observations. No retries or surveying; kills do not record locations.")
     if journal then
         local stats=journal.prototypeLocationStats
@@ -269,6 +287,7 @@ function locations.ReportPrototype(say,journal)
     local function reportBorder(b)
         say("  Border: "..b.reason.."; lookup="..b.lookup)
         if b.map then say("  Player map: "..b.map.name.." ("..b.map.mapID..")") end
+        say("  Live zone: "..(b.liveZoneName or "unavailable"))
         if b.query then say("  Query map: "..b.query.name.." ("..b.query.mapID..")") end
         if b.x then say(string.format("  Query position: %.4f, %.4f",b.x,b.y)) end
         if b.width then say(string.format("  Query size: %.1f x %.1f yards; negative X=west, negative Y=north",b.width,b.height)) end

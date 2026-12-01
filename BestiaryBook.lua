@@ -310,6 +310,7 @@ function ns.CreateBestiaryBook(journal,shell)
     local category, initial, reviewOnly = nil, nil, false
     local indexOpen = false
     local locationFilters, rankFilters = {}, {}
+    local browsedZone
     local lootSearch = {names={}, queue={}, head=1, query=""}
     local lootDetailsDirty = false
     local typeOrder = { "Beast", "Humanoid", "Dragonkin", "Demon", "Elemental", "Giant", "Undead", "Mechanical", "Critter", "Aberration", "Other" }
@@ -821,7 +822,9 @@ local ink = { 0.75, 0.8, 0.8 }
         if not book then return end
         if selected and journal:IsFactionAffiliated(selected) then choose(nil); return end
         lootDetailsDirty = false
+        if browsedZone and not locationFilters[browsedZone] then browsedZone=nil end
         local available, observedLocations = {}, {}
+        if browsedZone then observedLocations[browsedZone]=true end
         for id in pairs(journal.entries) do
             local e=basicInfo(id)
             local displayCategory = journal:GetCategoryFilter(e.category)
@@ -954,6 +957,8 @@ local ink = { 0.75, 0.8, 0.8 }
         book.detail:SetShown(e ~= nil)
         book.empty:SetShown(e == nil)
         if not e then
+            book.empty:SetText(browsedZone and #creatureRows==0 and ("No matching creatures recorded in "..browsedZone..".")
+                or "Every page begins with an encounter or an accepted report.\n\nSelect an entry from the index to review your notes.")
             safeModel(nil)
             book.tameableBadge:Hide()
             book.confirm:Hide()
@@ -1432,16 +1437,30 @@ local ink = { 0.75, 0.8, 0.8 }
             book.listFilterMenu:SetShown(not book.listFilterMenu:IsShown())
             book.RefreshFilters()
         end)
-        book.listFilterButton.ResetFilters=function()
+        book.listFilterButton.ResetFilters=function(zone)
             category=nil;initial=nil;reviewOnly=false;offset=0
             for key in pairs(locationFilters) do locationFilters[key]=nil end
             for key in pairs(rankFilters) do rankFilters[key]=nil end
-            book.search:SetText("");book.listFilterMenu:Hide();book.HideFilterSubmenus();refresh(true)
+            browsedZone=zone
+            if zone then locationFilters[zone]=true end
+            if book.search:GetText()~="" then book.search:SetText("") end
+            book.listFilterMenu:Hide();book.HideFilterSubmenus()
+            if zone then
+                local rows=journal:List(nil,nil,false,nil,locationFilters)
+                choose(rows[1] and rows[1].id)
+            else
+                refresh(true)
+            end
         end
         local listFilter=book.listFilterButton
         styleSelection(listFilter,nil,true)
         listFilter:SetScript("OnEnter",function(self)
-            if GameTooltip then GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText("Filter creatures\nRight-click to reset filters.");GameTooltip:Show() end
+            if not GameTooltip then return end
+            GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText("Filter creatures")
+            local location=next(locationFilters)
+            if location and not next(locationFilters,location) then GameTooltip:AddLine("Location: "..location,1,1,1) end
+            GameTooltip:AddLine("Right-click to reset filters.",1,1,1)
+            GameTooltip:Show()
         end)
         listFilter:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
         local filterMenu=CreateFrame("Frame",nil,book,"BackdropTemplate");book.listFilterMenu=filterMenu
@@ -1523,6 +1542,7 @@ local ink = { 0.75, 0.8, 0.8 }
         end
         addSubmenu("Locations",locationFilters,function()
             local names,seen={},{}
+            if browsedZone then seen[browsedZone]=true;names[1]=browsedZone end
             for id in pairs(journal.entries) do
                 for name in pairs(basicInfo(id).locations or {}) do
                     if not seen[name] then seen[name]=true;names[#names+1]=name end
@@ -1801,7 +1821,7 @@ local ink = { 0.75, 0.8, 0.8 }
         book.summaryMeasure=book:CreateFontString(nil,"OVERLAY",textFont("GameFontHighlight"))
         book.summaryMeasure:SetWordWrap(false); book.summaryMeasure:Hide()
         book.summaryBasicRows,book.summaryCombatRows={},{}
-        book.empty = label(book, "Every page begins with an encounter or an accepted report.\n\nSelect an entry from the index to review your notes.", 342, -210, 518)
+        book.empty = label(book, "", 342, -210, 518)
         book.detail = CreateFrame("Frame", nil, book)
         book.detail:SetPoint("TOPLEFT",0,0); book.detail:SetSize(960,740)
         local detail = book.detail
@@ -2839,7 +2859,9 @@ local ink = { 0.75, 0.8, 0.8 }
     shell:RegisterSection("bestiary",{
         title="Bestiary",icon="Interface\\Icons\\Ability_Tracking",frameName="AzerothFieldbookBestiarySection",build=build,
         onOpen=function(context)
+            if context and context.zone then book.listFilterButton.ResetFilters(context.zone);return end
             if context and context.creatureID then choose(context.creatureID,true);return end
+            if browsedZone and not selected then refresh();return end
             -- Previous browsing selection wins; only fall back to a known target.
             if selected and journal.entries[selected] then
                 safeModel(selected)

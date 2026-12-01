@@ -1,6 +1,7 @@
 """Automatic live-test observations: <=40-yard proximity and a fixed 42-yard circle."""
 import unittest
 from test_observation_tracking import observation_client
+from kill_test_harness import ROOT
 
 
 def prototype_client():
@@ -311,9 +312,56 @@ class LocationPrototypeTests(unittest.TestCase):
             assert(text:find('API error',1,true) and not text:find('private range payload',1,true))
         ''')
 
-    def test_centre_mismatch_off_map_dimensions_positions_and_instances_reject(self):
-        for setup in ("C_Map.GetMapInfoAtPosition=function() return C_Map.GetMapInfo(38) end",
-                      "px=.005", "C_Map.GetMapWorldSize=nil",
+    def test_uniform_wetlands_lookup_records_locked_squirrel_in_loch_modan(self):
+        lua=prototype_client()
+        lua.execute((ROOT/'SharingReport.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute('''
+            ns.InstallSharingRecords(journal)
+            units.target.name='Squirrel';units.target.effective=1
+            function UnitCreatureType() return 'Critter' end
+            L.SetPrototypeEnabled(false);fire('PLAYER_TARGET_CHANGED')
+            assert(entry().autoLocked and entry().lockedBasic.name=='Squirrel')
+            L.SetPrototypeEnabled(true)
+            mapID=1432;mapName='Loch Modan';px=.3039;py=.1220
+            C_Map.GetMapInfo=function(id)
+                return {mapID=id,name=id==1432 and 'Loch Modan' or 'Wetlands',mapType=3,parentMapID=13}
+            end
+            C_Map.GetMapWorldSize=function() return 2758.3,1839.6 end
+            C_Map.GetMapInfoAtPosition=function() return C_Map.GetMapInfo(1437) end
+            fire('PLAYER_TARGET_CHANGED')
+            assert(entry().locations['Loch Modan'] and entry().lockedBasic.locations['Loch Modan'])
+            assert(observations(1432).points[1+3039*10001+1220])
+            assert(not entry().locations.Wetlands and not observations(1437))
+            local r=check(true)
+            assert(r.allowed and r.border.counts.different==25 and r.border.centre.zoneID==1437)
+        ''')
+
+    def test_overlap_requires_live_zone_confirmation_even_while_stationary(self):
+        lua=prototype_client()
+        lua.execute('''
+            C_Map.GetMapInfoAtPosition=function() return C_Map.GetMapInfo(38) end
+            assert(check().allowed)
+            for _,value in ipairs({'Adjacent zone',secret,''}) do
+                GetRealZoneText=function() return value end
+                assert(not check().allowed)
+            end
+            GetRealZoneText=nil;assert(not check().allowed)
+        ''')
+
+    def test_two_different_foreign_zones_never_qualify_as_an_overlap(self):
+        lua=prototype_client()
+        lua.execute('''
+            local info=C_Map.GetMapInfo
+            C_Map.GetMapInfo=function(id)
+                if id==39 then return {mapID=id,name='Third zone',mapType=3,parentMapID=13} end
+                return info(id)
+            end
+            C_Map.GetMapInfoAtPosition=function(id,x,y) return C_Map.GetMapInfo(x>px and 39 or 38) end
+            local r=check(true);assert(not r.allowed and r.border.counts.different==25)
+        ''')
+
+    def test_off_map_dimensions_positions_and_instances_reject(self):
+        for setup in ("px=.005", "C_Map.GetMapWorldSize=nil",
                       "C_Map.GetMapWorldSize=function() return secret,3000 end",
                       "px=secret", "px=0;py=0", "function IsInInstance() return true end",
                       "C_Map.GetMapInfo=function(id) return {mapID=id,name='Dungeon',mapType=4} end"):

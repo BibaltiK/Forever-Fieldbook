@@ -95,8 +95,13 @@ particular enemy's coordinates. Live exact-coordinate availability is unverified
 - The guard always uses a 42-yard **radius**. Twenty-five samples comprise the
   centre and eight compass/diagonal directions at radii 14, 28 and 42 yards.
   Diagonal axes are scaled by sqrt(0.5); no sample lies outside the circle.
-  All samples must resolve directly to the player's enclosing zone. Any other
-  zone, nil, API failure, secret, malformed hierarchy or off-map point rejects.
+  All samples must resolve to one outdoor zone ID. When that ID differs from
+  the player's enclosing zone, the live zone name must also confirm the enclosing
+  zone. At Loch Modan 30.39, 12.20, all 25 lookups returned Wetlands while
+  the player map was Loch Modan and all three range checks passed. The regression
+  test replays this overlap and checks the locked entry and saved observer point.
+  Mixed zones, nil, API failures, secrets, malformed hierarchies and off-map
+  points reject the observation.
   There are no gap retries, interpolated classifications or adaptive guard sizes.
 - Coordinates use the queried map's world dimensions. The default query map is
   the enclosing zone; `zone`/`continent` commands can select the query map until
@@ -106,7 +111,7 @@ particular enemy's coordinates. Live exact-coordinate availability is unverified
 - Passing observations add zone names (also to locked location snapshots) and
   cyan observer points through existing storage/backup paths. They do not add
   subzones or kill credit. Kills never add locations, even if nearby at death.
-- Probe revision 6's optional read-only report shows range evidence, all sampled
+- Probe revision 7's optional read-only report shows the live zone name, range evidence, all sampled
   coordinates, causes of rejection and actual point additions/refreshes. Counters
   are transient and never enter SavedVariables. The report works without a target
   and performs no bypass, world-coordinate or wider compass comparisons.

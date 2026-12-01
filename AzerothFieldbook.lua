@@ -860,6 +860,7 @@ local function initializeImpl()
         end)
     end
     if ns.MinimapButton then ns.MinimapButton:Initialize(db, fieldbook or book) end
+    if fieldbook and ns.InitializeWorldMapJournalButtons then ns.InitializeWorldMapJournalButtons(journal,fieldbook) end
     if ns.CreateBestiaryEncounterReader then
         encounters = ns.CreateBestiaryEncounterReader(function(id, spellID, creatureName)
             -- Historical combat records can enrich an observed creature, but

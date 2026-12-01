@@ -449,7 +449,7 @@ class MerchantIdentityTests(unittest.TestCase):
         account(lua)
         lua.execute('''
             local a=visit();local reportA=reportFor(a);fire('MERCHANT_CLOSED');now=now+10
-            local b=visit(42,'DEF');local reportB=reportFor(b)
+            mapID=102;local b=visit(42,'DEF');local reportB=reportFor(b)
             assert(reportA.identity.npcID==reportB.identity.npcID)
             local one,two={},{};import(ns.CreateLedgerJournal(one),reportA);import(ns.CreateLedgerJournal(two),reportB)
             scope(1);ns.SelectSectionStorage('ledger',one);scope(2)

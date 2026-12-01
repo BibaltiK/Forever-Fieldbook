@@ -219,6 +219,26 @@ class AccountSectionTests(unittest.TestCase):
             scope(2);assert(size(ns.SelectSectionStorage('ledger',b).contacts)==3)
         ''')
 
+    def test_ledger_import_rechecks_trainers_in_already_migrated_stores(self):
+        lua=new_ledger();account(lua)
+        lua.execute('''
+            local function record(guid)
+                local db={};local journal=ns.CreateLedgerJournal(db)
+                local e=journal:Encounter({guid=guid,name='Bink',npcID=5144,sublabel='Mage Trainer',
+                    location={mapID=1455,zone='Ironforge',subzone='Hall of Mysteries'}},{trainer=true},false)
+                return db,e.reference
+            end
+            local a,refA=record('oldSpawn');local b,refB=record('newSpawn')
+            local beforeA,beforeB=snapshot(a),snapshot(b)
+            ns.CreateLedgerJournal(ns.SelectSectionStorage('ledger',a))
+            scope(2)
+            local db=ns.SelectSectionStorage('ledger',b)
+            local book=ns.CreateLedgerJournal(db)
+            assert(size(db.contacts)==1 and book:Reference(refA)==book:Reference(refB))
+            assert(db.aliases.oldSpawn==db.aliases.newSpawn)
+            assert(snapshot(a)==beforeA and snapshot(b)==beforeB)
+        ''')
+
     def test_future_schema_preserved(self):
         lua=new_angling();account(lua)
         lua.execute('''

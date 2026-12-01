@@ -29,16 +29,10 @@ Missing IDs and matching names alone do not qualify. This flags candidates for
 review, including separate individuals, rather than confirming shared identity.
 The checkbox is saved, highlights the active filter button, and resets with Clear.
 
-Personal / access notes includes **Travelling merchant: Yes/No**, saved with the
-notes draft. It is an explicit local identity preference, preserved across reload
-and identity linking, and excluded from reports. A new merchant GUID can reuse
-exactly one marked personal merchant with the same NPC ID, name, compatible title,
-and a personal sighting in the same known zone and map. Subzone, distance and
-earlier session GUIDs do not block this deliberate matching policy. Unknown zones,
-conflicting titles and multiple marked candidates cannot qualify. Existing GUID
-bindings remain authoritative; existing duplicate contacts require Link identity.
-Unmarked merchants retain ordinary nearby matching. Locations remain bounded
-historical sightings; this does not record or predict a live travel route.
+Personal / access notes includes **Travelling merchant: Yes/No**. This private
+annotation is preserved across reload and identity linking. The Ledger groups
+a merchant’s patrol stops automatically, including visits recorded before the
+merchant was marked as travelling.
 
 ## Ownership and files
 
@@ -68,33 +62,21 @@ policies remain owned by the shell.
 
 Each record has a durable local `contact:N` ID and `ledger:<journal-origin>:N`
 reference. The NPC template ID is separate; it is never an inventory key.
-Names and localized sublabels are display/search data, never merge keys.
-At most eight observed GUID aliases correlate known individuals with stable
-local contacts, including movement and reloads while that GUID remains valid.
+Known GUIDs follow a contact across movement and reloads. For an unfamiliar GUID,
+the Ledger reuses a personally observed contact with the same NPC template, name,
+compatible title and known zone. Map IDs must agree when both were recorded.
+Distance, subzone, service window and layer can all change between encounters.
+The contact’s map shows its recorded positions, and the location menu lets the
+player select individual sightings. A zone-only sighting does not invent a pin.
 
-An unfamiliar GUID can reuse exactly one personally encountered contact with the
-same NPC template and name, compatible titles (missing titles do not conflict),
-and a personal sighting within a circular 0.25 map-coordinate-unit radius.
-Map, zone, subzone and coordinate precision must agree. This is a map-relative
-radius, not yards. A contact with another GUID already seen during this journal
-session is excluded to keep concurrently encountered individuals separate.
-Known GUIDs continue to follow travelling contacts regardless of distance.
-Observed taxi-service contacts are an exception to the same-session exclusion:
-matching nearby flight masters can reuse a contact after a spawn/layer change.
-On journal creation, personally observed Transport duplicates with matching NPC
-IDs, names, compatible titles and nearby sightings are consolidated. Each group
-requires pairwise location agreement; distant chains are not joined. Original
-records are retained as migration evidence, and old contact IDs, references and
-GUID aliases resolve to the surviving record. Notes, favourites and observations
-are preserved. Future-schema and initialization-blocked stores remain untouched.
-The saved `transportIdentityMigration` marker skips this consolidation on later
-loads. Importing another character's Ledger clears it so imported duplicates
-receive one fresh check. Restoring an older unmarked store also runs the migration.
-
-Missing positions, conflicting titles and multiple eligible contacts do not
-trigger this fallback. Encounter matching never merges existing records or matches report-only
-contacts. Other existing duplicates still use **Link identity**, which preserves
-notes, observations and stable references after explicit confirmation.
+Journal initialization uses the same criteria to group existing observations.
+It also recognizes the same GUID across character imports. The repair
+retains original records, notes, favourites, observations and reference redirects,
+combines repeated sighting cells and keeps the eight most recent GUIDs active.
+The `serviceIdentityMigration` marker skips repeat work until another character
+imports a Ledger. Future-schema and initialization-blocked stores remain untouched.
+Manual and report-only contacts do not participate in personal encounter matching.
+Ambiguous records can still be reviewed with **Link identity**.
 
 Each contact separately owns goods, lessons, roles, manual annotations and
 sightings. Goods use item/currency/spell identity plus purchase bundle and

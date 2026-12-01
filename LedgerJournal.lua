@@ -50,28 +50,53 @@ local function reportIdentity(report)
     local o=report.identity and report.identity.origin
     if o and L.Text(o.source,160) and L.Text(o.key,700) then return L.Key(o.source,o.key) end
 end
-local function nearbyPosition(a,b)
-    if not L.Position(a) or not L.Position(b) then return false end
-    if a.mapID~=b.mapID or a.zone~=b.zone or a.subzone~=b.subzone or a.precision~=b.precision then return false end
-    local dx,dy=a.x-b.x,a.y-b.y
-    return dx*dx+dy*dy<=25*25
+local function title(e)
+    local s=L.Name(e.sublabel)
+    if s then return s:match("^%s*<([^<>]+)>%s*$") or s end
 end
-local function sameTransport(a,b)
-    if not (a.personal and b.personal and a.roles and a.roles.transport and b.roles and b.roles.transport)
-        or not a.npcID or a.npcID~=b.npcID or a.name~=b.name
-        or (L.Name(a.sublabel) and L.Name(b.sublabel) and a.sublabel~=b.sublabel) then return false end
-    for _,p in ipairs(a.sightings or {}) do
-        for _,q in ipairs(b.sightings or {}) do if nearbyPosition(p,q) then return true end end
+local function compatibleTitles(a,b)
+    local first,second=title(a),title(b)
+    return not first or not second or first==second
+end
+
+local function observedInArea(contact,location)
+    if not L.Name(location.zone) or location.zone=="Unknown zone" then return false end
+    for _,old in ipairs(contact.sightings) do
+        if old.zone==location.zone and (not old.mapID or not location.mapID or old.mapID==location.mapID) then
+            return true
+        end
     end
     return false
 end
-function L.ReconcileReports(db,transportOnly)
+
+local function sameSavedContact(a,b)
+    if not compatibleTitles(a,b) then return false end
+    for guid in pairs(b.aliases or {}) do if a.aliases and a.aliases[guid] then return true end end
+    for _,location in ipairs(b.sightings) do if observedInArea(a,location) then return true end end
+    return false
+end
+local function compactSightings(e)
+    -- Keep the newest coordinates and provenance for each recorded map cell.
+    table.sort(e.sightings,function(a,b) return (a.last or 0)>(b.last or 0) end)
+    local sightings,byKey={},{}
+    for _,p in ipairs(e.sightings) do
+        local kept=byKey[p.key]
+        if kept then
+            if p.first then kept.first=math.min(kept.first or p.first,p.first) end
+        elseif #sightings<L.MAX_SIGHTINGS then
+            sightings[#sightings+1]=p
+            if p.key then byKey[p.key]=p end
+        end
+    end
+    e.sightings=sightings
+end
+function L.ReconcileReports(db,personalOnly)
     if ns.InitializationBlocked or (db.schema or 0)>L.SCHEMA then return end
     local contacts=db.contacts or {};local parent,ids={},{}
     for id in pairs(contacts) do parent[id]=id;ids[#ids+1]=id end;table.sort(ids)
     local function root(id) while parent[id] and parent[id]~=id do id=parent[id] end;return id end
     local origins={}
-    for _,id in ipairs(ids) do for _,report in ipairs(not transportOnly and contacts[id].reports or {}) do
+    for _,id in ipairs(ids) do for _,report in ipairs(not personalOnly and contacts[id].reports or {}) do
         local key=reportIdentity(report)
         if key then
             local prior=origins[key]
@@ -82,18 +107,34 @@ function L.ReconcileReports(db,transportOnly)
             else origins[key]=id end
         end
     end end
-    if transportOnly then
-        -- Require agreement with every member, rather than joining distant
-        -- contacts through a chain of intermediate sightings.
-        local groups={}
+    if personalOnly then
+        -- Check each member so an incomplete record cannot bridge conflicting identities.
+        local buckets={}
         for _,id in ipairs(ids) do
             local e=contacts[id]
-            if e.personal and e.roles and e.roles.transport then
+            if e.personal and e.npcID and e.roles and e.sightings then
+                local key=L.Key(e.npcID,e.name)
+                local bucket=buckets[key] or {};buckets[key]=bucket
+                bucket[#bucket+1]=id
+            end
+        end
+        for _,bucket in pairs(buckets) do
+            local groups={}
+            -- Establish named services before assigning records with missing titles.
+            table.sort(bucket,function(a,b)
+                local titledA,titledB=title(contacts[a])~=nil,title(contacts[b])~=nil
+                if titledA~=titledB then return titledA end
+                return a<b
+            end)
+            for _,id in ipairs(bucket) do
                 local destination
                 for _,group in ipairs(groups) do
                     local matches=true
-                    for _,other in ipairs(group) do if not sameTransport(e,contacts[other]) then matches=false;break end end
-                    if matches then destination=group;break end
+                    for _,other in ipairs(group) do if not sameSavedContact(contacts[id],contacts[other]) then matches=false;break end end
+                    if matches then
+                        if destination then destination=nil;break end
+                        destination=group
+                    end
                 end
                 if destination then parent[id]=destination[1];destination[#destination+1]=id
                 else groups[#groups+1]={id} end
@@ -111,10 +152,12 @@ function L.ReconcileReports(db,transportOnly)
             into.migrationEvidence[key]=original
         end
     end
+    local merged={}
     for _,id in ipairs(ids) do
         local destination=root(id)
         if destination~=id then
             local a,b=contacts[destination],contacts[id]
+            merged[destination]=true
             retain(a,a);retain(a,b)
             if b.note and b.note~="" and a.note~=b.note then
                 local combined=(a.note or "")..((a.note or "")~="" and "\n\n" or "")..b.note
@@ -129,6 +172,7 @@ function L.ReconcileReports(db,transportOnly)
                     local old=a[field][key]
                     local stamp=v.last or v.at or 0
                     if not old or stamp>(old.last or old.at or 0) then a[field][key]=L.Copy(v) end
+                    if old and old.first and v.first then a[field][key].first=math.min(old.first,v.first) end
                 end
             end
             for _,p in ipairs(b.sightings or {}) do a.sightings[#a.sightings+1]=L.Copy(p) end
@@ -142,6 +186,10 @@ function L.ReconcileReports(db,transportOnly)
                 else a.reports[#a.reports+1]=L.Copy(r);if key then reportKeys[key]=#a.reports end end
             end
             for _,field in ipairs({"personal","recorded"}) do a[field]=a[field] or b[field] end
+            if not title(a) and title(b) then a.sublabel=b.sublabel;a.sublabelOrigin=L.Copy(b.sublabelOrigin) end
+            for _,kind in ipairs({"merchantInspection","trainerInspection"}) do
+                if b[kind] and (not a[kind] or b[kind].at>a[kind].at) then a[kind]=L.Copy(b[kind]) end
+            end
             if b.first then a.first=math.min(a.first or b.first,b.first) end
             if b.last then a.last=math.max(a.last or 0,b.last) end
             for field,value in pairs(b) do if a[field]==nil and field~="migrationEvidence" then a[field]=L.Copy(value) end end
@@ -154,23 +202,41 @@ function L.ReconcileReports(db,transportOnly)
         for key,id in pairs(index) do if parent[id] then index[key]=root(id) end end
     end
     db.reportKeys=db.reportKeys or {};db.references=db.references or {}
+    local templates={}
+    for _,e in pairs(contacts) do
+        if e.npcID then templates[e.npcID]=(templates[e.npcID] or 0)+1 end
+    end
     for id,e in pairs(contacts) do
+        if merged[id] then
+            compactSightings(e)
+            if templates[e.npcID]==1 then e.ambiguous=nil end
+            -- Keep historical GUID redirects, with only the most recent eight
+            -- participating in active spawn matching and future rotations.
+            local guids={}
+            for guid in pairs(e.aliases) do guids[#guids+1]=guid end
+            table.sort(guids,function(a,b)
+                if e.aliases[a]==e.aliases[b] then return a<b end
+                return e.aliases[a]>e.aliases[b]
+            end)
+            for i=9,#guids do e.aliases[guids[i]]=nil end
+        end
         db.references[e.reference]=id
         for _,original in pairs(e.migrationEvidence or {}) do db.references[original.reference]=id end
         for _,r in ipairs(e.reports or {}) do local key=reportIdentity(r);if key then db.reportKeys[key]=id end end
     end
+    if db.state and db.state.selected and parent[db.state.selected] then db.state.selected=root(db.state.selected) end
 end
 function ns.CreateLedgerJournal(saved)
     local readOnly=ns.InitializationBlocked or (type(saved.schema)=="number" and saved.schema>L.SCHEMA)
     local db=readOnly and {} or saved
     for _,k in ipairs({"contacts","state","aliases","reportKeys","references"}) do if type(db[k])~="table" then db[k]={} end end
     db.schema=L.SCHEMA;db.serial=L.Integer(db.serial,0,999999999) and db.serial or 0
-    if not readOnly and db.transportIdentityMigration~=1 then
+    if not readOnly and db.serviceIdentityMigration~=2 then
         L.ReconcileReports(db,true)
-        db.transportIdentityMigration=1
+        db.serviceIdentityMigration=2
     end
     if not L.Text(db.origin,100) then db.origin=tostring(L.Now())..'-'..math.random(1,999999999) end
-    local j={db=db,state=db.state,readOnly=readOnly,revision=0,cache={},sessionGUIDs={}}
+    local j={db=db,state=db.state,readOnly=readOnly,revision=0,cache={}}
     function j:Changed(id)
         local e=id and self:Get(id);id=e and e.id or id
         self.revision=self.revision+1;self.cache[id or false]=nil;if self.onChange then self.onChange(id) end
@@ -211,46 +277,12 @@ function ns.CreateLedgerJournal(saved)
         table.sort(e.sightings,function(a,b) return a.last>b.last end)
         while #e.sightings>L.MAX_SIGHTINGS do table.remove(e.sightings) end
     end
-    -- A new session may expose a different spawn GUID for a stationary service.
-    -- Only one personal candidate may qualify; never combine saved records here.
-    function j:NearbyContact(v,p,roles)
-        if not L.Position(p) then return end
+    function j:AreaContact(v,location)
         local candidate
         for _,e in pairs(db.contacts) do
-            if e.personal and e.npcID==v.npcID and e.name==v.name
-                and (not L.Name(v.sublabel) or not L.Name(e.sublabel) or v.sublabel==e.sublabel) then
-                local seen=false
-                for guid in pairs(e.aliases or {}) do if self.sessionGUIDs[guid] then seen=true;break end end
-                -- Taxi service identifies a stationary flight master across
-                -- respawns/layer changes even within the current session.
-                if not seen or (roles and roles.transport and e.roles.transport) then
-                    for _,old in ipairs(e.sightings) do
-                        if old.mapID==p.mapID and old.zone==p.zone and old.subzone==p.subzone
-                            and old.precision==p.precision and L.Position(old) then
-                            local dx,dy=old.x-p.x,old.y-p.y
-                            if dx*dx+dy*dy<=25*25 then
-                                if candidate and candidate~=e then return end
-                                candidate=e;break
-                            end
-                        end
-                    end
-                end
-            end
-        end
-        return candidate
-    end
-    function j:TravellingContact(v,p,roles)
-        if not (roles and roles.merchant) or p.zone=="Unknown zone" then return end
-        local candidate
-        for _,e in pairs(db.contacts) do
-            if e.travelling==true and e.personal and e.roles.merchant and e.npcID==v.npcID and e.name==v.name
-                and (not L.Name(v.sublabel) or not L.Name(e.sublabel) or v.sublabel==e.sublabel) then
-                for _,old in ipairs(e.sightings) do
-                    if old.zone==p.zone and old.mapID==p.mapID then
-                        if candidate and candidate~=e then return end
-                        candidate=e;break
-                    end
-                end
+            if e.personal and e.npcID==v.npcID and e.name==v.name and compatibleTitles(e,v) and observedInArea(e,location) then
+                if candidate then return nil,true end
+                candidate=e
             end
         end
         return candidate
@@ -263,14 +295,17 @@ function ns.CreateLedgerJournal(saved)
             if not e or (e.npcID and e.npcID~=v.npcID) then return nil,"NPC template does not match the selected contact." end
         end
         local location=L.Location(v.location,near)
-        if not e then e=self:TravellingContact(v,location,roles) end
-        if not e then e=self:NearbyContact(v,location,roles) end
+        if not e then
+            local ambiguous
+            e,ambiguous=self:AreaContact(v,location)
+            if ambiguous then return end
+        end
         local newlyAdded=not e
         if not e then
             e=self:New(v.name);if not e then return end
             for _,other in pairs(db.contacts) do if other~=e and other.npcID==v.npcID then e.ambiguous=true;break end end
         end
-        self:Bind(e,v.guid);self.sessionGUIDs[v.guid]=true;e.npcID=v.npcID;e.name=v.name;e.identityOrigin=self:Origin(e,"identity",at)
+        self:Bind(e,v.guid);e.npcID=v.npcID;e.name=v.name;e.identityOrigin=self:Origin(e,"identity",at)
         if L.Name(v.sublabel) then e.sublabel=v.sublabel;e.sublabelOrigin=self:Origin(e,"sublabel",at) end
         e.personal=true;touch(e,at)
         for role in pairs(roles or {}) do if L.roles[role] then e.roles[role]=self:Origin(e,"role:"..role,at) end end
@@ -370,6 +405,7 @@ function ns.CreateLedgerJournal(saved)
         -- Binding is a deliberate user assertion, never an automatic name/template merge.
         db.contacts[destinationID]=out;db.contacts[sourceID]=nil
         for guid in pairs(a.aliases) do db.aliases[guid]=nil;self:Bind(out,guid) end
+        for guid,id in pairs(db.aliases) do if id==sourceID then db.aliases[guid]=destinationID end end
         for key,id in pairs(db.reportKeys) do if id==sourceID then db.reportKeys[key]=destinationID end end
         for key,id in pairs(db.references) do if id==sourceID then db.references[key]=destinationID end end
         for key,id in pairs(db.contactAliases or {}) do if id==sourceID then db.contactAliases[key]=destinationID end end

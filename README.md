@@ -1,4 +1,4 @@
-# Azeroth Fieldbook 0.47.1 (Pre-1.0)
+# Azeroth Fieldbook 0.48.0 (Pre-1.0)
 
 Bestiary Options includes a master AFB tooltip switch (on by default) and separate
 spell observation/ID chat feedback (off by default). Player debuffs and Loss of
@@ -497,6 +497,7 @@ Install the addon as `Interface/AddOns/AzerothFieldbook` and enable
 
 - `/fieldbook` or `/fieldbook book` toggles the journal, reopening its last section.
 - The minimap button opens or closes the journal; its visibility is optional.
+- On a zone map, click the paw for creatures or the coin for merchants and services recorded in that zone. The map stays open. To close it automatically after clicking either button, enable **Close map when opening a journal** under **Options > General > Appearance**. Each map button also has its own visibility toggle there. Right-click the journal’s filter button to clear the zone.
 - `/bestiary` remains available as a compatibility alias.
 - The Bestiary starts on its title page each session. After selecting a creature,
   reopening the book or returning to its tab keeps that entry and unfinished inputs.
@@ -660,11 +661,11 @@ existing saved locations remain intact.
 
 Nearby creature location recording is **enabled automatically after reload for
 live testing**. A living creature needs a positive range check of 40 yards or
-less, and every nearby map sample must resolve to your current zone. The fixed
-42-yard circular guard uses 25 samples: your position plus eight directions at
-14, 28 and 42 yards. Diagonal samples stay within the same radius. Missing,
-restricted or mismatching results skip the observation location; no gap retries
-or adaptive guard sizes are used. No surveying or debug commands are required.
+less. The Bestiary checks your position and eight directions at 14, 28 and 42
+yards. All 25 samples must resolve to one zone. If they consistently resolve
+to a neighbouring zone, the Bestiary records your player map's enclosing zone
+only when the game's live zone name confirms it. Mixed or unreadable samples
+skip the observation. No surveying or debug commands are required.
 Clicking a creature still creates its entry even when location recording is
 suppressed. The first qualified observation per creature and zone each session
 announces **New Location Observed** when creature announcements are enabled,

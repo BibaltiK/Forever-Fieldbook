@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.48.0 - 2026-12-01
+
+- Added Bestiary and Merchant’s Ledger buttons to the world map. Click the paw for creatures or the coin for merchants and services recorded in the zone you are viewing. The buttons share available space beside existing map controls. The map stays open by default. Under Options > General > Appearance, you can hide either button or enable “Close map when opening a journal” for both.
+
+- Fixed missing Bestiary locations where outdoor maps overlap, including the Loch Modan squirrel sighting. Nearby observations now use the player’s zone when its live name confirms the map and all 25 position checks agree with one another.
+
+- Merchant’s Ledger now keeps one contact for the same NPC across a zone, including patrolling vendors and trainers spotted by mouseover. Reloading combines matching saved contacts and their recorded locations, notes, offerings and old references. New patrol stops appear on the same contact’s map automatically.
+
+- Importing another character’s Ledger rechecks matching contacts. Conflicting service titles stay separate, and the travelling merchant checkbox is now a personal note.
+
+- Updated the journal guides and added regression coverage for map button placement and settings, empty zones, overlapping outdoor maps, patrol sightings and contact merges after character imports.
+
 ## v0.47.1 - 2026-12-01
 
 - Fixed a gameplay hitch when paging through Adventurer’s Annals. Scrolling now reuses the filtered event list and updates only the visible timeline page.

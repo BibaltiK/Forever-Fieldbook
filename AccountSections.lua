@@ -278,9 +278,9 @@ local function mergeLedger(target,source,key)
     target.contactAliases=target.contactAliases or {}
     for alias,id in pairs(source.contactAliases or {}) do target.contactAliases["char"..key..":"..alias]=ids[id] or id end
     for field,value in pairs(source) do if target[field]==nil then target[field]=copy(value) end end
-    -- A new character import may bring older duplicate taxi contacts even
+    -- A new character import may bring duplicate service contacts even
     -- when both journals have already completed their own migration.
-    target.transportIdentityMigration=nil
+    target.serviceIdentityMigration=nil
 end
 -- Lore and Treasure preserve individual records, including private annotations.
 -- Reserve dangling links as well as records before assigning import-local IDs.
