@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.50.0 - 2026-12-02
+
+- Fixed the Bestiary and Merchant’s Ledger world map shortcuts bouncing when OneForAll anchors its map button below them.
+- Added a regression test for the Bestiary shortcut alone, the Merchant’s Ledger shortcut alone, and both shortcuts together.
+
 ## v0.49.0 - 2026-12-02
 
 - The Bestiary and Merchant’s Ledger map buttons now close the Fieldbook when their journal is already showing the viewed zone. Browsing another zone or clicking the other journal’s button opens the matching view. The tooltip describes what the next click will do.

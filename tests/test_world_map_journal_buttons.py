@@ -120,6 +120,33 @@ class WorldMapJournalButtonTests(unittest.TestCase):
             assert(not first.point and not second.point)
         ''')
 
+    def test_shortcuts_stay_put_when_another_button_follows_the_lowest(self):
+        self.lua.execute('''
+            local follower=CreateFrame('Button',nil,view)
+            follower:SetSize(27,27)
+            function follower:GetRect()
+                local _,anchor=self:GetPoint()
+                return 108,400-anchor.lastTop-30-3-27,27,27
+            end
+            for _,settings in ipairs({{true,true},{true,false},{false,true}}) do
+                follower:Hide()
+                j:SetWorldMapBestiaryButton(settings[1])
+                j:SetWorldMapMerchantButton(settings[2])
+                local lowest=settings[2] and coin or icon
+                follower:SetPoint('TOP',lowest,'BOTTOM',2,-3)
+                follower:Show()
+                for i=1,4 do
+                    for _,f in ipairs(objects) do
+                        if f.parent==view and f:IsVisible() and f.scripts.OnUpdate then
+                            f.scripts.OnUpdate(f,0.5)
+                        end
+                    end
+                    if settings[1] then eq(icon.lastTop,4) end
+                    eq(lowest.lastTop,settings[1] and settings[2] and 38 or 4)
+                end
+            end
+        ''')
+
     def test_general_appearance_option_and_section_visibility(self):
         self.lua.execute('''
             shell:ShowSection('bestiary');shell:TogglePage('options')

@@ -23,7 +23,12 @@ local function freeSlots(map,viewport,ownButtons,count)
                         if frame==viewport or (w>=width-2*GAP and h>=height-2*GAP) then
                             if depth<3 then collect(frame,depth+1) end
                         else
-                            intervals[#intervals+1]={top-y-h,top-y}
+                            -- OneForAll anchors its button to the lowest shortcut.
+                            -- Moving to avoid that button would move it along with us.
+                            local readable,_,relativeTo=pcall(frame.GetPoint,frame)
+                            if not (readable and (not canaccessallvalues or canaccessallvalues(relativeTo)) and ownButtons[relativeTo]) then
+                                intervals[#intervals+1]={top-y-h,top-y}
+                            end
                         end
                     end
                 end
