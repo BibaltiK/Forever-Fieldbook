@@ -11,8 +11,12 @@ function ns.InstallDetectedAbilities(journal)
     end
     local function recorded(creature, spellID)
         if not id(spellID) then return false end
-        for _, ability in pairs(creature.abilities or {}) do
-            if ability.spellID==spellID and ability.state~="rejected" then return true end
+        local placeholder = "Spell ID " .. spellID
+        for name, ability in pairs(creature.abilities or {}) do
+            if ability.spellID==spellID and ability.state~="rejected" then
+                -- Keep the ID available for manual review while a pending name is loading.
+                if ability.state~="pending" or name~=placeholder then return true end
+            end
         end
         return false
     end
@@ -151,8 +155,20 @@ function ns.CreateDetectedAbilityHint(parent,journal)
         slot:SetScript("OnEnter",function(self)
             if not self.current or not GameTooltip then return end
             GameTooltip:SetOwner(self,"ANCHOR_CURSOR")
-            local ok=type(GameTooltip.SetSpellByID)=="function" and pcall(GameTooltip.SetSpellByID,GameTooltip,self.current.spellID)
-            if not ok then GameTooltip:Hide();return end
+            local shown
+            if ns.SetObservedSpellTooltip then
+                shown=ns.SetObservedSpellTooltip(GameTooltip,self.current.spellID,self.current.name,self,"ANCHOR_CURSOR")
+            elseif type(GameTooltip.SetSpellByID)=="function" then
+                shown=pcall(GameTooltip.SetSpellByID,GameTooltip,self.current.spellID)
+            end
+            if not shown then
+                if type(GameTooltip.SetText)~="function" then GameTooltip:Hide();return end
+                GameTooltip:SetOwner(self,"ANCHOR_CURSOR")
+                if not pcall(GameTooltip.SetText,GameTooltip,self.current.name) then GameTooltip:Hide();return end
+                if GameTooltip.AddDoubleLine then
+                    pcall(GameTooltip.AddDoubleLine,GameTooltip,"Observed spell ID",self.current.spellID)
+                end
+            end
             if GameTooltip.AddLine then GameTooltip:AddLine("Detected: " .. self.current.stamp,0.6,0.6,0.6) end
             GameTooltip:Show()
         end)

@@ -15,7 +15,7 @@ function ns.InitializeAnnals(shell,sources)
     if ns.InitializationBlocked then return end
     if AzerothFieldbookAnnalsDB==nil then AzerothFieldbookAnnalsDB={} end
     local j=ns.CreateAnnalsJournal(AzerothFieldbookAnnalsDB)
-    local trail=ns.CreateAnnalsTrail(j);local tracking=ns.CreateAnnalsTracking(j)
+    local trail=ns.CreateAnnalsTrail(j);local tracking=ns.CreateAnnalsTracking(j,shell)
     local c=ns.CreateAnnalsBook(j,shell);c.tracking=tracking;c.adapters={}
     local function identity(e)
         if A.Text(e.reference,500) then return e.reference end

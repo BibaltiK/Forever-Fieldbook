@@ -55,7 +55,7 @@ function A.Location()
     elseif A.Int(mapID,1,2147483647) then p.mapID=mapID end
     return p
 end
-local kinds={accepted=true,removed=true,completed=true,discovery=true,flight=true,death=true,levelup=true,hearth=true,teleport=true,crossing=true,battleground=true,instance=true,login=true,logout=true}
+local kinds={accepted=true,removed=true,completed=true,discovery=true,flight=true,death=true,levelup=true,hearth=true,teleport=true,crossing=true,battleground=true,instance=true,login=true,logout=true,gap=true}
 local function validItem(v)
     return type(v)=='table' and (A.Int(v.itemID,1,2147483647) or A.Int(v.currencyID,1,2147483647) or A.Int(v.spellID,1,2147483647)) and A.Int(v.quantity,0,2147483647)
         and (v.name==nil or A.Text(v.name,240)) and (v.icon==nil or A.Int(v.icon,1,2147483647))
@@ -134,7 +134,7 @@ function ns.CreateAnnalsJournal(saved)
         for _,k in ipairs({'events','segments','quests','pending','settings','seen'}) do db[k]=db[k] or {} end
     end
     local j={db=db,readOnly=readOnly,revision=0,events={},days={},dayOrder={}}
-    function j:StorageStatus()
+    function j:StorageStatus(checkpoint)
         if self.readOnly then return 'Archive: read-only','Saved data is unsupported; archive usage is unavailable. Original data is preserved.' end
         -- Estimate a readable Lua SavedVariables representation, including keys,
         -- escaped strings and table formatting. Never serialize or alter the store.
@@ -147,6 +147,7 @@ function ns.CreateAnnalsJournal(saved)
             active[value]=true
             local bytes=3+depth
             for key,item in pairs(value) do
+                if checkpoint then checkpoint() end
                 local k,v=size(key,depth+1),size(item,depth+1)
                 if not k or not v then active[value]=nil;return nil end
                 bytes=bytes+depth+1+1+k+4+v+2
@@ -157,6 +158,7 @@ function ns.CreateAnnalsJournal(saved)
         if not bytes then return 'Archive: usage unavailable','The Annals store contains data that cannot be estimated. Original data is preserved.' end
         local points,payload=0,0
         for _,segment in ipairs(db.segments) do
+            if checkpoint then checkpoint() end
             if type(segment)=='table' and type(segment.data)=='string' then
                 payload=payload+#segment.data;points=points+math.floor(#segment.data/9)
             end
@@ -170,7 +172,7 @@ function ns.CreateAnnalsJournal(saved)
         return db.sequence
     end
     function j:Index(e,id)
-        if not A.ValidEvent(e) then return end
+        if not A.ValidEvent(e) or e.kind=='gap' then return end
         self.events[#self.events+1]={event=e,id=id}
         local day=math.floor(e.at/86400)
         if not self.days[day] then self.days[day]={};self.dayOrder[#self.dayOrder+1]=day end
@@ -178,7 +180,7 @@ function ns.CreateAnnalsJournal(saved)
     end
     for id,e in ipairs(db.events) do j:Index(e,id) end
     function j:Append(kind,title,extra,location,at,skipTrail)
-        if self.readOnly or ns.InitializationBlocked or not kinds[kind] then return end
+        if self.readOnly or ns.InitializationBlocked or not kinds[kind] or kind=='gap' then return end
         local e=A.Copy(location or A.Location());e.kind=kind;e.at=at or A.Now()
         e.title=A.Text(title,240) and title or 'Unknown entry'
         for k,v in pairs(extra or {}) do e[k]=A.Copy(v) end
@@ -205,13 +207,72 @@ function ns.CreateAnnalsJournal(saved)
         if e then db.seen[unique]=true end
         return e
     end
+    local history,historyRevision,inferred
+    local function orderedHistory()
+        if historyRevision==j.revision then return history end
+        local ordered={}
+        for _,row in ipairs(j.events) do ordered[#ordered+1]=row end
+        table.sort(ordered,function(a,b)
+            if a.event.at~=b.event.at then return a.event.at<b.event.at end
+            local sa,sb=a.event.sequence or a.id,b.event.sequence or b.id
+            if sa~=sb then return sa<sb end
+            return a.id<b.id
+        end)
+        history,inferred={},{}
+        local openSession,highestLevel
+        local i=1
+        while i<=#ordered do
+            -- A quest and its level-up callback can arrive in either order in one second.
+            local at=ordered[i].event.at
+            local after=i
+            local reached={}
+            while ordered[after] and ordered[after].event.at==at do
+                local e=ordered[after].event
+                if e.kind=='levelup' and e.level then reached[e.level]=true end
+                after=after+1
+            end
+            while i<after do
+                local row=ordered[i]
+                local e=row.event
+                local reason
+                if e.kind=='login' then
+                    if openSession then reason='No logout recorded between logins' end
+                    openSession=true
+                elseif e.kind=='logout' then openSession=false end
+                if e.level and (not highestLevel or e.level>highestLevel) then
+                    if highestLevel then
+                        for level=highestLevel+1,e.level do
+                            if not reached[level] then
+                                local missing='No level-up recorded for level '..level
+                                reason=reason and reason..'. '..missing or missing
+                                break
+                            end
+                        end
+                    end
+                    highestLevel=e.level
+                end
+                if reason then
+                    local gap={kind='gap',title=reason,at=at,level=e.level}
+                    inferred[-row.id]=gap
+                    history[#history+1]={event=gap,id=-row.id}
+                end
+                history[#history+1]=row
+                i=i+1
+            end
+        end
+        historyRevision=j.revision
+        return history
+    end
+    function j:GetEvent(id)
+        if id<0 then orderedHistory();return inferred[id] end
+        return db.events[id]
+    end
     function j:Range(first,last,filter,level)
         local out={}
-        for _,row in ipairs(self.events) do local e=row.event
+        for _,row in ipairs(orderedHistory()) do local e=row.event
             if e.at>=first and e.at<=last and (not filter or filter=='all' or e.kind==filter or (type(filter)=='table' and filter[e.kind]==true))
                 and (not level or e.level==level) then out[#out+1]=row end
         end
-        table.sort(out,function(a,b) if a.event.at==b.event.at then return (a.event.sequence or a.id)<(b.event.sequence or b.id) end;return a.event.at<b.event.at end)
         return out
     end
     -- Display filters must never change which offline intervals are skipped.

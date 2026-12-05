@@ -369,7 +369,7 @@ local function announceAddedDebuffs(unit, updateInfo)
 end
 ]]
 
-local function storeObserved(id, spellID, observedName, creatureName)
+local function storeObserved(id, spellID, observedName, creatureName, kind)
     if bestiaryPaused() then return false end
     if not db or not positiveID(id) then return end
     local hasID = positiveID(spellID)
@@ -384,12 +384,16 @@ local function storeObserved(id, spellID, observedName, creatureName)
     end
     -- Called only with direct cast evidence or attributed encounter records.
     local name = hasName and observedName or spellName(spellID)
-    if not name then diagnostics.last = "Observed spell name unavailable."; return end
+    if not name then
+        if not hasID then diagnostics.last = "Observed spell name unavailable."; return end
+        name = "Spell ID " .. spellID
+    end
     if name:match("^%s*(.-)%s*$"):lower() == "attack" then
         diagnostics.last = "Basic Attack ignored."
         return
     end
-    if journal and not journal:Offer(id, name, "Automatic observation", spellID, creatureName) then
+    local origin = kind == "encounter" and "Encounter summary" or kind == "recap" and "Death recap damage" or "Automatic observation"
+    if journal and not journal:Offer(id, name, origin, spellID, creatureName) then
         local entry = journal.entries[id]
         diagnostics.last = entry and entry.confirmed and "Creature locked; observation not recorded."
             or "Creature identity unavailable or observation excluded; nothing recorded."
@@ -404,10 +408,16 @@ local function storeObserved(id, spellID, observedName, creatureName)
     -- a hidden ID by searching spell data. No secret values enter SavedVariables.
     creature.names = creature.names or {}
     if hasID then
-        if creature.spells[spellID] then diagnostics.last = "Cast already recorded."; return end
+        local existing = creature.spells[spellID]
+        if type(existing) == "table" then
+            if existing.name == "Spell ID " .. spellID then existing.name = name end
+        else
+            creature.spells[spellID] = { name = name }
+        end
+        if journal and journal.WatchMissingSpellName then journal:WatchMissingSpellName(id, spellID, hasName and observedName or nil) end
         local knownByName = creature.names[name]
         creature.names[name] = nil
-        creature.spells[spellID] = { name = name }
+        if existing then diagnostics.last = "Cast already recorded."; return end
         if knownByName then diagnostics.last = "Observed name now has a readable ID."; return end
     else
         for _, record in pairs(creature.spells) do
@@ -421,7 +431,7 @@ local function storeObserved(id, spellID, observedName, creatureName)
     end
     diagnostics.learned = diagnostics.learned + 1
     diagnostics.last = "Cast recorded."
-    if journal then journal:RecordEvent("Observed: " .. name,{kind="cast",creatureID=id}) end
+    if journal then journal:RecordEvent("Observed: " .. name,{kind=kind or "cast",creatureID=id}) end
     if db.spellFeedback == true then say("Observed: " .. name) end
     return true
 end
@@ -634,10 +644,16 @@ local function supportedRoot(value)
     if value.accountTrackingKey~=nil and not positiveID(value.accountTrackingKey) then return false end
     if value.accountWideTracking~=nil and type(value.accountWideTracking)~="boolean" then return false end
     if not ns.ValidTrackingSections(value.accountTrackingSections) or not ns.ValidTrackingSections(value.accountTrackingSectionsActive) then return false end
-    for _,key in ipairs({"bestiary","eventLog","combatLog","bestiaryBackups","spellIDWindowBlacklist","soulShards"}) do
+    for _,key in ipairs({"bestiary","eventLog","combatLog","combatLogMeterSessions","bestiaryBackups","spellIDWindowBlacklist","soulShards"}) do
         if value[key]~=nil and not plain(value[key]) then return false end
     end
     if value.combatLog and ns.BestiaryCombatLog and not ns.BestiaryCombatLog:IsValidHistory(value.combatLog) then return false end
+    for sessionID, seen in pairs(value.combatLogMeterSessions or {}) do
+        if not positiveID(sessionID) or not plain(seen) then return false end
+        for key, marked in pairs(seen) do
+            if type(key) ~= "string" or not key:match("^%d+:%d+$") or marked ~= true then return false end
+        end
+    end
     local bestiary=value.bestiary
     if bestiary then
         for _,key in ipairs({"creatures","entries","points","recentKills","sharing","sharingCharacters","zoneTerritories"}) do
@@ -869,11 +885,16 @@ local function initializeImpl()
     if ns.MinimapButton then ns.MinimapButton:Initialize(db, fieldbook or book) end
     if fieldbook and ns.InitializeWorldMapJournalButtons then ns.InitializeWorldMapJournalButtons(journal,fieldbook) end
     if ns.CreateBestiaryEncounterReader then
-        encounters = ns.CreateBestiaryEncounterReader(function(id, spellID, creatureName)
+        encounters = ns.CreateBestiaryEncounterReader(function(id, spellID, creatureName, sessionID)
             -- Historical combat records can enrich an observed creature, but
             -- cannot discover or restore an entry without a live observation.
             if not journal or not journal.entries[id] or journal:IsFactionAffiliated(id) or not journal:GetCreatureName(id) then return false end
-            return storeObserved(id, spellID, nil, creatureName)
+            if ns.BestiaryCombatLog and not journal.entries[id].confirmed then
+                ns.BestiaryCombatLog:Encounter(creatureName, id, spellID, sessionID)
+            end
+            return storeObserved(id, spellID, nil, creatureName, "encounter")
+        end, nil, function(retained)
+            if ns.BestiaryCombatLog then ns.BestiaryCombatLog:RetainMeterSessions(retained) end
         end)
     end
     if encounters and db.ignoreEncounterHistory then encounters:ForgetHistory() end
@@ -884,6 +905,7 @@ local function initializeImpl()
                 if journal.ClearBeastLoreCapture then journal:ClearBeastLoreCapture() end
             end
             if encounters then encounters:ForgetHistory() end
+            if ns.BestiaryCombatFeed then ns.BestiaryCombatFeed:Listen() end
             if ns.SpellIDWindow then ns.SpellIDWindow:ApplySettings() end
             if ns.CastIDs then ns.CastIDs:SetEnabled(db.displayCastIDs~=false) end
             if ns.AuraTooltipSnapshot then ns.AuraTooltipSnapshot:ApplySettings() end
@@ -962,6 +984,26 @@ frame:SetScript("OnEvent", function(_, event, ...)
         return
     end
     if not db or bestiaryPaused() then return end
+    if ns.BestiaryCombatLog and (event == "DAMAGE_METER_RESET" or event == "PLAYER_ENTERING_WORLD" and unit == true) then
+        ns.BestiaryCombatLog:RetainMeterSessions({})
+    end
+    if event == "COMBAT_LOG_MESSAGE" then
+        if ns.BestiaryCombatFeed and not afterWipeHold then ns.BestiaryCombatFeed:Message(...) end
+        return
+    end
+    if ns.BestiaryCombatFeed then
+        if event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_REGEN_ENABLED" then
+            ns.BestiaryCombatFeed:Listen()
+        elseif not afterWipeHold and (event == "UNIT_SPELLCAST_INTERRUPTED" or event == "UNIT_SPELLCAST_CHANNEL_STOP") then
+            ns.BestiaryCombatFeed:PlayerInterrupted(event, unit, castGUID, spellID, sentSpellID, select(5,...), watchedEnemy)
+        elseif event=="PLAYER_DEAD" and not afterWipeHold then
+            ns.BestiaryCombatFeed:PlayerDied(watchedEnemy, function(id, abilityID, spell, creature)
+                if afterWipeHold or not journal or not journal.entries[id] or journal.entries[id].confirmed then return end
+                ns.BestiaryCombatLog:Record(creature, abilityID, spell, nil, nil, "recap", id)
+                storeObserved(id, abilityID, spell, journal:GetCreatureName(id), "recap")
+            end)
+        end
+    end
     if lossOfControl and not afterWipeHold then lossOfControl:Event(event, ...) end
     if journal and not afterWipeHold and journal.BeastLoreEvent then
         journal:BeastLoreEvent(event,unit,castGUID,spellID,sentSpellID)
@@ -969,6 +1011,11 @@ frame:SetScript("OnEvent", function(_, event, ...)
     if encounters then encounters:Event(event) end
     if event == "MODIFIER_STATE_CHANGED" then
         if unit == "LCTRL" or unit == "RCTRL" then refreshAbilityTooltip() end
+    elseif event == "SPELL_DATA_LOAD_RESULT" then
+        if public(castGUID) and castGUID == true then
+            if journal and journal.SpellNameLoaded then journal:SpellNameLoaded(unit) end
+            if ns.BestiaryCombatLog then ns.BestiaryCombatLog:SpellNameLoaded(unit) end
+        end
     elseif event == "SPELL_TEXT_UPDATE" then
         refreshAbilityTooltip()
     elseif event == "PLAYER_LOGIN" then
@@ -1033,6 +1080,7 @@ end)
 local elapsedSinceScan = 0
 frame:SetScript("OnUpdate", function(_, elapsed)
     if not db or bestiaryPaused() then return end
+    if ns.BestiaryCombatFeed then ns.BestiaryCombatFeed:Update(elapsed) end
     if journal and not afterWipeHold and journal.PollBeastLore then journal:PollBeastLore(elapsed) end
     if journal and not afterWipeHold and journal.PollBuffs then journal:PollBuffs(elapsed) end
     if encounters then encounters:Update(elapsed) end
@@ -1054,7 +1102,8 @@ end
 -- Standalone GUID events in Forever 69977 (not combat-log subevents). Missing
 -- registration can fail; a watched alive-to-dead transition can still count
 -- with readable tag eligibility. PARTY_KILL is optional (pets may not emit it).
-for _, event in ipairs({ "PARTY_KILL", "UNIT_DIED", "MODIFIER_STATE_CHANGED", "SPELL_TEXT_UPDATE", "LOSS_OF_CONTROL_ADDED", "LOSS_OF_CONTROL_UPDATE", "ADDON_RESTRICTION_STATE_CHANGED" }) do
+for _, event in ipairs({ "PARTY_KILL", "UNIT_DIED", "MODIFIER_STATE_CHANGED", "SPELL_TEXT_UPDATE", "LOSS_OF_CONTROL_ADDED", "LOSS_OF_CONTROL_UPDATE", "ADDON_RESTRICTION_STATE_CHANGED",
+    "COMBAT_LOG_MESSAGE", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_CHANNEL_STOP", "SPELL_DATA_LOAD_RESULT", "PLAYER_DEAD" }) do
     pcall(frame.RegisterEvent, frame, event)
 end
 
@@ -1193,6 +1242,7 @@ SlashCmdList.AZEROTHFIELDBOOK = function(message)
             say("Events matched to target/mouseover: " .. matchedEvents .. ". All-event count includes unrelated units.")
             say("Last tooltip: " .. tooltipStatus)
             if encounters then say("Encounter learning: " .. encounters.status .. " (/fieldbook encounters for details)") end
+            if ns.BestiaryCombatFeed then ns.BestiaryCombatFeed:Report(say) end
             for _, unit in ipairs({ "target", "mouseover" }) do
                 local trace = {}
                 local id, reason = watchedEnemy(unit, nil, nil, trace)

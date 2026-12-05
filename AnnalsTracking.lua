@@ -270,7 +270,7 @@ local function recoverRewards(original,candidate)
     result.captureSource='quest log after acceptance';result.capturedAt=A.Now()
     return result
 end
-function ns.CreateAnnalsTracking(j)
+function ns.CreateAnnalsTracking(j,shell)
     local t={journal=j,capabilities={},loading=false};local db=j.db
     local deaths=deathCapture(j)
     j.sessionStart=A.Int(db.sessionStart,0,A.Now()) and db.sessionStart or A.Now()
@@ -540,6 +540,7 @@ function ns.CreateAnnalsTracking(j)
                 local exit=db.sessionLogout
                 if id==true and xp~=true then
                     if A.ValidEvent(exit) and exit.kind=='logout' then
+                        exit.savedXP=nil;exit.savedMoney=nil
                         j:Append('logout',exit.title,{sequence=exit.sequence},exit,exit.at,true)
                     end
                     j.trail:Break('login')
@@ -724,6 +725,19 @@ function ns.CreateAnnalsTracking(j)
     function t:SetReloadReminderMinutes(value)
         db.settings.reloadReminderMinutes=value
         self.reminderAt=A.Now()
+        if value==0 and shell then shell:SetReloadReminderAction(nil) end
+    end
+    local function reloadNow()
+        if paused() then return end
+        if A.Read(InCombatLockdown) or A.Read(UnitAffectingCombat,'player') then
+            t.reminderAt=A.Now()-t:GetReloadReminderMinutes()*60+600
+            return
+        end
+        ReloadUI()
+    end
+    local function reminderShown()
+        t.reminderAt=A.Now()
+        if shell then shell:SetReloadReminderAction(reloadNow) end
     end
     function t:PollReloadReminder()
         local minutes=self:GetReloadReminderMinutes()
@@ -736,27 +750,20 @@ function ns.CreateAnnalsTracking(j)
             StaticPopupDialogs.AZEROTHFIELDBOOK_ANNALS_SAVE={
                 text="Reload to save addon data?\n\nReloading writes all addon data to disk, including every Fieldbook journal and settings. This helps protect recent data if the game crashes or your connection drops. Logging out normally also saves it.\n\nRemind me later snoozes this reminder for 10 minutes.",
                 button1="Reload now",button2="Remind me later",
-                OnAccept=function()
-                    if ns.InitializationBlocked or paused() then return end
-                    if A.Read(InCombatLockdown) or A.Read(UnitAffectingCombat,'player') then
-                        t.reminderAt=A.Now()-t:GetReloadReminderMinutes()*60+600
-                        return
-                    end
-                    ReloadUI()
-                end,
+                OnAccept=reloadNow,
                 OnCancel=function()
                     t.reminderAt=A.Now()-t:GetReloadReminderMinutes()*60+600
                 end,
                 timeout=0,whileDead=true,hideOnEscape=true,preferredIndex=3,
             }
             if StaticPopup_Show('AZEROTHFIELDBOOK_ANNALS_SAVE') then
-                self.reminderAt=A.Now()
+                reminderShown()
                 return
             end
         end
         if DEFAULT_CHAT_FRAME then
             DEFAULT_CHAT_FRAME:AddMessage("|cffffd100Azeroth Fieldbook:|r Reload your UI when convenient (/reload) to save all addon data to disk, including every Fieldbook journal and settings. This helps protect recent data from crashes or disconnects. Logging out normally also saves it.")
-            self.reminderAt=A.Now()
+            reminderShown()
         end
     end
     function t:Poll()

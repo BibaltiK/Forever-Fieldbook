@@ -67,6 +67,25 @@ function ns.EarliestEncounterTime(left, right)
     return left and right and math.min(left,right) or left or right
 end
 
+-- Keep legacy name keys for notes, reports and editing. Distinguish same-named
+-- observed variants by their actual ID whenever the original key is occupied.
+function ns.ObservedAbilityKey(abilities, name, spellID, preserveUnlinked)
+    local function occupied(key)
+        local known = abilities[key]
+        return known and known.spellID ~= spellID and (known.spellID or preserveUnlinked)
+    end
+    local key, suffix = name, " (" .. spellID .. ")"
+    if occupied(key) then
+        key = #name + #suffix <= 100 and name .. suffix or "Spell ID " .. spellID
+        local variant = 1
+        while occupied(key) do
+            variant = variant + 1
+            key = "Spell ID " .. spellID .. " (" .. variant .. ")"
+        end
+    end
+    return key
+end
+
 function ns.CreateBestiaryJournal(db, identify, trackingDB)
     trackingDB = trackingDB or db
     trackingDB.bestiary = type(trackingDB.bestiary) == "table" and trackingDB.bestiary or {}
@@ -1457,13 +1476,14 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
         local wasNamed = self:GetCreatureName(id)
         local entry, discovered = self:Ensure(id, false, observedCreatureName)
         if not entry or entry.confirmed then return end
-        if entry.ignoredAbilities and entry.ignoredAbilities[name] then return end
         local knownByID = false
         if number(spellID) then
+            name = ns.ObservedAbilityKey(entry.abilities, name, spellID)
             for _, ability in pairs(entry.abilities) do
                 if ability.spellID == spellID then knownByID = true; break end
             end
         end
+        if entry.ignoredAbilities and entry.ignoredAbilities[name] then return end
         -- Rejected observations stay rejected, and a cast cannot duplicate an
         -- existing buff/manual record with the same ID under a different name.
         if not knownByID and not entry.abilities[name] then
@@ -1645,6 +1665,7 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
         if not spellID then return false, "No exact readable spell match. Use Edit to enter an ID or spell link." end
         linkedName = clean(linkedName, 100)
         if not linkedName then return false, "The resolved spell name is unavailable." end
+        if name == ns.ObservedAbilityKey(entry.abilities, linkedName, spellID, true) then linkedName = name end
         local existing = entry.abilities[linkedName]
         local note, effects = ability.note, {}
         for effect, enabled in pairs(ability.effects or {}) do effects[effect] = enabled end
@@ -1682,10 +1703,19 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
         local spellID, linkedName, errorMessage = self:ResolveSpell(reference)
         if errorMessage then return false, errorMessage end
         if linkedName then
-            if name and name:lower() ~= linkedName:lower() then
+            local key = ns.ObservedAbilityKey(entry and entry.abilities or {}, linkedName, spellID)
+            if entry then
+                for knownName, known in pairs(entry.abilities) do
+                    if known.spellID == spellID and (not name or name == knownName or name:lower() == linkedName:lower()) then
+                        key = knownName
+                        break
+                    end
+                end
+            end
+            if name and name:lower() ~= linkedName:lower() and name ~= key then
                 return false, "The link is for " .. linkedName .. ". Use that name or remove the link."
             end
-            name = linkedName
+            name = key
         end
         if not entry or not name then return false, "Select a seen creature and enter an ability name (up to 100 characters)." end
         local cleaned = clean(note, 300)
@@ -1983,7 +2013,7 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
     if ns.InstallSharingRecords then ns.InstallSharingRecords(journal) end
     if ns.InstallBeastLore then ns.InstallBeastLore(journal,identify) end
     if ns.InstallDetectedAbilities then ns.InstallDetectedAbilities(journal) end
-    if ns.InstallBestiaryBuffs then ns.InstallBestiaryBuffs(journal,identify) end
+    if ns.InstallBestiaryBuffs then ns.InstallBestiaryBuffs(journal,identify,trackingDB) end
     -- Compare recorded content, not kill totals, sightings, timestamps or points.
     -- No-op setters and repeated sightings therefore keep the current streak.
     for _,name in ipairs({"Ensure","Offer","SetAbility","SetAbilityTooltip","RemoveAbility","AddManual","ResolveAbility",

@@ -116,7 +116,7 @@ local function clear(row)
     row.pinned=nil
     if row.hovered and GameTooltip then GameTooltip:Hide() end
     row.hovered=nil
-    row.rawID=nil;row.token=nil
+    row.rawID=nil;row.rawName=nil;row.token=nil
     row.candidate=nil;row.assignmentSaved=nil
     row.portraitPending=nil;row.portraitRetryUntil=nil
     if row.portraitButton then
@@ -147,7 +147,10 @@ end
 local function castTooltip(row, owner)
     if not GameTooltip or not row.observed then return end
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-    GameTooltip:SetText(row.candidate and row.candidate.name or row.castTitle)
+    if not (ns.SetObservedSpellTooltip and ns.SetObservedSpellTooltip(GameTooltip, row.rawID, row.rawName, owner, "ANCHOR_RIGHT")) then
+        GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+        GameTooltip:SetText(row.candidate and row.candidate.name or row.castTitle)
+    elseif row.candidate then GameTooltip:AddLine(row.candidate.name, 1, 0.82, 0.4) end
     if row.candidate and row.candidate.description then
         GameTooltip:AddLine(row.candidate.description, 0.7, 0.7, 0.7, true)
     end
@@ -357,10 +360,21 @@ local function setup()
             if not db.spellIDWindowLocked then row.dragged=true;panel:StartMoving() end
         end)
         row.body:SetScript("OnDragStop",function() panel:GetScript("OnDragStop")(panel) end)
-        if row.isCast then
-            row.body:SetScript("OnEnter",function() row.hovered=true;castTooltip(row,row.body) end)
-            row.body:SetScript("OnLeave",function() row.hovered=nil;if GameTooltip then GameTooltip:Hide() end end)
-        end
+        row.body:SetScript("OnEnter",function()
+            if not row.observed or not GameTooltip then return end
+            row.hovered=true
+            if row.isCast then castTooltip(row,row.body)
+            else
+                GameTooltip:SetOwner(row.body,"ANCHOR_RIGHT")
+                if not (ns.SetObservedSpellTooltip and ns.SetObservedSpellTooltip(GameTooltip,row.rawID,row.rawName,row.body,"ANCHOR_RIGHT")) then
+                    GameTooltip:SetOwner(row.body,"ANCHOR_RIGHT")
+                    GameTooltip:SetText(titles[kind])
+                    if not public(row.rawName) or type(row.rawName)=="string" then GameTooltip:AddLine(row.rawName,1,1,1,true) end
+                end
+                GameTooltip:Show()
+            end
+        end)
+        row.body:SetScript("OnLeave",function() row.hovered=nil;if GameTooltip then GameTooltip:Hide() end end)
         row.body:SetScript("OnMouseUp",function(_,button)
             if row.dragged then row.dragged=nil;return end
             if paused() then return end
@@ -543,7 +557,7 @@ local function present(index, id, name, effect, caster, token, candidate, creatu
         local shown=pcall(row.caster.SetText,row.caster,caster)
         if not shown then row.hasCaster=false;row.casterLabel:Hide();row.caster:Hide() end
     end
-    row.rawID=id;row.token=token
+    row.rawID=id;row.rawName=name;row.token=token
     showCandidate(row, candidate)
     if isCast then
         if not matching then castSerial=castSerial+1;row.serial=castSerial end
@@ -668,7 +682,7 @@ local function scanAuras(unit, updates, forceDisplay)
                         logKey = logKey .. ":" .. targetGUID
                     end
                 end
-                ns.BestiaryCombatLog:Record(creature, spellID, name, logKey, creatureGUID)
+                ns.BestiaryCombatLog:Record(creature, spellID, name, logKey, creatureGUID, unit == "target" and "buff" or "debuff")
             end
             local shown,reason=present(unit == "player" and 3 or 4, spellID, name, effect,caster,"aura:"..unit..":"..key,candidate)
             if shown then

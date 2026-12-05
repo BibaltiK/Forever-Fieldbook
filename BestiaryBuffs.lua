@@ -6,7 +6,7 @@ end
 -- Shared ability storage, plus the outside-combat buff scanner.
 -- Cast callers provide direct evidence from a watched NPC, including in combat.
 -- The ID window can display secrets; its text is never recording evidence.
-function ns.InstallBestiaryBuffs(journal, identify)
+function ns.InstallBestiaryBuffs(journal, identify, trackingDB)
     local elapsed = 0
     local status = {target="not scanned", mouseover="not scanned"}
     local function public(value) return not (issecretvalue and issecretvalue(value)) end
@@ -27,6 +27,9 @@ function ns.InstallBestiaryBuffs(journal, identify)
         if not public(value) or type(value) ~= "string" then return end
         value = value:gsub("[|%c]", ""):match("^%s*(.-)%s*$")
         if value ~= "" and #value <= 100 and value:lower() ~= "attack" then return value end
+    end
+    local function basicAttack(value)
+        return public(value) and type(value) == "string" and value:match("^%s*(.-)%s*$"):lower() == "attack"
     end
     local function auraFields(aura)
         if not public(aura) or type(aura) ~= "table" then return nil, nil, nil, "aura unavailable" end
@@ -50,22 +53,19 @@ function ns.InstallBestiaryBuffs(journal, identify)
         local creatureName = journal:GetCreatureName(id)
         if not creatureName then return false, "creature name unavailable" end
         local playerEffect = kind == "player Loss of Control"
-        local observedID = playerEffect or manual
         if manual and entry.confirmed then return false, "Unlock this creature before changing its abilities." end
         local ability = entry.abilities[name]
         -- Spell IDs deduplicate an existing record even if its name was edited.
         for knownName, known in pairs(entry.abilities) do
             if known.spellID == spellID then
                 if known.state == "confirmed" and not playerEffect then return false, "already confirmed: spell ID " .. spellID, manual end
-                if observedID or not ability then name, ability = knownName, known end
+                name, ability = knownName, known
                 if known.state == "confirmed" then break end
             end
         end
         if ability and ability.spellID and ability.spellID ~= spellID then
-            if not observedID then return false, "conflicting spell ID" end
-            name = "Spell ID " .. spellID
+            name = ns.ObservedAbilityKey(entry.abilities, name, spellID)
             ability = entry.abilities[name]
-            if ability and ability.spellID ~= spellID then return false, "conflicting spell ID" end
         end
         if playerEffect and ability and ability.state == "confirmed" and ability.playerLossOfControl then
             return false, "already confirmed: spell ID " .. spellID, true
@@ -97,20 +97,85 @@ function ns.InstallBestiaryBuffs(journal, identify)
     function journal:SetAutomaticAbilityRecordedCallback(callback)
         self:SetAutomaticRecordCallback(callback)
     end
+    local waitingNames = {}
+    local function watchName(id, spellID, key)
+        local pending = waitingNames[spellID]
+        local request = not pending
+        if not pending then pending = {}; waitingNames[spellID] = pending end
+        if pending[id] then return end
+        pending[id] = key
+        if request then read(C_Spell and C_Spell.RequestLoadSpellData, spellID) end
+    end
+    function journal:SpellNameLoaded(spellID, observedName)
+        if not number(spellID) or not waitingNames[spellID] or paused() then return end
+        local cached = C_Spell and read(C_Spell.GetSpellName, spellID)
+        local name, basic = spellName(observedName) or spellName(cached), basicAttack(observedName) or basicAttack(cached)
+        if not name and not basic then return end
+        for id, key in pairs(waitingNames[spellID]) do
+            local entry = self.entries[id]
+            local abilities = entry and entry.abilities
+            local ability = abilities and abilities[key]
+            if ability and ability.spellID == spellID and ability.origin ~= "Your note" then
+                local creature = trackingDB and trackingDB.bestiary.creatures[id]
+                local saved = creature and creature.spells and creature.spells[spellID]
+                if type(saved) == "table" and saved.name == key then
+                    if basic then creature.spells[spellID] = nil else saved.name = name end
+                end
+                local resolved = name and ns.ObservedAbilityKey(abilities, name, spellID, true)
+                if basic and not ability.note and not next(ability.effects or {}) then
+                    abilities[key] = nil
+                    self:Touch()
+                    self:TrackStableContent(id)
+                elseif resolved and not abilities[resolved] and (observedName or not (entry.ignoredAbilities and entry.ignoredAbilities[resolved])) then
+                    abilities[resolved], abilities[key] = ability, nil
+                    if entry.ignoredAbilities then entry.ignoredAbilities[resolved] = nil end
+                    self:Touch()
+                    self:TrackStableContent(id)
+                end
+            end
+        end
+        waitingNames[spellID] = nil
+    end
+    function journal:WatchMissingSpellName(id, spellID, observedName)
+        local entry = self.entries[id]
+        local key = "Spell ID " .. spellID
+        local ability = entry and entry.abilities[key]
+        if ability and ability.spellID == spellID and ability.origin ~= "Your note" then
+            watchName(id, spellID, key)
+            self:SpellNameLoaded(spellID, observedName)
+        end
+    end
+    for id, entry in pairs(journal.entries) do
+        for key, ability in pairs(entry.abilities or {}) do
+            if number(ability.spellID) and key == "Spell ID "..ability.spellID and ability.origin ~= "Your note" then
+                watchName(id, ability.spellID, key)
+            end
+        end
+    end
+    for spellID in pairs(waitingNames) do journal:SpellNameLoaded(spellID) end
     function journal:RecordVerifiedCast(id, spellID, observedName)
         if paused() then return false end
         if not self:GetAutoRecordAbilities() then return false, "automatic recording disabled" end
         if not number(id) or not number(spellID) then return false, "cast identity unreadable or invalid" end
-        local name = spellName(C_Spell and read(C_Spell.GetSpellName, spellID)) or spellName(observedName)
-        if not name then return false, "name unavailable for spell ID " .. spellID end
-        return record(id, name, spellID, "cast")
+        local cached = C_Spell and read(C_Spell.GetSpellName, spellID)
+        if basicAttack(cached) or basicAttack(observedName) then return false, "basic attack ignored" end
+        local name = spellName(cached) or spellName(observedName)
+        if name then
+            self:SpellNameLoaded(spellID, name)
+            return record(id, name, spellID, "cast")
+        end
+        local added, reason = record(id, "Spell ID "..spellID, spellID, "cast")
+        self:WatchMissingSpellName(id, spellID)
+        return added, reason
     end
     function journal:RecordPlayerLossOfControl(id, spellID)
         if paused() then return false end
         if not self:GetAutoRecordAbilities() then return false, "automatic recording disabled" end
         if not number(id) or not number(spellID) then return false, "effect identity unreadable or invalid" end
-        local name = spellName(C_Spell and read(C_Spell.GetSpellName, spellID)) or ("Spell ID " .. spellID)
-        return record(id, name, spellID, "player Loss of Control")
+        local name = spellName(C_Spell and read(C_Spell.GetSpellName, spellID))
+        local added, reason, saved = record(id, name or ("Spell ID " .. spellID), spellID, "player Loss of Control")
+        if not name then self:WatchMissingSpellName(id, spellID) end
+        return added, reason, saved
     end
     -- An explicit portrait click supplies the creature association. The spell ID
     -- was already observed publicly; resolving a link in combat is unnecessary.

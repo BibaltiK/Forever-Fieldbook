@@ -482,6 +482,16 @@ local ink = { 0.75, 0.8, 0.8 }
             and (source.method~="SetUnit" or (source.guid and journal:MatchesModelUnit(source.value,source.id)
                 and modelGUID(source.value)==source.guid))
     end
+    -- Forever 71139: aura 1291644 -> visual 180806 -> active kit 262931
+    -- -> model attachment 615819 -> effect 51387 -> model file 967563.
+    local function revealEffectModel(source)
+        if not source or source.method~="SetModel" or not sourceCurrent(source)
+            or modelValue(book.model,"GetModelFileID")~=source.value then return false end
+        book.modelPending=false
+        book.model:SetRotation(book.model.afbRotation or defaultModelRotation)
+        book.model:SetAlpha(1)
+        return true
+    end
     local function clearModel()
         if book.modelAnimations then book.modelAnimations:Reset() end
         -- ClearModel itself can synchronously notify an outgoing scene.
@@ -550,6 +560,12 @@ local ink = { 0.75, 0.8, 0.8 }
             if accepted and synchronous and sourceCurrent(source) then verifyModel(source) end
             return accepted
         end
+        if book.modelEntryID==264149 then
+            local source=modelSource("SetModel",967563)
+            book.modelWanted=source
+            if callModel(source,false) then revealEffectModel(source) end
+            return
+        end
         if book.modelAttempts%4~=0 and type(book.model.SetUnit)=="function" then
             local first=book.modelPreferredUnit or "target"
             for _,unit in ipairs({first,first=="target" and "mouseover" or "target"}) do
@@ -597,6 +613,9 @@ local ink = { 0.75, 0.8, 0.8 }
         end
         book.modelCaption:SetText("")
         if not entry then return end
+        if id==264149 and not book.portrait:IsShown() and type(SetPortraitTextureFromCreatureDisplayID)=="function" then
+            setPortrait(SetPortraitTextureFromCreatureDisplayID,149973)
+        end
         -- Query appearance only for an already encountered NPC. Never scan IDs.
         book.model:Show()
         book.modelPending=true
@@ -1889,7 +1908,7 @@ local ink = { 0.75, 0.8, 0.8 }
         book.model:SetScript("OnMouseUp", function() rotating=false; lastCursorX=nil end)
         book.model:SetScript("OnUpdate", function(self,elapsed)
             if self~=book.model then return end
-            if book.modelPending then
+            if book.modelPending and not revealEffectModel(book.modelWanted) then
                 book.modelRetryElapsed=book.modelRetryElapsed+(elapsed or 0)
                 local interval=book.modelAttempts<4 and 0.5 or 5
                 if book.modelRetryElapsed>=interval then requestModel() end
@@ -1931,6 +1950,10 @@ local ink = { 0.75, 0.8, 0.8 }
             self:SetAlpha(0)
             if not modelEligible(book.modelEntryID) then clearModel();return end
             book.modelPending=true
+            if book.modelWanted and book.modelWanted.method=="SetModel" then
+                revealEffectModel(book.modelWanted)
+                return
+            end
             -- One immediate revalidation per request. If it also completes
             -- asynchronously, normal throttled retries handle recovery.
             if book.modelWakeBudget then verifyModel(book.modelWanted) end
@@ -2160,6 +2183,28 @@ local ink = { 0.75, 0.8, 0.8 }
         end)
         book.abilityScrollBar:Hide()
         book.abilities = {}
+        local function editAbility(name, ability)
+            local ok,combat=pcall(InCombatLockdown)
+            if not ok or (issecretvalue and issecretvalue(combat)) or combat~=false then
+                message("Spell linking is available outside combat.")
+                return
+            end
+            book.manualName:SetText(name or "")
+            book.manualNote:SetText(ability.note or "")
+            book.manualEffects={}
+            for effect,enabled in pairs(ability.effects or {}) do if enabled then book.manualEffects[effect]=true end end
+            book.effectButton:SetText(effectButtonText(book.manualEffects))
+            local reference = ability.spellID and tostring(ability.spellID) or ""
+            if ability.spellID and C_Spell and type(C_Spell.GetSpellLink)=="function" then
+                local success,link=pcall(C_Spell.GetSpellLink,ability.spellID)
+                if success and not (issecretvalue and issecretvalue(link)) and type(link)=="string" then reference=link end
+            end
+            book.spellLink:SetText(reference)
+            if journal:IsAbilityEditorCollapsed() then journal:SetAbilityEditorCollapsed(false);refresh() end
+            message(ability.spellID and "Ability loaded below. Edit its details, then confirm."
+                or "Ability loaded below. Add an optional spell ID, link, or name, then confirm.")
+            return true
+        end
         for i=1,10 do
             local row = CreateFrame("Frame", nil, abilityPanel)
             row:SetPoint("TOPLEFT", 342, -360-(i-1)*62); row:SetSize(593, 58)
@@ -2198,26 +2243,7 @@ local ink = { 0.75, 0.8, 0.8 }
                 if ok then refresh() end
             end)
             row.link = button(row,"Edit",322,0,54,function()
-                local ability=journal.entries[selected].abilities[row.name]
-                local ok,combat=pcall(InCombatLockdown)
-                if not ok or (issecretvalue and issecretvalue(combat)) or combat~=false then message("Spell linking is available outside combat."); return end
-                book.manualName:SetText(row.name)
-                book.manualNote:SetText(ability.note or "")
-                book.manualEffects={}
-                for effect,enabled in pairs(ability.effects or {}) do if enabled then book.manualEffects[effect]=true end end
-                book.effectButton:SetText(effectButtonText(book.manualEffects))
-                if ability.spellID and C_Spell and type(C_Spell.GetSpellLink)=="function" then
-                    local success,link=pcall(C_Spell.GetSpellLink,ability.spellID)
-                    if success and not (issecretvalue and issecretvalue(link)) and type(link)=="string" then book.spellLink:SetText(link) else book.spellLink:SetText(tostring(ability.spellID)) end
-                    message("Ability loaded below. Edit its details, then confirm.")
-                else
-                    book.spellLink:SetText("")
-                    message("Ability loaded below. Add an optional spell ID, link, or name, then confirm.")
-                end
-                if journal:IsAbilityEditorCollapsed() then
-                    journal:SetAbilityEditorCollapsed(false)
-                    refresh()
-                end
+                editAbility(row.name,journal.entries[selected].abilities[row.name])
             end)
             row.accept = CreateFrame("Button",nil,row,"UIPanelCloseButton")
             row.accept:SetFrameStrata("MEDIUM");row.accept:SetFrameLevel(row:GetFrameLevel()+1)
@@ -2268,10 +2294,12 @@ local ink = { 0.75, 0.8, 0.8 }
             row.tooltipArea:EnableMouse(true)
             row.tooltipArea:SetScript("OnEnter",function(self)
                 local ability=selected and journal.entries[selected] and journal.entries[selected].abilities[row.name]
-                if not ability or ability.state~="confirmed" or type(ability.spellID)~="number" or ability.spellID<=0 then return end
+                if not ability then return end
                 if GameTooltip and type(GameTooltip.SetOwner)=="function" and type(GameTooltip.SetSpellByID)=="function" then
                     pcall(GameTooltip.SetOwner,GameTooltip,self,"ANCHOR_CURSOR")
-                    local ok=pcall(GameTooltip.SetSpellByID,GameTooltip,ability.spellID)
+                    local ok
+                    if ns.SetObservedSpellTooltip then ok=ns.SetObservedSpellTooltip(GameTooltip,ability.spellID,row.name,self,"ANCHOR_CURSOR")
+                    elseif type(ability.spellID)=="number" then ok=pcall(GameTooltip.SetSpellByID,GameTooltip,ability.spellID) end
                     if ok then
                         if ability.playerLossOfControl and type(GameTooltip.AddLine)=="function" then
                             GameTooltip:AddLine("[A] Automatically attributed from a Loss of Control effect observed on the player. The matching player aura identified this creature as its source.",0.5,0.82,1,true)
@@ -2281,7 +2309,7 @@ local ink = { 0.75, 0.8, 0.8 }
                         elseif ability.origin == "Automatic cast observation" and type(GameTooltip.AddLine)=="function" then
                             GameTooltip:AddLine("[A] Automatically recorded from this creature's readable cast spell ID. A cast may be interrupted before completion.",0.5,0.82,1,true)
                         end
-                        if journal:GetSpellIDTooltips() and type(GameTooltip.AddLine)=="function" then
+                        if ability.spellID and journal:GetSpellIDTooltips() and type(GameTooltip.AddLine)=="function" then
                             GameTooltip:AddLine("Spell ID: " .. ability.spellID,1,0.82,0)
                         end
                         if type(GameTooltip.Show)=="function" then GameTooltip:Show() end
@@ -2402,6 +2430,29 @@ local ink = { 0.75, 0.8, 0.8 }
         if ns.BestiaryCombatLog then
             local drawer, toggle=ns.BestiaryCombatLog:CreateDrawer(book,shell:GetFrame(),journal,function(id)
                 if id~=selected then choose(id,true) end
+            end,function(observed)
+                local id, name = observed.creatureID, observed.spellName
+                local entry=journal.entries[id]
+                if not entry or entry.confirmed then message("Unlock this creature to review an ability.");return end
+                if book.manualName:GetText()~="" or book.manualNote:GetText()~="" or book.spellLink:GetText()~="" or next(book.manualEffects) then
+                    message("Finish or clear the current ability edit before loading another observation.")
+                    return
+                end
+                if id~=selected then choose(id,true) end
+                local ability = {spellID=observed.spellID}
+                for key, known in pairs(entry.abilities) do
+                    if observed.spellID and known.spellID==observed.spellID then name,ability=key,known;break end
+                end
+                local named = name and entry.abilities[name]
+                if named and not named.spellID then
+                    ability = {spellID=observed.spellID, note=named.note, effects=named.effects}
+                elseif named and not observed.spellID then
+                    message("This name already has a linked ability. Choose the spell variant in the editor.")
+                    return
+                end
+                if editAbility(name,ability) and (not observed.kind or observed.kind=="buff") then
+                    message("Check that this creature used the ability before confirming. A buff can come from another creature.")
+                end
             end)
             book.combatLog, book.combatLogButton=drawer, toggle
             toggle:SetFrameLevel(abilityEditor:GetFrameLevel()+2)

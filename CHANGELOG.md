@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.50.0 - 2026-12-05
+
+- Adventurer’s Annals opens with one refresh and measures archive size over several frames. Selecting another event on the same map reuses the Journey index while its dates, filters and recorded history still match.
+- Adventurer’s Annals automatically marks possible gaps with a red X when two logins lack an intervening logout or recorded levels show a missing level-up. Existing history is checked too.
+
+- After the reload reminder appears in chat or as a popup, a Reload UI button appears flush with the Fieldbook’s top-left icon frame, aligned with the other header controls. Its tooltip explains that reloading saves recent entries and settings to disk. Turning the reminder off hides the button.
+- The Bestiary now previews the purple orb from Unstable Mana Rift’s active aura.
+- Added a **Live feed** to the Bestiary Combat Log. It keeps the last 256 filtered combat messages and additional control effects on you while the book is closed, with Advanced Combat Logging and file logging off.
+- Spell observations now identify the source of the evidence and show the original target, mouseover and target's target on hover. The drawer distinguishes your interrupted spell, effects on you, and attributed encounter or death-recap damage. Click a readable saved spell to review it in the ability editor.
+- Hover an observed spell for its native tooltip when available. A name-only match is labelled as a possible variant. The Bestiary keeps different IDs for same-named spells and fills in uncached cast names when spell data arrives.
+- Added offline tests for school lockouts with an unknown source, two attackers, both Snap Kick IDs, tooltip lookup and persistence across reloads.
+
 ## v0.49.1 - 2026-12-02
 
 - Fixed the Bestiary and Merchant’s Ledger world map shortcuts bouncing when OneForAll anchors its map button below them.

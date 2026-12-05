@@ -91,7 +91,7 @@ function ns.CreateLossOfControlObserver(journal, identify, say)
         auraID = integer(auraID, 1) and auraID or nil
         local start, duration, school = field(data, "startTime"), field(data, "duration"), field(data, "lockoutSchool")
         local key
-        if auraID then key = "aura:" .. auraID
+        if auraID then key = "aura:" .. auraID .. ":spell:" .. spellID
         else
             key = table.concat({"effect", spellID, text(locType) or "unknown",
                 finite(start) and tostring(start) or "?", finite(duration) and tostring(duration) or "?",
@@ -126,8 +126,11 @@ function ns.CreateLossOfControlObserver(journal, identify, say)
             if not entry or not entry.confirmed then
                 local ok, creature = pcall(UnitName, verifiedUnit)
                 if not ok then creature = nil end
-                ns.BestiaryCombatLog:Record(creature, spellID, name,
-                    auraID and ("aura:player:" .. auraID) or state.token, verifiedGUID)
+                local logged = ns.BestiaryCombatLog:Record(creature, spellID, name,
+                    auraID and ("aura:player:" .. auraID) or state.token, verifiedGUID, "control")
+                local effect = data.displayText
+                if public(effect) and effect == nil then effect = data.locType end
+                ns.BestiaryCombatLog:ControlDetails(logged, effect, data.lockoutSchool)
                 state.logged = true
             end
         end
@@ -204,7 +207,28 @@ function ns.CreateLossOfControlObserver(journal, identify, say)
         local complete = true
         local function accept(index)
             local data, dataState = read(C_LossOfControl and C_LossOfControl.GetActiveLossOfControlData, index)
-            if not observe(data, payload, occurrences, at, dataState) then complete = false end
+            if not observe(data, payload, occurrences, at, dataState) then
+                complete = false
+                if event == "LOSS_OF_CONTROL_ADDED" and index == addedIndex and ns.BestiaryCombatFeed then
+                    local auraID = accessible(data) and field(data, "auraInstanceID")
+                    local aura
+                    if integer(auraID, 1) then
+                        aura = payload[auraID] or read(C_UnitAuras and C_UnitAuras.GetAuraDataByAuraInstanceID, "player", auraID)
+                    end
+                    local casterUnit, _, creatureID = source(aura, auraID)
+                    local caster = casterUnit and read(UnitName, casterUnit)
+                    local observed = ns.BestiaryCombatFeed:PlayerControl(accessible(data) and data or nil, caster, creatureID)
+                    local creature = creatureID and journal.entries[creatureID]
+                    if observed and (not creature or not creature.confirmed)
+                        and (integer(observed.spellID, 1) or text(observed.spellName)) then
+                        -- The effect on the player is independently observed even with no caster.
+                        -- Its exact aura instance can supply a source later. Never assign by target.
+                        local key = integer(auraID, 1) and ("aura:player:" .. auraID) or nil
+                        local row = ns.BestiaryCombatLog:Record(caster, observed.spellID, observed.spellName, key, nil, "control", creatureID)
+                        ns.BestiaryCombatLog:ControlDetails(row, observed.effect, observed.school)
+                    end
+                end
+            end
         end
         if integer(count, 0) and count <= 255 then
             for index = 1, count do

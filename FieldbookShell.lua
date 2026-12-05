@@ -339,6 +339,13 @@ function ns.CreateFieldbookShell(settings)
     local tabTop, tabGap, tabPadding, tabInset = 40, 2, 6, 2
     local layoutWidth,layoutHeight,layoutRight,layoutMaxScale
     function shell:GetFrame() return book end
+    function shell:SetReloadReminderAction(action)
+        self.reloadReminderAction=action
+        if book and book.reloadButton then
+            book.reloadButton:SetScript("OnClick",action)
+            book.reloadButton:SetShown(action~=nil and self:IsSectionEnabled("annals"))
+        end
+    end
     function shell:GetBaseScale() return baseScale end
     function shell:IsSectionEnabled(id)
         return self.sections[id]~=nil and (not ns.IsFieldbookSectionEnabled or ns.IsFieldbookSectionEnabled(id))
@@ -619,6 +626,22 @@ function ns.CreateFieldbookShell(settings)
         book.windowTitle:SetWordWrap(false)
         book.windowTitle:SetJustifyH("CENTER"); book.windowTitle:SetTextColor(1.00,0.82,0.14)
         book.windowTitle:SetText("Azeroth Fieldbook - v" .. addonVersion())
+        book.reloadButton=CreateFrame("Button",nil,book.titleBar,"UIPanelButtonTemplate")
+        if ns.TextSize then ns.TextSize:StyleControl(book.reloadButton) end
+        book.reloadButton:SetSize(82,24)
+        book.reloadButton:SetText("Reload UI")
+        -- The native title bar begins at the portrait rim. The fallback starts 59 units farther left.
+        book.reloadButton:SetPoint("LEFT",book.titleBar,"LEFT",hasFrameArt and 0 or 59,0)
+        book.reloadButton:SetFrameLevel(book.titleIcon:GetFrameLevel()+1)
+        book.reloadButton:SetScript("OnEnter",function(self)
+            if not GameTooltip then return end
+            GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+            GameTooltip:SetText("Reload UI")
+            GameTooltip:AddLine("Reload your interface to save recent Fieldbook entries and settings to disk.",1,1,1,true)
+            GameTooltip:Show()
+        end)
+        book.reloadButton:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+        shell:SetReloadReminderAction(shell.reloadReminderAction)
         book.closeButton=CreateFrame("Button",nil,book.titleBar,"UIPanelCloseButton")
         book.closeButton:SetFrameLevel(book.titleIcon:GetFrameLevel()+1)
         book.closeButton:SetPoint("RIGHT",4,0); book.closeButton:SetSize(24,24); book.closeButton:SetScript("OnClick",function() book:Hide() end)
@@ -879,6 +902,7 @@ function ns.CreateFieldbookShell(settings)
         if ns.RegisterSectionVisibilityListener then
             ns.RegisterSectionVisibilityListener(id,function()
                 if not book then return end
+                if id=="annals" then self:SetReloadReminderAction(self.reloadReminderAction) end
                 if self.active and not self:IsSectionEnabled(self.active) then
                     local shown=book:IsShown()
                     local first=self:GetVisibleSections()[1]

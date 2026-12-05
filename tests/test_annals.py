@@ -24,6 +24,69 @@ LOG_REWARDS = '''
 
 
 class AnnalsTests(unittest.TestCase):
+    def test_gap_evidence_from_ordered_history(self):
+        l=client();l.execute("""
+            local function event(kind,at,level)
+                return j:Append(kind,kind,nil,{level=level},at,true)
+            end
+            event('login',10,20)
+            event('logout',20,20)
+            event('login',1000,20)
+            event('discovery',1010,21)
+            event('levelup',1010,21)
+            assert(#j:Range(0,2000,'gap')==0)
+            event('login',1500,23)
+            local rows=j:Range(1500,1500,'gap',23)
+            assert(#rows==1 and rows[1].event.title:find('logout') and rows[1].event.title:find('level 22'))
+            assert(j:GetEvent(rows[1].id)==rows[1].event and not rows[1].event.mapID)
+            -- A late, backdated observation fills in some of the evidence.
+            event('levelup',1450,22)
+            event('logout',1460,22)
+            rows=j:Range(1500,1500,'gap')
+            assert(#rows==1 and rows[1].event.title=='No level-up recorded for level 23')
+            event('levelup',1500,23)
+            assert(#j:Range(0,2000,'gap')==0)
+            event('login',1600,23)
+            reset(db)
+            rows=j:Range(0,2000,'gap')
+            assert(#rows==1 and rows[1].event.title=='No logout recorded between logins')
+            for _,e in ipairs(db.events) do assert(e.kind~='gap') end
+        """)
+
+    def test_reload_button_follows_delivered_reminders(self):
+        l=full_client();l.execute(ENV);l.execute("""
+            local c=ns.AnnalsController
+            local t=c.tracking
+            t:SetReloadReminderMinutes(30)
+            c.shell:ShowSection('annals')
+            local button=c.shell:GetFrame().reloadButton
+            assert(not button:IsShown())
+            t.reminderAt=ns.Annals.Now()-1800
+            c.journal.revision=t.savedRevision+1
+            DEFAULT_CHAT_FRAME=nil
+            t:PollReloadReminder()
+            assert(not button:IsShown())
+            local messages=0
+            DEFAULT_CHAT_FRAME={AddMessage=function() messages=messages+1 end}
+            t:PollReloadReminder()
+            assert(messages==1 and button:IsShown())
+            local reloads=0
+            ReloadUI=function() reloads=reloads+1 end
+            button.scripts.OnClick(button)
+            assert(reloads==1)
+            t:SetReloadReminderMinutes(0)
+            assert(not button:IsShown())
+            t:SetReloadReminderMinutes(45)
+            assert(not button:IsShown())
+            c.journal.db.settings.reloadReminderPopup=true
+            StaticPopupDialogs={}
+            StaticPopup_Show=function() return true end
+            t.reminderAt=ns.Annals.Now()-2700
+            t:PollReloadReminder()
+            StaticPopupDialogs.AZEROTHFIELDBOOK_ANNALS_SAVE.OnCancel()
+            assert(button:IsShown() and messages==1)
+        """)
+
     def test_map_hover_updates_without_live_player_driver(self):
         l=full_client();l.execute(ENV)
         l.execute("""
@@ -257,7 +320,7 @@ class AnnalsTests(unittest.TestCase):
     def test_chronology_toggle_defaults_to_latest_and_preserves_history(self):
         l=full_client();l.execute(ENV);l.execute('''
             local c=ns.AnnalsController;local j=c.journal
-            for i=1,16 do j:Append('accepted','Event '..i,nil,{mapID=101,x=2000,y=2000,level=i},100+math.floor(i/2)) end
+            for i=1,16 do j:Append('accepted','Event '..i,nil,{mapID=101,x=2000,y=2000,level=20},100+math.floor(i/2)) end
             local before=snapshot(j.db.events)
             c.shell:ShowSection('annals');local m=c.main
             assert(c.newestFirst and c.offset==0 and m.rows[1].record.id==16 and m.rows[2].record.id==15)
@@ -1479,22 +1542,62 @@ class AnnalsTests(unittest.TestCase):
             assert(saved.keep=='original' and saved.events==nil)
         ''')
 
-    def test_archive_footer_in_both_views_and_live_trail_refresh(self):
+    def test_archive_footer_measures_in_slices_and_cancels_when_hidden(self):
         l=full_client()
         l.execute('''
-            GameTooltip={IsOwned=function() return false end,SetOwner=function() end,SetText=function(self,text) self.title=text end,
+            GameTooltip={IsOwned=function(self,f) return self.owner==f end,SetOwner=function(self,f) self.owner=f end,SetText=function(self,text) self.title=text end,
                 AddLine=function(self,text) self.detail=text end,Show=function() end,Hide=function() end}
-            local c=ns.AnnalsController;c.shell:ShowSection('annals')
-            local m=c.main;assert(m.capacity:GetText()==c.journal:StorageStatus())
-            c:Refresh();assert(m.capacity:GetText()==c.journal:StorageStatus())
-            c.journal.db.settings.extra=string.rep('x',20000)
-            m.scripts.OnUpdate(m,30)
-            assert(m.capacity:GetText()==c.journal:StorageStatus())
-            c.journal.db.settings.extra=string.rep('x',40000)
-            m.capacityHover.scripts.OnEnter(m.capacityHover)
-            assert(m.capacity:GetText()==c.journal:StorageStatus())
-            assert(GameTooltip.detail:find('estimated saved-data bytes',1,true))
-            m.capacityHover.scripts.OnLeave(m.capacityHover)
+            local c=ns.AnnalsController;local j=c.journal;local S=ns.AtlasSubzones
+            local calls,finished,refreshes=0,0,0
+            local status,refresh=j.StorageStatus,c.Refresh
+            function j:StorageStatus(checkpoint)
+                assert(checkpoint);calls=calls+1
+                local title,detail=status(self,checkpoint);finished=finished+1;return title,detail
+            end
+            function c:Refresh(...) refreshes=refreshes+1;return refresh(self,...) end
+            j.db.settings.extra={}
+            for i=1,2000 do j.db.settings.extra[i]=i end
+            local function drain()
+                for i=1,200 do if not S.worker:IsShown() then return end;S.Step() end
+                error('storage worker did not finish')
+            end
+            c.shell:ShowSection('annals');local m=c.main
+            assert(refreshes==1 and calls==0)
+            m.capacityHover.scripts.OnEnter(m.capacityHover);c:Refresh()
+            assert(calls==0 and m.capacity:GetText():find('calculating'))
+            S.Step();assert(calls==1 and finished==0)
+            c.shell:ShowSection('bestiary');drain();assert(finished==0)
+            c.shell:ShowSection('annals');drain()
+            assert(finished==1 and calls==2 and m.capacity:GetText()==status(j))
+            j.db.settings.extra=string.rep('x',40000)
+            m.scripts.OnUpdate(m,30);m.capacityHover.scripts.OnEnter(m.capacityHover)
+            assert(calls==2);drain()
+            local title,detail=status(j)
+            assert(finished==2 and calls==3 and m.capacity:GetText()==title)
+            assert(GameTooltip.title==title and GameTooltip.detail==detail)
+        ''')
+
+    def test_timeline_selection_reuses_only_a_current_journey_index(self):
+        l=full_client();l.execute(ENV);l.execute('''
+            local c=ns.AnnalsController;local j=c.journal
+            now=100;j.sessionStart=50
+            local function append(at,map)
+                local _,id=j:Append('death','Event',nil,{mapID=map,x=1000,y=2000},at,true);return id
+            end
+            local old=append(10,101);local first=append(60,101);local second=append(70,101);local other=append(80,102)
+            c.shell:ShowSection('annals');c:Select(first)
+            local cached=c.index
+            c:Select(second);assert(c.index==cached and c.main.map.journeyAt==70)
+            c:Select(old);assert(c.index~=cached and c.index.first==10 and c.main.map.journeyAt==10)
+            cached=c.index;c:Select(first);assert(c.index==cached)
+            c:Select(other);assert(c.index.mapID==102 and c.index~=cached)
+            cached=c.index
+            local newest=append(90,102);c:Select(newest)
+            assert(c.index~=cached and #c.index.events==2)
+            cached=c.index
+            j.trail:Sample({mapID=102,x=500,y=600,at=75},true)
+            c:Select(other);assert(c.index~=cached and #c.index.segments==1)
+            c:SetEventFilter('death',false);assert(#c.index.events==0)
         ''')
 
     def test_trail_age_contrast_scrubbing_and_saved_control(self):

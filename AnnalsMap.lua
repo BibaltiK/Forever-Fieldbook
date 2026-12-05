@@ -1,12 +1,12 @@
 local _,ns=...
 local A=ns.Annals
-A.eventNames={accepted='Accepted',removed='Abandoned / removed',completed='Completed',discovery='Fieldbook discovery',flight='Flight path',death='Death',levelup='Level ups',hearth='Hearth / recall',teleport='Teleport',crossing='Cross-continent crossing',battleground='Battleground transfer',instance='Instance entry / exit',login='Login',logout='Logout'}
+A.eventNames={accepted='Accepted',removed='Abandoned / removed',completed='Completed',discovery='Fieldbook discovery',flight='Flight path',death='Death',levelup='Level ups',hearth='Hearth / recall',teleport='Teleport',crossing='Cross-continent crossing',battleground='Battleground transfer',instance='Instance entry / exit',login='Login',logout='Logout',gap='Possible data gap'}
 A.icons={accepted='Interface\\GossipFrame\\AvailableQuestIcon',removed='Interface\\Icons\\INV_Misc_Note_01',
     completed='Interface\\GossipFrame\\ActiveQuestIcon',discovery='Interface\\Icons\\INV_Misc_Map_01',flight='Interface\\Minimap\\Tracking\\FlightMaster',death='Interface\\TargetingFrame\\UI-TargetingFrame-Skull',
     levelup='Interface\\Icons\\Spell_Holy_HolyNova',
     hearth='Interface\\Icons\\INV_Misc_Rune_01',teleport='Interface\\Icons\\Spell_Arcane_TeleportStormWind',
-    crossing='Interface\\Icons\\Creatureportrait_Darkshoreboat',battleground='Interface\\Icons\\Achievement_BG_winWSG',instance='Interface\\Icons\\INV_Misc_Key_10',login='Interface\\Icons\\Spell_Holy_Resurrection',logout='Interface\\Icons\\INV_Misc_PocketWatch_01'}
-A.eventColours={discovery='55ddee',accepted='55ddee',completed='77dd88',removed='eeaa66',flight='77dd88',death='ee7777',levelup='ffd100',hearth='bb99ff',teleport='bb99ff',crossing='55ddee',battleground='eeaa66',instance='bb99ff',login='77dd88',logout='eeaa66'}
+    crossing='Interface\\Icons\\Creatureportrait_Darkshoreboat',battleground='Interface\\Icons\\Achievement_BG_winWSG',instance='Interface\\Icons\\INV_Misc_Key_10',login='Interface\\Icons\\Spell_Holy_Resurrection',logout='Interface\\Icons\\INV_Misc_PocketWatch_01',gap='Interface\\RaidFrame\\ReadyCheck-NotReady'}
+A.eventColours={discovery='55ddee',accepted='55ddee',completed='77dd88',removed='eeaa66',flight='77dd88',death='ee7777',levelup='ffd100',hearth='bb99ff',teleport='bb99ff',crossing='55ddee',battleground='eeaa66',instance='bb99ff',login='77dd88',logout='eeaa66',gap='ff5555'}
 function A.InstanceDirection(parent,icon,e,shadowAlpha,scale)
     scale=scale or 1
     local action=e.kind=='instance' and e.instanceAction
@@ -288,6 +288,7 @@ end
 -- Scrubbing decodes at most 64 nearby chunks and reuses a bounded 64-chunk cache.
 function A.JourneyIndex(j,first,last,mapID,filter,level,query,searchCache)
     local result={segments={},events={},positions={},instanceEvents={},first=first,last=last,mapID=mapID,level=level,cache={},payloads={},order={},transforms={},segmentIDs={}}
+    result.eventRevision=j.revision;result.trailRevision=j.trail and j.trail.revision;result.query=query
     local function includes(id)
         if not A.Int(id,1,2147483647) then return false end
         if result.transforms[id]==nil then result.transforms[id]=not mapID and {x=0,y=0,w=1,h=1} or A.MapTransform(id,mapID) or false end

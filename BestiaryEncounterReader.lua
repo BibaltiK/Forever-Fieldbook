@@ -1,7 +1,7 @@
 -- Only consumes this character's retained combat sessions. No static ability data.
 local _, ns = ...
 
-function ns.CreateBestiaryEncounterReader(record, recordCreature)
+function ns.CreateBestiaryEncounterReader(record, recordCreature, retainSessions)
     local reader = { status = "Waiting for post-combat data.", scans = 0 }
     local delay, retries = 1, 0
     local ignoredSessions, seenSessions = {}, {}
@@ -77,7 +77,7 @@ function ns.CreateBestiaryEncounterReader(record, recordCreature)
         local stats = { sessions = 0, roster = 0, incoming = 0, candidates = 0,
             ambiguous = 0, excluded = 0, unreadable = 0, errors = 0, capped = 0,
             rosterRows = 0, hiddenIDs = 0, hiddenNames = 0, hiddenGUIDs = 0 }
-        local proposals = {}
+        local proposals, available = {}, nil
         local function identity(npcID, name)
             local proposal = proposals[npcID]
             if not proposal then
@@ -121,14 +121,16 @@ function ns.CreateBestiaryEncounterReader(record, recordCreature)
             end
             return row.sourceCreatureID
         end
-        local function propose(npcID, name, spell)
+        local function propose(npcID, name, spell, sessionID)
             -- creatureName denotes pet contribution in Blizzard's spell rows.
             if not text(name) or not id(spell.spellID) or not empty(spell.creatureName) then
                 stats.excluded = stats.excluded + 1; return
             end
             stats.candidates = stats.candidates + 1
             local proposal = identity(npcID, name)
-            proposal.spells[spell.spellID] = true
+            local sessions = proposal.spells[spell.spellID] or {}
+            sessions[sessionID] = true
+            proposal.spells[spell.spellID] = sessions
         end
         local function details(sessionID, mode, source)
             if not public(source.sourceGUID) or not public(source.sourceCreatureID) then
@@ -143,7 +145,7 @@ function ns.CreateBestiaryEncounterReader(record, recordCreature)
         local ok = pcall(function()
             local sessions = get(meter.GetAvailableCombatSessions)
             if not sessions then return end
-            local available = sessionIDs(sessions)
+            available = sessionIDs(sessions)
             if ignoreNextSnapshot then
                 if available then
                     ignoredSessions, seenSessions = available, available
@@ -210,7 +212,7 @@ function ns.CreateBestiaryEncounterReader(record, recordCreature)
                         end
                         local creatureID = names[actor.unitName]
                         if not creatureID then stats.ambiguous = stats.ambiguous + 1; return end
-                        propose(creatureID, enemies[creatureID], spell)
+                        propose(creatureID, enemies[creatureID], spell, sessionID)
                     end) end
                 end) end
 
@@ -226,7 +228,7 @@ function ns.CreateBestiaryEncounterReader(record, recordCreature)
                             if not creatureID or not enemies[creatureID] then return end
                             local result = details(sessionID, mode, source)
                             if result then each(result.combatSpells, 500, function(spell)
-                                propose(creatureID, enemies[creatureID], spell)
+                                propose(creatureID, enemies[creatureID], spell, sessionID)
                             end) end
                         end) end
                     end
@@ -239,12 +241,15 @@ function ns.CreateBestiaryEncounterReader(record, recordCreature)
             self.status = "API/table access ERROR: discarded this scan; no partial import."
             return
         end
+        if available and retainSessions then retainSessions(available) end
         local added, creatures = 0, 0
         for creatureID, proposal in pairs(proposals) do
             if proposal.name then
                 if recordCreature and recordCreature(creatureID, proposal.name) then creatures = creatures + 1 end
-                for spellID in pairs(proposal.spells) do
-                    if record(creatureID, spellID, proposal.name) then added = added + 1 end
+                for spellID, sessions in pairs(proposal.spells) do
+                    for sessionID in pairs(sessions) do
+                        if record(creatureID, spellID, proposal.name, sessionID) then added = added + 1 end
+                    end
                 end
             end
         end

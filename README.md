@@ -1,4 +1,4 @@
-# Azeroth Fieldbook 0.49.1 (Pre-1.0)
+# Azeroth Fieldbook 0.50.0 (Pre-1.0)
 
 Bestiary Options includes a master AFB tooltip switch (on by default) and separate
 spell observation/ID chat feedback (off by default). Player debuffs and Loss of
@@ -965,7 +965,8 @@ The **Last detected spells** footer beneath the optional spell ID field keeps
 four numbered cast IDs for each creature, oldest first. A fifth cast replaces
 the oldest; changing targets or pages preserves the history. Hover a slot for
 its spell tooltip and local detection time where the client permits it.
-Right-click a slot to clear it. Readable IDs already recorded are hidden.
+Right-click a slot to clear it. Readable IDs already recorded are hidden. An ID
+awaiting a name on a pending ability stays available for manual review.
 Saving a linked ability clears a lone restricted hint; multiple restricted hints
 stay available for individual dismissal because the addon cannot match them
 against the typed ID. A later restricted cast can appear again. Hints last for
@@ -973,16 +974,38 @@ the current session only and disappear on reload/logout. They work with the
 Spell ID window hidden and automatic recording off, and have no timeout.
 
 Open **Combat Log** beside **Confirm** when editing or beside **Show ability editor** when collapsed. Locked creature pages and the Bestiary home page keep the button in the same position as collapsed pages.
-The drawer slides out on the right below the visible journal tabs and shows the newest observations first.
-Each row lists the local date, time and creature, followed by the spell ID and name.
-Click a blue creature name to open its Bestiary entry.
-For a target buff, the creature is the buff recipient. For a debuff or
-loss-of-control effect on you, it is the observed source. Use **Older** and
-**Newer** or the mouse wheel to browse. The log is saved per character across logout
-and `/reload`. A pink asterisk marks a restricted value WoW can still display
-during the session. After reload, the field reads **Restricted**. Hover either
-to see why. If the same observation later supplies a readable value, Fieldbook
-saves it. To erase this character's log, click **Clear** in the footer and confirm.
+The drawer starts on the newest **Saved spells**. Each new row identifies what was
+observed, such as an enemy cast, a buff on its recipient, or your own interrupted
+spell. Hover a spell name or ID for its tooltip and the selected target, mouseover
+and target's target at the time, including any readable NPC IDs. On **Your
+interrupted spell** rows, the spell belongs to you. **Interrupted by** identifies
+the attacker when the event supplies a verifiable creature. A readable control
+spell on you can be saved with **Unknown source** and reviewed after a reload.
+The target snapshot stays available for manual review. Encounter summaries
+and death-recap damage show when Fieldbook received the record.
+
+Choose **Live feed** to see the last 256 incoming Blizzard combat messages and
+additional control effects on you from this UI session. The feed runs with the
+book closed and General chat selected. It works with both Advanced Combat Logging
+and `/combatlog` off. Your Blizzard Combat Log filter determines which messages
+arrive. Include incoming interrupts to see the game's wording for a lockout.
+Hover a row for the full sentence or a spell link for its native tooltip when
+available. A protected sentence can tell you what happened even when Fieldbook
+has no separate spell ID to save.
+
+Hovering a spell with an observed ID asks WoW to display that exact spell. If
+only a readable name is available, **Name match only** marks a possible tooltip.
+Click a blue creature name to open its entry. On a spell linked to an unlocked
+creature, click the name or ID to fill in an ability draft for review. Your own
+interrupted spell is for reference. **Confirm** saves the edit. The journal can
+keep two observed spells with the same name and different IDs.
+
+Use **Older**, **Newer** or the mouse wheel to browse. Saved spells are per
+character and survive logout and `/reload`. A pink asterisk marks a restricted
+field that WoW may display during the session. After reload it reads
+**Restricted**. A later readable observation can fill in the field. **Clear**
+asks for confirmation before erasing the saved spell rows. The live feed expires
+on reload or logout.
 
 The **Spell ID window** shows only populated sections and grows upward from its
 bottom edge. Caster names appear when available; unknown casters leave no extra
@@ -1426,17 +1449,17 @@ See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## Automatic observations
 
-Readable target or mouseover casts become pending field notes. Supported
-post-combat damage-meter records may also contribute abilities when an NPC can be
-attributed safely within the same encounter, even without targeting or hovering
-over it. These entries retain the meter's readable creature name; level, type and
-location still require direct observation. Readable enemy rosters can create
-creature entries even without usable spell details. Dungeon and raid observations
+Target or mouseover casts with a readable spell ID can be confirmed automatically.
+With automatic recording off, they become pending field notes. The post-combat
+damage meter can also add pending abilities to an existing creature entry when
+the same encounter identifies the attacker, even if you had another target
+during that fight. Level, type and location require direct observation. Dungeon
+and raid observations
 use the instance name and do not require map coordinates; map markers still
 require a readable position. If live identity is restricted, post-combat recovery
-depends on the game's meter retaining readable enemy IDs and names. Automatic abilities require a usable
-name and a journal entry. Ambiguous, incomplete, secret or unreadable records
-fail closed.
+depends on the game's meter retaining readable enemy IDs and names. A fresh cast
+from an identified creature can record a readable spell ID while its name is
+still loading. The journal fills in the name when spell data becomes available.
 
 Old nameless entries stay hidden from the index and entry count until a direct
 observation or attributed encounter identifies them. Their observations, notes,

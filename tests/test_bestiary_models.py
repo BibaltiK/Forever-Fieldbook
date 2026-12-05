@@ -29,6 +29,40 @@ def new_ui_client(files):
 
 
 class BestiaryModelTests(unittest.TestCase):
+    def test_mana_rift_reveals_its_aura_model_after_delayed_load(self):
+        lua = new_ui_client(['SharingReport.lua', 'BestiaryJournal.lua', 'Scrollbars.lua',
+            'ActionButtons.lua', 'WindowFocus.lua', 'WindowPositions.lua', 'UIScale.lua',
+            'FieldbookShell.lua', 'BestiaryPages.lua', 'BestiaryBook.lua'])
+        lua.execute('''
+            local j=ns.CreateBestiaryJournal({},function() return nil end)
+            local entry=j:Ensure(264149,false,'Unstable Mana Rift')
+            entry.personalEncountered=false
+            local controller=ns.CreateBestiaryBook(j);controller:Toggle()
+            local section=AzerothFieldbookBestiarySection
+            local model=section.model
+            local calls=0
+            function model:SetModel(file)
+                assert(file==967563)
+                calls=calls+1
+            end
+            section.rows[1].scripts.OnClick(section.rows[1],"LeftButton")
+            assert(calls==0 and not model:IsShown())
+            entry.personalEncountered=true
+            controller:Refresh()
+            assert(calls==1 and section.modelPending and model.alpha==0)
+            model.file=42
+            model.scripts.OnModelLoaded(model)
+            assert(section.modelPending and model.alpha==0)
+            model.file=967563
+            model.scripts.OnModelLoaded(model)
+            assert(not section.modelPending and model.alpha==1 and calls==1)
+            entry.personalEncountered=false
+            controller:Refresh()
+            model.file=967563
+            model.scripts.OnModelLoaded(model)
+            assert(model.alpha==0 and not model:IsShown())
+        ''')
+
     def test_portrait_appearance_and_gated_placeholder(self):
         lua = new_ui_client(['SharingReport.lua', 'BestiaryJournal.lua', 'Scrollbars.lua',
             'ActionButtons.lua', 'WindowFocus.lua', 'WindowPositions.lua', 'UIScale.lua',
