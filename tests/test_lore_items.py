@@ -1,8 +1,14 @@
 """Native item-source adapters, quest labels and correspondence boundaries."""
+import re
 import unittest
 
 from test_lore_tracking import client
 from ui_test_harness import ROOT
+
+
+def catalogue_ids():
+    source = (ROOT / 'LoreTooltips.lua').read_text(encoding='utf-8')
+    return sorted({int(i) for i in re.findall(r'^\s*\[(\d+)\]\s*=', source, re.MULTILINE)})
 
 
 def item_client():
@@ -40,6 +46,230 @@ def item_client():
 
 
 class LoreItemTests(unittest.TestCase):
+    def test_gurubashi_volume_without_an_item_opener(self):
+        lua = item_client()
+        lua.execute('''
+            openerGUID=nil;itemID=3899;itemName='Legends of the Gurubashi, Volume 3'
+            book.title=itemName;book.pages={}
+            for i=1,11 do book.pages[i]='Displayed Gurubashi page '..i end
+            function ItemTextHasNextPage() return book.page<#book.pages end
+            local hints=ns.CreateLoreTooltips(j,settings)
+            assert(hints:Status(itemName,itemID,'item')=='[AFB] Chronicle: Unread')
+            assert(not writing())
+            begin();step(4)
+            local e=assert(writing(),t:GetStatus())
+            assert(e.title==itemName and e.identity=='' and pageCount(e)==1)
+            assert(hints:Status(itemName,itemID,'item')=='[AFB] Chronicle: Missing pages (2)')
+            for i=2,11 do book.page=i;t:Event('ITEM_TEXT_READY');step(.25) end
+            close();j=ns.CreateLoreJournal(saved)
+            e=assert(j:Get(e.id));assert(#j:List({kind='writing'})==1 and j:WritingSummary(e).complete)
+            for i=1,11 do assert(e.pages[i].raw==book.pages[i] and e.pages[i].personallyViewed) end
+            assert(not ns.CreateLoreTooltips(j,settings):Status(itemName,itemID,'item'))
+        ''')
+
+    def test_clicked_bag_tooltip_supplies_localized_uncached_readable(self):
+        lua = item_client()
+        lua.execute('''
+            function GetLocale() return 'frFR' end
+            openerGUID=nil;itemID=900002;itemClass=15;itemName='Un livre inconnu';book.title=itemName
+            C_Item.GetItemInfo=nil
+            local owner={};local child={GetParent=function() return owner end}
+            function GetMouseFoci() return {child} end
+            GameTooltip={IsShown=function() return true end,GetOwner=function() return owner end,
+                GetPrimaryTooltipInfo=function() return {getterName='GetBagItem',getterArgs={0,7}} end}
+            function C_Container.GetContainerItemInfo(bag,slot)
+                assert(bag==0 and slot==7);return {itemID=itemID,isReadable=true,itemName=itemName}
+            end
+            t:Event('GLOBAL_MOUSE_DOWN','RightButton');assert(not writing())
+            begin(0);step(1)
+            local e=assert(writing(),t:GetStatus())
+            assert(e.identity=='item:900002' and e.pages[1].raw==book.pages[1] and j:WritingSummary(e).complete)
+            close();assert(j:Delete(e.id))
+            function ItemTextGetCreator() return 'Player' end
+            t:Event('GLOBAL_MOUSE_DOWN','RightButton');begin(0);step(4);assert(not writing())
+        ''')
+
+    def test_bag_slot_and_opening_guid_can_confirm_a_different_reader_heading(self):
+        for opening in ["useBag();t:Event('ITEM_TEXT_BEGIN')", "t:Event('ITEM_TEXT_BEGIN');useBag()"]:
+            with self.subTest(opening=opening):
+                lua = item_client()
+                lua.execute('''
+                    itemID=3899;itemClass=15;itemName='Legends of the Gurubashi, Volume 3'
+                    book.title='A different displayed heading'
+                ''' + opening + '''
+                    openerGUID=nil;t:Event('ITEM_TEXT_READY');step(1)
+                    local e=assert(writing(),t:GetStatus())
+                    assert(e.identity=='item:3899' and e.title==itemName and e.sourceTitle==book.title)
+                    assert(e.pages[1].raw==book.pages[1])
+                    assert(not ns.CreateLoreTooltips(j,settings):Status(itemName,itemID,'item'))
+                ''')
+
+    def test_clicked_volume_can_use_its_native_subtitle_with_no_reader_guid(self):
+        lua = item_client()
+        lua.execute('''
+            openerGUID=nil;itemID=3899;itemName='Legends of the Gurubashi, Volume 3'
+            book.title='Stone of the Tides'
+            function C_Item.GetItemInfo(id)
+                return unpack({[1]=itemName,[2]='item:'..id,[12]=15,[18]='"Stone of the Tides"'},1,18)
+            end
+            useBag();begin();step(1)
+            local e=assert(writing(),t:GetStatus())
+            assert(e.identity=='item:3899' and e.title==itemName and e.sourceTitle==book.title)
+            assert(e.pages[1].source==itemName and e.pages[1].sourceTitle==book.title)
+            assert(j:Update(e.id,{title='My Gurubashi notes'}))
+            for _,query in ipairs({itemName,book.title}) do assert(j:List({query=query})[1]==e) end
+            close();assert(j:Delete(e.id))
+            book.title='Unrelated heading';useBag();begin();step(4);assert(not writing())
+            close();function UnitName() return 'Stone of the Tides' end
+            function GetQuestText() return 'Displayed writing' end
+            useBag();t:Event('QUEST_DETAIL')
+            e=assert(writing());assert(e.title==itemName and e.sourceTitle=='Stone of the Tides')
+        ''')
+
+    def test_late_bag_hook_keeps_the_remaining_pages_in_the_same_archive(self):
+        lua = item_client()
+        lua.execute('''
+            itemID=3899;itemName=ns.Lore.ReadableItemTitle(itemID);book.title=itemName
+            book.pages={'Displayed first page','Automatically fetched page'};openerGUID=nil
+            function ItemTextHasNextPage() return book.page==1 end
+            function ItemTextFrame:IsEventRegistered() return false end
+            settings.loreOnlyOpenedPages=false
+            begin();local e=assert(writing());assert(e.identity=='' and e.pages[1].personallyViewed)
+            useBag();book.page=2;t:Event('ITEM_TEXT_READY');step(1)
+            assert(#j:List({kind='writing'})==1 and j:WritingSummary(e).complete,t:GetStatus())
+            assert(e.pages[2].raw==book.pages[2] and not e.pages[2].personallyViewed)
+        ''')
+
+    def test_native_item_location_identifies_an_uncached_unlisted_book(self):
+        lua = item_client()
+        lua.execute('''
+            itemID=900002;book.title='Preface';itemClass=15;C_Item.GetItemInfo=nil
+            function C_Item.GetItemIDByGUID() return nil end
+            local location={}
+            function C_Item.GetItemLocation(guid) assert(guid==openerGUID);return location end
+            function C_Item.GetItemID(loc) assert(loc==location);return itemID end
+            begin();step(1)
+            assert(writing().identity=='item:900002' and writing().pages[1].raw==book.pages[1])
+            close();assert(j:Delete(writing().id))
+            function C_Item.GetItemIDByGUID() return secret end
+            begin();step(4);assert(not writing())
+        ''')
+
+    def test_saved_mail_is_excluded_with_uncached_item_data_and_a_book_title(self):
+        lua = item_client()
+        lua.execute('''
+            itemID=8383;book.title='Legends of the Gurubashi, Volume 3';C_Item.GetItemInfo=nil
+            function ItemTextGetCreator() return nil end
+            function ItemTextHasNextPage() return true end
+            begin();step(4);assert(not writing() and t:GetStatus():find('saved mail'))
+            close();openerGUID=nil;useBag();begin();step(4)
+            assert(not writing() and t:GetStatus():find('saved mail'))
+        ''')
+
+    def test_missing_item_opener_respects_conflicting_or_private_sources(self):
+        for setup in [
+            "function ItemTextGetCreator() return 'Player' end",
+            "function ItemTextGetCreator() return secret end",
+            "function ItemTextGetCreator() error('unavailable') end",
+            "openerGUID=secret", "openerGUID='Creature-0-1-2-3-42-ABC'",
+            "itemID=8383;itemName='Plain Letter';useBag()", "t:Event('MAIL_SHOW')",
+            "function GetLocale() return 'deDE' end", "settings.autoArchiveLore=false",
+            "function ItemTextHasNextPage() return false end",
+        ]:
+            with self.subTest(setup=setup):
+                lua = item_client()
+                lua.execute("""
+                    openerGUID=nil;book.title='Legends of the Gurubashi, Volume 3'
+                    function ItemTextHasNextPage() return true end
+                """ + setup + ";begin();step(5);assert(not writing())")
+
+    def test_every_catalogued_readable_can_go_from_unread_to_captured(self):
+        # Exercise new catalogue rows automatically, without an installed game or Spoken.
+        ids = catalogue_ids()
+        self.assertIn(3899, ids)
+        lua = item_client()
+        lua.globals().catalogueIDs = lua.table_from(ids)
+        lua.execute('''
+            openerGUID=nil
+            local hints=ns.CreateLoreTooltips(j,settings)
+            local button={GetBagID=function() return 0 end,GetID=function() return 3 end}
+            function GetMouseFoci() return {button} end
+            local titleCounts={}
+            for _,id in ipairs(catalogueIDs) do
+                for _,titleOf in ipairs({ns.Lore.ReadableItemTitle,ns.Lore.ReadableObjectTitle}) do
+                    local title=titleOf(id)
+                    if title then titleCounts[title]=(titleCounts[title] or 0)+1 end
+                end
+            end
+            local function check(kind,id,title)
+                if not title then return end
+                itemID=id;itemName=title;book.title=title
+                assert(hints:Status(title,id,kind)=='[AFB] Chronicle: Unread',title)
+                -- Both source kinds can lose the opener in a multi-page reader.
+                function ItemTextHasNextPage() return true end
+                begin();step(.5)
+                local e=assert(writing(),kind..':'..id..' '..title)
+                assert(e.identity=='' and e.pages[1].raw==book.pages[1])
+                local hint=titleCounts[title]>1 and 'Unread' or 'Missing pages (2)'
+                assert(hints:Status(title,id,kind)=='[AFB] Chronicle: '..hint,title)
+                close();assert(j:Delete(e.id))
+                -- A one-page source can be identified by its slot or world GUID.
+                function ItemTextHasNextPage() return false end
+                if kind=='item' then t:Event('GLOBAL_MOUSE_DOWN','RightButton')
+                else openerGUID='GameObject-0-1-2-3-'..id..'-ABC' end
+                begin(0);step(.5)
+                e=assert(writing(),title)
+                assert(e.identity==kind..':'..id and j:WritingSummary(e).complete,title)
+                assert(not hints:Status(title,id,kind),title)
+                close();assert(j:Delete(e.id));openerGUID=nil
+            end
+            for _,id in ipairs(catalogueIDs) do
+                check('item',id,ns.Lore.ReadableItemTitle(id))
+                check('gameobject',id,ns.Lore.ReadableObjectTitle(id))
+            end
+        ''')
+
+    def test_installed_readables_index_and_pages(self):
+        export = ROOT.parent / 'Spoken_Readables' / 'Data' / 'Books.lua'
+        if not export.is_file():
+            self.skipTest('The optional Spoken Readables owner and page index is not installed')
+        lua = item_client()
+        load_export = lua.eval('''function(source)
+            local env={}
+            setfenv(assert(loadstring(source)),env)()
+            return assert(env.SpokenReadablesData)
+        end''')
+        lua.globals().corpus = load_export(export.read_text(encoding='utf-8-sig'))
+        lua.execute('''
+            local hints=ns.CreateLoreTooltips(j,settings)
+            function ItemTextHasNextPage() return book.page<#book.pages end
+            for _,kind in ipairs({'item','object'}) do
+                local owners=assert(corpus.owners[kind])
+                local isItem=kind=='item'
+                local titleOf=isItem and ns.Lore.ReadableItemTitle or ns.Lore.ReadableObjectTitle
+                local sourceKind=isItem and 'item' or 'gameobject'
+                for id,bookID in pairs(owners) do
+                    local work=assert(corpus.books[bookID])
+                    local source=sourceKind..':'..id
+                    assert(titleOf(id)==work.title,source..' catalogue mismatch: '..work.title)
+                    book.title=work.title;book.pages={}
+                    for n,pageID in ipairs(work.pages) do book.pages[n]=assert(corpus.pages[pageID].text) end
+                    assert(hints:Status(work.title,id,sourceKind)=='[AFB] Chronicle: Unread',source)
+                    if isItem then
+                        openerGUID=nil;itemID=id;itemName=work.title;useBag()
+                    else openerGUID='GameObject-0-1-2-3-'..id..'-ABC' end
+                    begin();step(1)
+                    for n=2,#book.pages do book.page=n;t:Event('ITEM_TEXT_READY');step(1) end
+                    local e=assert(writing(),source..' '..t:GetStatus())
+                    assert(e.identity==source,source..' archived as '..e.identity)
+                    assert(j:WritingSummary(e).complete,source..' '..t:GetStatus()..' ('..pageCount(e)..'/'..#book.pages..')')
+                    assert(pageCount(e)==#book.pages and not hints:Status(work.title,id,sourceKind),source)
+                    for n,raw in ipairs(book.pages) do assert(e.pages[n].raw==raw,source..' page '..n) end
+                    close();assert(j:Delete(e.id))
+                end
+            end
+        ''')
+
     def test_darkshire_world_book_without_an_opener(self):
         lua = item_client()
         lua.execute('''
@@ -137,7 +367,9 @@ class LoreItemTests(unittest.TestCase):
             book.page=2;t:Event('ITEM_TEXT_READY');step(1)
             assert(e.pages[2].raw==book.pages[2] and j:WritingSummary(e).complete)
             assert(not hints:Status(itemName,itemID,'item'));close()
-            assert(j:Delete(e.id));begin();step(1);assert(not writing())
+            assert(j:Delete(e.id));begin();step(1)
+            -- Only the multi-page heading remains; the old item ID expired on close.
+            assert(writing().identity=='' and writing().pages[1].raw==book.pages[1])
         ''')
 
     def test_uncatalogued_plaque_correlated_with_native_reader(self):

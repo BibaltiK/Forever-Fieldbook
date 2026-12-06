@@ -73,8 +73,10 @@ inferred. Matching report snapshots are checked separately: pages from distinct
 versions are never combined by tooltip lookup. This
 title-level hint is not a new capture identity and never merges same-titled writings.
 Explicit differing GameObject identities and differing local capture locales
-do not match. No capture, discovery, traversal or saved-data mutation occurs
-on hover; the lookup index rebuilds only when the journal revision changes.
+do not match. A tooltip with a known ID and a shared catalogue title requires
+that particular item or object ID. An anonymous archive of *Crystallized Note*,
+for example, leaves both items’ Unread hints available. The tooltip reads
+the archive on hover. Its lookup index rebuilds only when the journal revision changes.
 
 Only live world objects and positively identified readable items qualify:
 creatures, ordinary items, player correspondence, missing/restricted identities
@@ -231,19 +233,53 @@ an announced translation up to 30 seconds. At most 768 navigation requests and
 180 seconds are allowed per traversal. There is one active traversal and no
 per-frame lore scan. Delayed callbacks carry their session/generation identity.
 
-With the stock reader, every ready page is eligible for capture. A verified item
-GUID can supply the identity even when the localized page heading differs
-from the item name. An opener seen only at BEGIN or a recently used bag slot must
-match the ready heading. Right-clicking a bag button with a client-confirmed
-readable slot also supplies a candidate. Bag candidates expire after ten seconds.
+With the stock reader, every ready page is considered for capture. Forever’s
+BEGIN and READY events carry no item or object ID. [Forever item-text event definitions](https://raw.githubusercontent.com/Gethe/wow-ui-source/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemTextDocumentation.lua)
+
+When the player right-clicks a recognized source, the tracker retains the
+source kind, localized name and available ID. It checks the item under the
+mouse or the world cursor. A bag slot's current ID takes precedence over an
+outdated tooltip. A bag addon's hyperlink button can supply the visible item
+when that button owns the primary tooltip. A native bag-use callback can also
+confirm the visible item, including when the reader opens synchronously during
+the use. Hovering and chat-link previews only display status.
+
+The next ItemText, gossip or quest opening can claim the click within ten
+seconds. Once claimed, it belongs to that reader through delayed text and
+page turns. The click also identifies a single page with a changed or missing
+heading. Another mouse-down replaces an unclaimed click. Mail, changing worlds
+and disabling Lore clear it. A conflicting native opener takes precedence.
+If a clicked world object has only a name, the Chronicle retains that name
+and the displayed heading without assigning a numeric ID.
+If the player closes the stock reader before a second sample, the first READY
+event still supplies the displayed text. Its last-page boundary stays open
+until the reader confirms it on a subsequent visit.
+
+A reader Item GUID can supply the ID directly or through its inventory
+location. A GUID seen only at BEGIN and a recently used bag slot can corroborate
+one another when they identify the same item, even if the displayed heading
+differs. Without a recognized click, either candidate on its own must match
+the ready heading to the item name or, for a known, quest or slot-confirmed readable item, its short native
+description. The latter match accepts the quoted or unquoted subtitle. New
+identified item captures use the inventory name for the entry and retain the
+reader heading as the source title. Both remain searchable after a personal
+rename. [Forever item information fields](https://raw.githubusercontent.com/Gethe/wow-ui-source/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua)
+
+A right-click can identify a slot through the bag button, a child of that
+button, or the clicked owner’s visible native bag tooltip. The slot must be
+flagged readable or contain a predefined readable
+item ID. A readable slot’s localized name can corroborate the heading before
+the item cache fills. Bag candidates expire after ten seconds.
 Cold item data gets up to twelve quarter-second retries. A matching world-object
 ID and name at the cursor or interact key can identify an uncatalogued plaque.
 The Object tooltip callback supplies its own snapshot even if the live cursor
 has moved. A world right-click refreshes the candidate after a long hover.
 When the creator API is absent and the opener is unknown, an English
-catalogue heading plus native multi-page evidence can identify a world book.
-This fallback records the displayed title and pages without assigning an object ID.
-It requires no competing source, and mailbox exclusions still apply.
+catalogue heading plus a native Next page or page number above one can identify
+a carried book or a world book. This fallback stores the displayed heading and
+leaves the physical source ID unknown. It requires no competing source, and
+mailbox exclusions still apply. A bag hook arriving after a replacement
+reader saved the first page can still identify a source switch on later pages.
 A replacement reader can hide the stock frame during passive capture. Automatic
 navigation requires visible stock controls.
 
@@ -253,6 +289,32 @@ catalogue. A named author or a restricted or failed author check still requires
 positive game-writing evidence, such as a quest item or a known game writing.
 The mailbox and carried Plain Letter exclude automatic capture. The Chronicle
 status gives the reason when it skips a page. Explicit capture remains available.
+
+**Gurubashi regression and catalogue coverage.** Item 3899 was already in the
+item catalogue. The old fallback consulted only world-object headings, so an
+otherwise eligible bag tooltip could keep showing Unread after opening the
+11-page book. The regression in `test_lore_items.py` opens the volume without
+an opener, verifies the missing-page hint after page one, then verifies every
+page and the completed archive after reload. It also exercises single-page
+slot/GUID capture and multi-page heading capture for every bundled source.
+With `Spoken_Readables/Data/Books.lua` installed alongside Fieldbook, the
+same test file checks each upstream owner ID and title and replays its actual
+pages through the reader fixture. New upstream IDs or renamed sources produce
+a test failure. On December 6, 2026 this comparison covered 269 item IDs,
+106 world-object IDs and 1,174 page deliveries. Fieldbook also recognizes
+the *Draconic for Dummies* world object. These are offline checks and the
+runtime works without Spoken.
+
+`test_lore_clicked_sources.py` renders the hint for each catalogued item and
+object, right-clicks it, removes the opener and delivers one page under a
+different heading in a non-English locale. It verifies the raw text, personal
+viewing, precise source identity and cleared hint. Additional cases cover
+name-only world objects, delayed dialogue and hidden replacement readers.
+
+In Forever, reload and open *Legends of the Gurubashi, Volume 3* from the bags.
+With both capture options enabled, open page one and close the reader after
+the recording notice. The item should report page two missing. After opening
+all eleven pages, verify one complete writing and a clear tooltip after reload.
 
 For the Darkshire report, reopen **The Birth of the Lich King** in the Town Hall
 at 72.0, 46.7 with automatic archiving enabled. With only opened pages enabled,

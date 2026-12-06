@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.50.1 - 2026-12-06
+
+- Fixed a Lorekeeper’s Chronicle gap affecting *Legends of the Gurubashi, Volume 3* and other writings marked **Unread**. Right-clicking a recognized item or world object carries its name and available ID into the reader. Single-page texts and delayed pages can now be archived even when WoW drops the ID or shows a different heading.
+- The Chronicle keeps a delivered page if the stock reader closes quickly and can recognize writings opened in gossip, quest and replacement readers. It can also identify a carried book from its bag slot or subtitle. When the opener is missing, a known English heading and evidence of multiple pages can identify the writing.
+- You can search new captures by the source name or the reader heading. When different sources share a catalogue title, each source’s Unread hint clears only after its own ID matches the archive.
+- Updated the capture guide and added regression tests for all 376 catalogued sources. Tests cover reopening the eleven-page Gurubashi volume, and replay the Spoken Readables page index when it is installed.
+
 ## v0.50.0 - 2026-12-05
 
 - Adventurer’s Annals opens with one refresh and measures archive size over several frames. Selecting another event on the same map reuses the Journey index while its dates, filters and recorded history still match.

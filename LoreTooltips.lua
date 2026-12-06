@@ -385,11 +385,15 @@ local items={
     [23013]="Sealed Research Report",
     [23016]="Sealed Research Report",
 }
-local titles={}
+local titles,titleCounts={},{}
 function L.IsReadableItem(id) return L.Public(id) and items[id]~=nil end
 function L.ReadableItemTitle(id) return items[id] end
 for _,title in pairs(objects) do titles[title]=true end
+for _,registry in ipairs({objects,items}) do
+    for _,title in pairs(registry) do titleCounts[title]=(titleCounts[title] or 0)+1 end
+end
 function L.IsReadableObjectTitle(title) return titles[title]==true end
+function L.IsReadableTitle(title) return titleCounts[title]~=nil end
 
 function L.GameObjectID(guid)
     if not L.Text(guid,160) then return end
@@ -458,13 +462,16 @@ function ns.CreateLoreTooltips(journal,settings)
             if not registry[id] then return end
         elseif not registry[id] and not (english and titles[name]) and not known[name]
             and not (id and byIdentity['gameobject:'..id]) then return end
+        -- An anonymous capture of e.g. Crystallized Note cannot establish
+        -- which of the two distinct items with that title was opened.
+        local needsID=id and (titleCounts[registry[id] or name] or 0)>1
         local stored,missing=false
         for _,records in ipairs({known[name] or {},canonical~=name and known[canonical] or {},
             id and byIdentity[sourceKind..':'..id] or {}}) do
             for _,e in ipairs(records) do
                 local kind,sourceID=(e.identity or ""):match('^(%a+):(%d+)$')
                 local typed=kind=='item' or kind=='gameobject'
-                if (not typed or kind==sourceKind and (not id or tonumber(sourceID)==id))
+                if (not typed and not needsID or kind==sourceKind and (not id or tonumber(sourceID)==id))
                     and (not e.locale or e.locale=="" or e.locale==locale) then
                     if e.complete then return nil,true end
                     stored=stored or e.hasText
@@ -476,8 +483,7 @@ function ns.CreateLoreTooltips(journal,settings)
         if not stored then return "[AFB] Chronicle: Unread",false end
         return nil,true
     end
-    function t:Append(tooltip,data)
-        if not tooltip or (tooltip~=GameTooltip and tooltip~=ItemRefTooltip) or paused() or settings.showTooltips==false then return end
+    local function tooltipSource(tooltip,data,atClick)
         if data~=nil and (not L.Public(data) or type(data)~='table' or not L.Public(data.type)) then return end
         data=data or L.Read(tooltip.GetTooltipData,tooltip)
         local kinds=Enum and Enum.TooltipDataType or {}
@@ -488,7 +494,13 @@ function ns.CreateLoreTooltips(journal,settings)
             if tooltip~=GameTooltip then return end
             local info=L.Read(tooltip.GetPrimaryTooltipInfo,tooltip)
             if not L.Public(info) or type(info)~="table" or not L.Public(info.getterName) or info.getterName~="GetWorldCursor" then return end
-            data=L.Read(C_TooltipInfo and C_TooltipInfo.GetWorldCursor)
+            local lookup=C_TooltipInfo and C_TooltipInfo.GetWorldCursor
+            if type(lookup)~="function" then return end
+            local ok,cursor=pcall(lookup)
+            if not ok or not L.Public(cursor) then return end
+            -- A click can dismiss the cursor object while its primary tooltip
+            -- is still on screen. A different live cursor always takes priority.
+            data=cursor or (atClick and data)
             sourceKind='gameobject'
         end
         local kind=sourceKind=='item' and kinds.Item or kinds.Object
@@ -498,7 +510,34 @@ function ns.CreateLoreTooltips(journal,settings)
         local name=L.Public(first) and type(first)=="table" and L.Text(first.leftText,240) and first.leftText
         if not name then return end
         local id=(sourceKind=='gameobject' and L.GameObjectID(data.guid)) or (L.Integer(data.id,1,2147483647) and data.id)
-        local text=self:Status(name,id,sourceKind)
+        return sourceKind,id or nil,name
+    end
+    -- Keep only the source of the current primary tooltip. Link previews can
+    -- display the same hint, but they do not identify something being opened.
+    local displayed
+    function t:ClickSource()
+        local tip=GameTooltip
+        if not displayed or not tip or L.Read(tip.IsForbidden,tip) or not L.Read(tip.IsShown,tip)
+            or L.Read(tip.GetOwner,tip)~=displayed.owner then return end
+        local kind,id,name=tooltipSource(tip,nil,true)
+        if kind==displayed.kind and name==displayed.name and (not id or not displayed.id or id==displayed.id) then
+            return {kind=kind,id=id or displayed.id,name=name}
+        end
+    end
+    if GameTooltip and type(GameTooltip.HookScript)=="function" then
+        local function clear() displayed=nil end
+        pcall(GameTooltip.HookScript,GameTooltip,"OnHide",clear)
+        pcall(GameTooltip.HookScript,GameTooltip,"OnTooltipCleared",clear)
+    end
+    function t:Append(tooltip,data)
+        if tooltip==GameTooltip then displayed=nil end
+        if not tooltip or (tooltip~=GameTooltip and tooltip~=ItemRefTooltip) or paused() or settings.showTooltips==false then return end
+        local sourceKind,id,name=tooltipSource(tooltip,data)
+        if not sourceKind then return end
+        local text,stored=self:Status(name,id,sourceKind)
+        if tooltip==GameTooltip and (text or stored) then
+            displayed={kind=sourceKind,id=id,name=name,owner=L.Read(tooltip.GetOwner,tooltip)}
+        end
         if not text then return end
         -- Both the data processor and the fallback hook can see one tooltip.
         -- Check its rendered lines so native rebuilds work without stale flags.

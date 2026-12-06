@@ -624,11 +624,16 @@ function ns.CreateLoreJournal(saved)
     function j:CapturePage(context,value)
         if self.readOnly then return nil,'Archive is read-only.' end
         if not plainTable(context) or not plainTable(value) or not L.Text(context.sessionID,160) then return nil,'Readable source needs a valid session identity.' end
-        local meta,err=fields({title=context.title or 'Untitled writing',sourceTitle=context.title or '',sourceKind=context.sourceKind or 'readable',
+        local name=context.sourceName or context.itemName
+        local sourceName=L.Text(name,200) and name or nil
+        -- With no numeric ID, the clicked object's name identifies a reread
+        -- even when two different plaques open under the same reader heading.
+        local sourceTitle=context.sourceTitle or context.title
+        local meta,err=fields({title=sourceName or context.title or 'Untitled writing',sourceTitle=sourceTitle or '',sourceKind=context.sourceKind or 'readable',
             subtype=context.subtype or '',
             identity=context.identity or '',locale=context.locale or '',origin='captured'},'writing');if not meta then return nil,err end
         local incoming=L.Copy(value);incoming.origin='captured';incoming.nature='source';incoming.method=value.method or context.method or 'displayed'
-        incoming.source=context.source or context.title or '';incoming.sourceTitle=context.title or '';incoming.locale=context.locale or ''
+        incoming.source=context.source or sourceName or context.title or '';incoming.sourceTitle=context.title or '';incoming.locale=context.locale or ''
         local p;p,err=L.Page(incoming);if not p then return nil,err end
         local loc;if context.location then loc,err=L.Location(context.location);if not loc then return nil,err end end
         local s=self.sessions[context.sessionID]
@@ -751,7 +756,7 @@ function ns.CreateLoreJournal(saved)
             out[#out+1]=L.TranslationLabel(t);out[#out+1]=t.sourceTitle;out[#out+1]=L.Plain(t.sourceRaw)
         end
         for _,tag in ipairs(e.tags) do out[#out+1]=tag end
-        for _,p in pairs(e.pages) do out[#out+1]=L.Plain(p.raw);out[#out+1]=p.source;out[#out+1]=p.claimedObserver end
+        for _,p in pairs(e.pages) do out[#out+1]=L.Plain(p.raw);out[#out+1]=p.source;out[#out+1]=p.sourceTitle;out[#out+1]=p.claimedObserver end
         for _,p in ipairs(e.passages) do out[#out+1]=L.Plain(p.raw);out[#out+1]=p.source;out[#out+1]=p.speaker;out[#out+1]=p.sender;out[#out+1]=p.claimedObserver;translation(p) end
         for _,p in ipairs(e.locations) do out[#out+1]=p.zone;out[#out+1]=p.subzone;out[#out+1]=p.note end
         for _,p in ipairs(e.links) do out[#out+1]=p.label;out[#out+1]=p.explanation end

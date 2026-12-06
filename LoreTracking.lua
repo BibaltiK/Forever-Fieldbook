@@ -39,21 +39,39 @@ local function defaultAdapter()
     function a.Now() return read(GetTime) or L.Now() end
     local function readerItemID(guid)
         if type(guid)=="string" and guid:match("^Item%-") then
-            return read(C_Item and C_Item.GetItemIDByGUID or GetItemIDByGUID,guid)
+            local lookup=C_Item and C_Item.GetItemIDByGUID or GetItemIDByGUID
+            if type(lookup)=="function" then
+                local ok,id=value(lookup,guid)
+                if not ok or id~=nil and not number(id,1,2147483647) then return nil,true end
+                if id then return id end
+            end
+            if C_Item and type(C_Item.GetItemLocation)=="function" then
+                local ok,location=value(C_Item.GetItemLocation,guid)
+                if not ok then return nil,true end
+                if location then
+                    local loaded,id=value(C_Item.GetItemID,location)
+                    if not loaded or id~=nil and not number(id,1,2147483647) then return nil,true end
+                    return id
+                end
+            end
         end
     end
     local function cachedItemInfo(id)
         local fn=C_Item and C_Item.GetItemInfo or GetItemInfo
         if type(fn)~="function" then return end
-        local ok,name,link,_,_,_,_,_,_,_,_,_,classID=pcall(fn,id)
-        if ok then return name,link,classID end
+        -- pcall prepends its success flag to the native name, link, class ID
+        -- and item description (GetItemInfo results 1, 2, 12 and 18).
+        local info={pcall(fn,id)}
+        if info[1] then return info[2],info[3],info[13],label(info[19]) end
     end
     -- Item-text events carry no item ID. Prefer the reader's Item GUID on
     -- Forever; older clients can supply the bag slot that was actually used.
     -- A hover or a title lookup alone never establishes an item source.
     local function itemContext(id,title,direct,bagItem)
         if not number(id,1,2147483647) then return end
-        local name,link,classID=cachedItemInfo(id)
+        -- A saved letter can show its subject while its item data is still cold.
+        if id==SAVED_MAIL_ITEM_ID then return {id=id,title=title} end
+        local name,link,classID,description=cachedItemInfo(id)
         if not public(name) or not public(link) then return end
         local catalog=L.ReadableItemTitle(id)
         local locale=read(GetLocale)
@@ -68,18 +86,22 @@ local function defaultAdapter()
                 local loaded,instantID,_,_,_,_,instantClass=pcall(instant,id)
                 questItem=loaded and public(instantID) and instantID==id and public(instantClass) and instantClass==12
             end
-            local matches=direct or title and (title==englishTitle or bagItem and title==bagItem.name)
-            if matches and (catalog or questItem) and (title or englishTitle) then
-                return {id=id,title=title or englishTitle,questItem=questItem,loreItem=questItem or catalog~=nil}
+            local matchesName=title and (title==englishTitle or bagItem and title==bagItem.name)
+            local gameItem=questItem or catalog~=nil
+            if (direct or matchesName and (gameItem or bagItem and bagItem.readable)) and (title or englishTitle) then
+                return {id=id,title=title or englishTitle,name=bagItem and bagItem.name or englishTitle,
+                    questItem=questItem,loreItem=gameItem}
             end
             return nil,true -- a later sample may have the localized name
         end
-        if not label(name) or (not direct and name~=title)
-            or type(link)~="string"
-            or tonumber(link:match('item:(%d+)'))~=id then return end
         local questItem=public(classID) and classID==12
-        return {id=id,title=title or name,questItem=questItem,
-            loreItem=questItem or L.IsReadableItem and L.IsReadableItem(id)==true}
+        -- Some writings use their short item description as the reader heading.
+        -- Compare it only for an observed item candidate with a verified link.
+        local matchesSubtitle=title and description and (catalog or questItem or bagItem and bagItem.readable)
+            and (description==title or description=='"'..title..'"')
+        if not label(name) or (not direct and name~=title and not matchesSubtitle) or type(link)~="string"
+            or tonumber(link:match('item:(%d+)'))~=id then return end
+        return {id=id,title=title or name,name=name,questItem=questItem,loreItem=questItem or catalog~=nil}
     end
     local function english()
         local locale=read(GetLocale)
@@ -99,11 +121,37 @@ local function defaultAdapter()
     local function cursorObject()
         return tooltipObject(read(C_TooltipInfo and C_TooltipInfo.GetWorldCursor))
     end
-    function a.BeginSource()
+    -- A click belongs to one reader. A different public opener disqualifies
+    -- it for the rest of that reader, even if the GUID disappears afterward.
+    local function checkedClick(click,guidOK,guid)
+        if not click or click.invalid then return end
+        local used=a.usedItem
+        if (not guidOK and type(UnitGUID)=="function") or read(UnitIsPlayer,"npc")==true
+            or (used and used.at>=click.at and (click.kind~="item" or used.id~=click.id)) then
+            click.invalid=true;return
+        end
+        if guid~=nil then
+            local id=L.GameObjectID(guid)
+            local kind,blocked=id and "gameobject"
+            if type(guid)=="string" and guid:match("^Item%-") then kind="item";id,blocked=readerItemID(guid) end
+            if blocked or kind~=click.kind or (click.guid and click.guid~=guid) or (id and click.id and id~=click.id) then
+                click.invalid=true;return
+            end
+            if id and not click.id and kind=="gameobject" then
+                local name=label(read(UnitName,"npc")) or english() and L.ReadableObjectTitle(id)
+                if name and name~=click.name then click.invalid=true;return end
+            end
+            if id then click.confirmed=true end
+            click.guid=guid;click.id=click.id or id
+        end
+        return click
+    end
+    function a.BeginSource(click)
         a.item=nil;a.cursorObject=cursorObject()
         -- Some interactions expose the opener only at BEGIN. Keep it as a
         -- candidate and corroborate its name against the eventual ready page.
         local guidOK,guid=value(UnitGUID,"npc")
+        checkedClick(click,guidOK,guid)
         a.beganWithoutOpener=guidOK and guid==nil
         a.openingItem=readerItemID(guid)
         local objectID=L.GameObjectID(guid)
@@ -127,22 +175,31 @@ local function defaultAdapter()
         if paused() or not number(bag,-4,255) or not number(slot,1,255) then return end
         local info=read(C_Container and C_Container.GetContainerItemInfo,bag,slot)
         local id=type(info)=="table" and info.itemID
+        if not public(id) then return nil,true end
         if not number(id,1,2147483647) then
-            id=read(C_Container and C_Container.GetContainerItemID or GetContainerItemID,bag,slot)
+            local lookup=C_Container and C_Container.GetContainerItemID or GetContainerItemID
+            if type(lookup)=="function" then
+                local ok,slotID=value(lookup,bag,slot)
+                if not ok then return nil,true end
+                id=slotID
+            end
         end
+        if not number(id,1,2147483647) then id=nil end
         local readable=type(info)=="table" and public(info.isReadable) and info.isReadable==true
-        if requireReadable and not readable then return end
-        a.item=nil;a.hovered=nil;a.openingItem=nil;a.openingObject=nil
-        a.usedItem=number(id,1,2147483647) and {id=id,at=a.Now(),readable=readable,
+        if requireReadable and not readable and not L.IsReadableItem(id) then return nil,id~=nil end
+        a.item=nil;a.hovered=nil;a.openingObject=nil
+        if a.openingItem~=id then a.openingItem=nil end
+        a.usedItem=id and {id=id,at=a.Now(),readable=readable,
             name=type(info)=="table" and label(info.itemName) or nil} or nil
+        return a.usedItem
     end
     local function rememberObject(object)
         a.hovered=object
         if object then object.at=a.Now() end
     end
-    function a.RightClick(button)
-        if not public(button) or button~="RightButton" then return end
+    function a.RightClick(button,tooltips)
         a.usedItem=nil
+        if not public(button) or button~="RightButton" or read(IsModifierKeyDown) then return end
         local foci=read(GetMouseFoci)
         local focus
         if type(foci)=="table" then
@@ -156,17 +213,47 @@ local function defaultAdapter()
             focus=read(GetMouseFocus)
             if not public(focus) or not focus then return end
         end
+        local shown=tooltips and tooltips:ClickSource()
         if not focus or focus==WorldFrame or focus==UIParent then
             local object=cursorObject()
             if object then rememberObject(object) end
+            if shown and shown.kind=="gameobject" then return shown end
+            if object and L.ReadableObjectTitle(object.id) then return {kind="gameobject",id=object.id,name=object.name} end
             return
         end
-        if read(focus.IsForbidden,focus) then return end
-        if type(focus.GetBagID)=="function" then
-            rememberBag(read(focus.GetBagID,focus),read(focus.GetID,focus),true)
+        -- Some bag UIs put a child under the mouse or expose the slot only
+        -- through the clicked button's native bag tooltip.
+        local tip=GameTooltip
+        local owner=tip and not read(tip.IsForbidden,tip) and read(tip.IsShown,tip) and read(tip.GetOwner,tip)
+        local function bagClick(bag,slot,ownsTooltip)
+            local item,blocked=rememberBag(bag,slot,true)
+            if not item then
+                if not blocked and ownsTooltip and shown and shown.kind=="item" then return shown end
+                return
+            end
+            if not L.IsReadableItem(item.id) then return end
+            if shown and shown.kind=="item" and shown.id==item.id then return shown end
+            local name=item.name or label(cachedItemInfo(item.id)) or english() and L.ReadableItemTitle(item.id)
+            return {kind="item",id=item.id,name=name}
+        end
+        while focus and focus~=WorldFrame and focus~=UIParent do
+            if read(focus.IsForbidden,focus) then return end
+            local bag,slot=read(focus.GetBagID,focus),read(focus.GetID,focus)
+            if number(bag,-4,255) and number(slot,1,255) then return bagClick(bag,slot,focus==owner) end
+            if focus==owner then
+                local info=read(tip.GetPrimaryTooltipInfo,tip)
+                if type(info)=="table" and public(info.getterName) and info.getterName=="GetBagItem" then
+                    local args=info.getterArgs
+                    if public(args) and type(args)=="table" then return bagClick(args[1],args[2],true) end
+                elseif shown and shown.kind=="item" and type(info)=="table" and public(info.getterName)
+                    and info.getterName=="GetHyperlink" and read(focus.IsObjectType,focus,"Button") then
+                    return shown
+                end
+            end
+            focus=read(focus.GetParent,focus)
         end
     end
-    function a.HookSource()
+    function a.HookSource(onBagUse)
         local kind=Enum and Enum.TooltipDataType and Enum.TooltipDataType.Object
         if kind and TooltipDataProcessor and type(TooltipDataProcessor.AddTooltipPostCall)=="function" then
             pcall(TooltipDataProcessor.AddTooltipPostCall,kind,function(tooltip,data)
@@ -176,7 +263,8 @@ local function defaultAdapter()
         end
         if type(hooksecurefunc)~="function" then return end
         local function used(bag,slot)
-            rememberBag(bag,slot,false)
+            local item=rememberBag(bag,slot,false)
+            if item and onBagUse then onBagUse(item) end
         end
         if C_Container and type(C_Container.UseContainerItem)=="function" then
             pcall(hooksecurefunc,C_Container,"UseContainerItem",used)
@@ -193,7 +281,7 @@ local function defaultAdapter()
         if used then
             local age=a.Now()-used.at
             if age<0 or age>10 then a.usedItem=nil
-            elseif not item then item,pending=itemContext(used.id,title,false,used) end
+            elseif not item then item,pending=itemContext(used.id,title,used.id==a.openingItem,used) end
         end
         if not item and guidOK and guid==nil and not a.usedItem then
             item,pending=itemContext(a.openingItem,title)
@@ -218,7 +306,7 @@ local function defaultAdapter()
             read(ItemTextScrollFrame.SetVerticalScroll,ItemTextScrollFrame,n)
         end
     end
-    function a.Read()
+    function a.Read(click)
         local creatorOK,creator=value(ItemTextGetCreator)
         local nextOK,hasNext=value(ItemTextHasNextPage)
         local raw=read(ItemTextGetText)
@@ -226,8 +314,19 @@ local function defaultAdapter()
         local title=label(read(ItemTextGetItem))
         local guidOK,guid=value(UnitGUID,"npc")
         local objectID=L.GameObjectID(guid)
-        local item,matchedObject,pending
-        if objectID then
+        click=checkedClick(click,guidOK,guid)
+        -- When the reader identifies a personal author, the click alone
+        -- cannot override it. Direct native item/object evidence still applies.
+        if click and not click.confirmed and creator~=nil and creator~=false and creator~="" then
+            click=nil
+        end
+        local item,matchedTitle,pending
+        if click then
+            if click.kind=="item" then
+                item=itemContext(click.id,title or click.name,true) or {id=click.id}
+            else objectID=click.id end
+            matchedTitle=true
+        elseif objectID then
             title=title or label(read(UnitName,"npc"))
             if not title then
                 local locale=read(GetLocale)
@@ -246,14 +345,13 @@ local function defaultAdapter()
             if guidOK and guid==nil and not item and not a.openingItem and not a.usedItem
                 and (creator==nil or creator==false or creator=="") then
                 if candidate and candidate.name and candidate.name==title then
-                    objectID=candidate.id;matchedObject=true
+                    objectID=candidate.id;matchedTitle=true
                 elseif a.beganWithoutOpener and not a.cursorObject and not a.softObject
-                    and type(ItemTextGetCreator)~="function" and english() and L.IsReadableObjectTitle(title)
+                    and not a.openingObject and type(ItemTextGetCreator)~="function" and english() and L.IsReadableTitle(title)
                     and (hasNext==true or hasNext==1 or number(page,2,1000000)) then
-                    -- A catalogued heading on a multi-page reader distinguishes
-                    -- a world book from a personal letter even after the hover is gone.
-                    -- No particular object ID was observed.
-                    matchedObject=true
+                    -- Both carried books and world books can lose their opener.
+                    -- The heading and pagination identify game text. The physical ID stays unknown.
+                    matchedTitle=true
                 end
             end
         end
@@ -264,9 +362,10 @@ local function defaultAdapter()
             creator=label(creator),creatorKnown=creatorOK and (creator==nil or creator==false or type(creator)=="string"),
             playerAuthored=creatorOK and type(creator)=="string" and creator~="",
             identity=objectID and "gameobject:"..objectID or item and "item:"..item.id,
+            sourceName=click and click.name or item and item.name,
             questItem=item and item.questItem,savedMail=item and item.id==SAVED_MAIL_ITEM_ID,
-            sourcePending=pending or (guidOK and guid==nil and not item and not matchedObject and not creatorOK),
-            gameWriting=objectID~=nil or matchedObject or item and (item.loreItem or type(ItemTextGetCreator)~="function"),
+            sourcePending=pending or (guidOK and guid==nil and not item and not matchedTitle and not creatorOK),
+            gameWriting=objectID~=nil or matchedTitle or item and (item.loreItem or type(ItemTextGetCreator)~="function"),
             sourceKind="readable",material=label(read(ItemTextGetMaterial)),locale=read(GetLocale) or "unknown"}
     end
     function a.CanTraverse()
@@ -306,7 +405,9 @@ local function defaultAdapter()
             or (OpenMailFrame and read(OpenMailFrame.IsShown,OpenMailFrame)==true) or false
     end
     function a.Unit(token) return unit(token) end
-    function a.Dialogue(kind)
+    function a.Dialogue(kind,click)
+        local guidOK,guid=value(UnitGUID,"npc")
+        click=checkedClick(click,guidOK,guid)
         local fn=kind=="gossip" and (C_GossipInfo and C_GossipInfo.GetText or GetGossipText)
             or kind=="quest-greeting" and GetGreetingText or kind=="quest-detail" and GetQuestText or kind=="quest-progress" and GetProgressText
             or kind=="quest-complete" and GetRewardText
@@ -315,7 +416,6 @@ local function defaultAdapter()
         if type(raw)~="string" or raw=="" then return end
         local d={raw=raw,speaker=unit("npc"),sourceTitle=kind~="gossip" and label(read(GetTitleText)) or nil}
         if not d.speaker and read(UnitIsPlayer,"npc")~=true then
-            local guidOK,guid=value(UnitGUID,"npc")
             local title=label(read(UnitName,"npc"))
             local frame=QuestFrame
             if kind=="gossip" then frame=GossipFrame end
@@ -324,6 +424,11 @@ local function defaultAdapter()
                 if kind=="gossip" then nameFrame=GossipFrameNpcNameText else nameFrame=QuestFrameNpcNameText end
             end
             title=title or (nameFrame and label(read(nameFrame.GetText,nameFrame)))
+            if click then
+                d.writing=true;d.sourceTitle=title or d.sourceTitle or click.name
+                d.sourceName=click.name;d.identity=click.id and click.kind..":"..click.id
+                return d
+            end
             local objectID=L.GameObjectID(guid)
             local catalogTitle=L.ReadableObjectTitle(objectID)
             if guidOK and guid==nil then
@@ -333,8 +438,9 @@ local function defaultAdapter()
             if guidOK and guid==nil and not objectID and a.usedItem and title then
                 local age=a.Now()-a.usedItem.at
                 local item=age>=0 and age<=10 and itemContext(a.usedItem.id,title,false,a.usedItem)
-                if item and item.id~=SAVED_MAIL_ITEM_ID and (item.loreItem or a.usedItem.readable) then
-                    d.writing=true;d.sourceTitle=title;d.identity="item:"..item.id
+                if item and item.id==SAVED_MAIL_ITEM_ID then return d end
+                if item and (item.loreItem or a.usedItem.readable) then
+                    d.writing=true;d.sourceTitle=title;d.sourceName=item.name;d.identity="item:"..item.id
                     return d
                 end
             end
@@ -366,6 +472,19 @@ function ns.CreateLoreTracking(journal,settings,adapter)
     local a=adapter or defaultAdapter()
     local t={journal=journal,settings=settings,status=journal.consolidationNotice or "Open a readable source to preserve its displayed pages."}
     local serial=0
+    local pendingClick
+    local function currentClick()
+        if pendingClick then
+            local age=a.Now()-pendingClick.at
+            if age<0 or age>10 then pendingClick=nil end
+        end
+        return pendingClick
+    end
+    local function takeClick()
+        local click=currentClick()
+        pendingClick=nil
+        return click
+    end
     local function changed()
         if t.onChange then t.onChange() end
         if t.onStatus then t.onStatus(t.status) end
@@ -385,7 +504,7 @@ function ns.CreateLoreTracking(journal,settings,adapter)
     end
     if ns.RegisterSectionVisibilityListener then
         ns.RegisterSectionVisibilityListener("lore",function()
-            serial=serial+1
+            serial=serial+1;pendingClick=nil
             t.dialogueToken=nil;t.dialogue=nil;t.mailOpen=false
             if t.active then release(t.active);t.active=nil end
             if a.EndSource then a.EndSource() end
@@ -405,7 +524,8 @@ function ns.CreateLoreTracking(journal,settings,adapter)
         status(reason or "Capture interrupted.",s,code or "interrupted",reason)
     end
     local function same(s,v)
-        return v and (not s.title or v.title==s.title) and (not s.material or v.material==s.material)
+        return v and (not s.title or v.title==s.title or s.click and not s.click.invalid and not v.title)
+            and (not s.material or v.material==s.material)
             and (not s.identity or v.identity==s.identity)
             and (not s.locale or v.locale==s.locale) and (not s.creatorKnown or (v.creatorKnown and v.creator==s.creator))
     end
@@ -416,7 +536,7 @@ function ns.CreateLoreTracking(journal,settings,adapter)
         if (s.traversing or s.restoring) and a.IsOpen and a.IsOpen()==false then
             finish(s,"Capture interrupted: the reader is no longer available.");return
         end
-        local v=a.Read and a.Read()
+        local v=a.Read and a.Read(s.click)
         if not same(s,v) then finish(s,"Capture interrupted: the readable source changed.");release(s);return end
         return v
     end
@@ -493,21 +613,37 @@ function ns.CreateLoreTracking(journal,settings,adapter)
     end
     local function store(s,v,method,atEnd)
         local n=pageNumber(v)
-        local context={sessionID=s.sessionID,title=v.title or "Untitled readable source",sourceKind=v.sourceKind or "readable",
+        -- A fast reader can deliver page one before the bag-use post-hook.
+        -- Keep the journal session's identity stable. same() still checks
+        -- any native identity learned later for switches to a different book.
+        local context={sessionID=s.sessionID,title=v.title or s.title or v.sourceName or "Untitled readable source",sourceName=v.sourceName,
+            sourceTitle=s.archiveTitle or (not v.identity and v.sourceName) or v.title,
+            sourceKind=v.sourceKind or "readable",
             subtype=v.questItem and "Quest item" or nil,
-            locale=v.locale or "unknown",identity=v.identity,location=s.location,method=method,
+            locale=v.locale or "unknown",identity=s.archiveIdentity or v.identity,location=s.location,method=method,
             firstPage=n==1 and 1 or nil,lastPage=atEnd and n or nil}
         local e,err,notice=journal:CapturePage(context,{number=n,sourcePage=v.page,raw=v.raw,method=method,
             personallyViewed=method~="automatic",first=n==1,last=atEnd and n~=nil,
             hasNext=v.nextKnown and v.hasNext or nil})
         if not e then finish(s,"Partial archive: "..(type(err)=="string" and err or "the page could not be preserved."),"partial");return end
+        s.delivered=nil;s.archiveIdentity=context.identity or "";s.archiveTitle=context.sourceTitle or context.title
         s.entryID=e.id;s.currentPage=v.page;s.consolidationNotice=notice or s.consolidationNotice
         return e
+    end
+    local function preserveDelivered(s)
+        local v=s.delivered
+        s.delivered=nil
+        if v and s.click and not s.click.invalid and allowed(s) and not exclusionReason(v) then
+            -- The player closed or turned the page before its second sample.
+            -- READY delivered its text, but the last-page signal is unconfirmed.
+            if store(s,v,"displayed",false) then status("Displayed page archived.",s,"partial") end
+        end
     end
     local function consume(s,v,confirmed,explicit)
         if not alive(s) or not s.ready then return end
         if type(v.raw)~="string" then return end
-        local prefetched=s.replacement and s.openedPage~=nil and v.page~=s.openedPage
+        local prefetched=s.replacement and ((s.openedPage~=nil and v.page~=s.openedPage)
+            or (s.openedRaw and v.raw~=s.openedRaw))
         if prefetched and not explicit and settings.loreOnlyOpenedPages~=false then return end
         local p=s.pending
         if p and v.page~=p.expected then
@@ -546,13 +682,22 @@ function ns.CreateLoreTracking(journal,settings,adapter)
     end
     ready=function(s,explicit)
         if not alive(s) then return end
-        local current=a.Read and a.Read();s.readyPage=current and current.page
+        local current=a.Read and a.Read(s.click);s.readyPage=current and current.page
+        if current and s.delivered and current.page~=s.delivered.page then preserveDelivered(s) end
+        s.delivered=nil
         s.ready=true;s.generation=s.generation+1
+        local clickedPage=s.click and not s.click.invalid and current and current.gameWriting
+            and same(s,current) and type(current.raw)=="string" and current.raw~=""
+        if clickedPage and not s.replacement and not s.pending and not s.traversing and not s.restoring
+            and allowed(s) and not exclusionReason(current) then
+            s.delivered=current
+        end
         if s.replacement and current then
             s.openedPage=s.openedPage or current.page
+            if clickedPage and not pageNumber(current) and not s.entryID then s.openedRaw=s.openedRaw or current.raw end
             -- The replacement can request the next page on the next frame.
             -- Preserve the page delivered by READY while its getters describe it.
-            if not explicit and current.title and pageNumber(current) and type(current.raw)=="string"
+            if not explicit and (current.title or current.sourceName) and (pageNumber(current) or s.openedRaw) and type(current.raw)=="string"
                 and current.raw~="" and not current.sourcePending and same(s,current) then
                 s.identity=s.identity or current.identity
                 consume(s,current,true)
@@ -603,7 +748,7 @@ function ns.CreateLoreTracking(journal,settings,adapter)
         if s.replacement then return end
         if s.traversing or s.restoring or s.pending or s.queue then finish(s,"Capture interrupted: you took control of the reader.") end
         local wasReady=s.ready
-        local v=a.Read and a.Read()
+        local v=a.Read and a.Read(s.click)
         local delivered=wasReady and v and v.page==s.readyPage and v.page~=s.currentPage
         s.playerControl=true;s.pending=nil;s.ready=direction=="scroll" and wasReady or false;s.currentMethod="displayed";s.generation=s.generation+1
         -- Secure hooks run AFTER the native function. Cached pages can dispatch
@@ -624,7 +769,8 @@ function ns.CreateLoreTracking(journal,settings,adapter)
         -- Other object dialogues may have additional branches or pages.
         local complete=d.kind=="gossip" and d.sourceTitle=="Draconic for Dummies"
         local sessionID="gossip:"..tostring(L.Now())..":"..serial
-        local e,err,notice=journal:CapturePage({sessionID=sessionID,title=d.sourceTitle,identity=d.identity,
+        local e,err,notice=journal:CapturePage({sessionID=sessionID,title=d.sourceTitle,sourceName=d.sourceName,identity=d.identity,
+            sourceTitle=not d.identity and d.sourceName or nil,
             sourceKind="object-dialogue",locale=read(GetLocale) or "unknown",location=d.location,
             firstPage=complete and 1 or nil,lastPage=complete and 1 or nil},
             {number=1,raw=d.raw,method="displayed",personallyViewed=true,first=complete,last=complete})
@@ -637,7 +783,7 @@ function ns.CreateLoreTracking(journal,settings,adapter)
     function t:CaptureCurrent()
         if paused() then return end
         if self.dialogue and self.dialogue.writing then
-            local d=a.Dialogue and a.Dialogue(self.dialogue.kind)
+            local d=a.Dialogue and a.Dialogue(self.dialogue.kind,self.dialogueToken and self.dialogueToken.click)
             if not d or not d.writing or d.identity~=self.dialogue.identity or d.sourceTitle~=self.dialogue.sourceTitle then
                 return nil,"The readable object changed; reopen it before capturing."
             end
@@ -686,7 +832,7 @@ function ns.CreateLoreTracking(journal,settings,adapter)
         if paused() then return end
         local d=self.dialogue
         if not d then return nil,"Open supported gossip or quest text, or add a manual quotation." end
-        local current=a.Dialogue and a.Dialogue(d.kind)
+        local current=a.Dialogue and a.Dialogue(d.kind,self.dialogueToken and self.dialogueToken.click)
         if not current or (d.speaker and (not current.speaker or current.speaker.guid~=d.speaker.guid)) then
             return nil,"The displayed dialogue or speaker is no longer available."
         end
@@ -696,13 +842,18 @@ function ns.CreateLoreTracking(journal,settings,adapter)
         if not passage then return nil,err end
         journal:AddLocation(e.id,d.location);return e
     end
-    local function readDialogue(kind)
-        local token={kind=kind}
+    local function readDialogue(kind,refresh)
+        local previous=t.dialogueToken
+        local token={kind=kind,started=a.Now()}
+        if refresh and previous and previous.kind==kind then token.click=previous.click else token.click=takeClick() end
         t.dialogueToken=token
-        local opener=read(UnitGUID,"npc")
+        local openerOK,opener=value(UnitGUID,"npc")
+        token.withoutOpener=openerOK and opener==nil
         local function sample(attempt)
-            if paused() or t.dialogueToken~=token or opener and read(UnitGUID,"npc")~=opener then return end
-            local d=a.Dialogue and a.Dialogue(kind)
+            if paused() or t.dialogueToken~=token then return end
+            local current=read(UnitGUID,"npc")
+            if opener and opener~=current and (current or not token.click or token.click.invalid) then return end
+            local d=a.Dialogue and a.Dialogue(kind,token.click)
             t.dialogue=d
             if d then
                 d.kind=kind;d.location=L.CurrentLocation(d.writing and "read-here" or "encounter")
@@ -710,7 +861,8 @@ function ns.CreateLoreTracking(journal,settings,adapter)
                     captureDialogue(d)
                 end
             end
-            if attempt<4 and a.After and (not d or not d.speaker and not d.writing) then
+            local retries=token.click and not token.click.invalid and 20 or 4
+            if attempt<retries and a.After and (not d or not d.speaker and not d.writing) then
                 a.After(0.15,function() sample(attempt+1) end)
             end
         end
@@ -719,28 +871,41 @@ function ns.CreateLoreTracking(journal,settings,adapter)
     function t:Event(event,...)
         if paused() then return end
         if event=="GLOBAL_MOUSE_DOWN" then
-            if a.RightClick then a.RightClick(...) end
+            local button=...
+            pendingClick=nil
+            if not self.mailOpen and not (a.IsMail and a.IsMail()) and a.RightClick then
+                pendingClick=a.RightClick(button,self.tooltips)
+            end
+            if pendingClick then pendingClick.at=a.Now() end
         elseif event=="ITEM_TEXT_BEGIN" then
             self.dialogueToken=nil;self.dialogue=nil
+            local click=takeClick()
             local active=self.active
-            local v=active and a.Read and a.Read() or {}
-            local lastPage=active and (active.replacement and active.readyPage or active.currentPage)
+            if not click and active and active.click and not active.bound then return end
+            local v=not click and active and a.Read and a.Read(active.click) or {}
+            local lastPage=active and ((active.replacement or active.click) and active.readyPage or active.currentPage)
             -- BEGIN also accompanies page loads in clients using the classic
             -- item-text lifecycle. It is not necessarily a new book.
-            if active and same(active,v) and lastPage and number(v.page,1,1000000)
+            if not click and active and same(active,v) and lastPage and number(v.page,1,1000000)
                 and (active.pending or math.abs(v.page-lastPage)<=1) then
                 active.ready=false;active.generation=active.generation+1;return
             end
-            if self.active then finish(self.active,"Capture interrupted: another reading interaction began.");release(self.active) end
-            if a.BeginSource then a.BeginSource() end
+            if active then
+                preserveDelivered(active)
+                finish(active,"Capture interrupted: another reading interaction began.");release(active)
+            end
+            if a.BeginSource then a.BeginSource(click) end
             serial=serial+1
             -- BEGIN announces a load; its accessors may still describe the
             -- previous book. Bind source identity only when READY arrives.
-            local s={sessionID=tostring(L.Now())..":"..serial,creatorKnown=false,
+            local s={sessionID=tostring(L.Now())..":"..serial,creatorKnown=false,click=click,
                 generation=0,location=L.CurrentLocation("read-here"),steps=0,started=a.Now()}
             self.active=s;s.hooks=self.navigationHooked
             if a.HookScroll then a.HookScroll(function() if self.active and (self.active.traversing or self.active.restoring) then self:OnNavigation("scroll") end end) end
         elseif event=="ITEM_TEXT_READY" then
+            -- Some readers deliver READY without BEGIN. A fresh click still
+            -- identifies this opening, including hidden replacement readers.
+            if currentClick() then self:Event("ITEM_TEXT_BEGIN") end
             local s=self.active
             -- READY is itself evidence of a reading interaction. Recover a
             -- missed BEGIN only for a visible reader, after native handlers
@@ -755,16 +920,17 @@ function ns.CreateLoreTracking(journal,settings,adapter)
                 if not (a.After and a.After(0,recover)==true) then recover() end
                 return
             end
-            local v=a.Read and a.Read()
+            local v=a.Read and a.Read(s.click)
             -- A new BEGIN can still report the previous book and look like a
             -- page turn. READY supplies the first reliable evidence of the switch.
             if s.bound and v and ((v.title and s.title and v.title~=s.title)
                 or (v.identity and s.identity and v.identity~=s.identity)) then
+                preserveDelivered(s)
                 finish(s,"Capture interrupted: another readable source opened.")
                 release(s)
                 self:Event("ITEM_TEXT_BEGIN")
                 s=self.active
-                v=a.Read and a.Read()
+                v=a.Read and a.Read(s.click)
             end
             if v and not s.bound then
                 s.title=v.title;s.material=v.material;s.locale=v.locale;s.identity=v.identity;s.bound=true
@@ -781,7 +947,10 @@ function ns.CreateLoreTracking(journal,settings,adapter)
             end
         elseif event=="ITEM_TEXT_CLOSED" or event=="PLAYER_LEAVING_WORLD" then
             serial=serial+1
+            -- The old reader can close after the click opening the next one.
+            if not self.active or event=="PLAYER_LEAVING_WORLD" then pendingClick=nil end
             if self.active then
+                if event=="ITEM_TEXT_CLOSED" then preserveDelivered(self.active) end
                 if self.active.traversing or self.active.restoring or self.active.pending then finish(self.active,"Capture interrupted: the source closed.") end
                 release(self.active);self.active=nil
             end
@@ -789,7 +958,9 @@ function ns.CreateLoreTracking(journal,settings,adapter)
             if a.EndSource then a.EndSource() end
             if event=="PLAYER_LEAVING_WORLD" then self.dialogueToken=nil;self.dialogue=nil;self.mailOpen=false end
         elseif event=="MAIL_SHOW" then
-            self.mailOpen=true
+            self.mailOpen=true;pendingClick=nil
+            if self.active then self.active.click=nil;self.active.delivered=nil end
+            if self.dialogueToken then self.dialogueToken.click=nil end
             if self.active and (self.active.traversing or self.active.restoring) then finish(self.active,"Automatic capture unavailable while personal mail is open.","unsupported") end
         elseif event=="MAIL_CLOSED" then self.mailOpen=false
         elseif event=="GOSSIP_CLOSED" or event=="QUEST_FINISHED" then
@@ -800,11 +971,30 @@ function ns.CreateLoreTracking(journal,settings,adapter)
         else
             local kind=({GOSSIP_SHOW="gossip",GOSSIP_OPTIONS_REFRESHED="gossip",GOSSIP_UPDATE="gossip",
                 QUEST_GREETING="quest-greeting",QUEST_DETAIL="quest-detail",QUEST_PROGRESS="quest-progress",QUEST_COMPLETE="quest-complete"})[event]
-            if kind then readDialogue(kind) end
+            if kind then readDialogue(kind,event=="GOSSIP_UPDATE" or event=="GOSSIP_OPTIONS_REFRESHED") end
         end
     end
     t.navigationHooked=a.HookNavigation and a.HookNavigation(function(direction) t:OnNavigation(direction) end)==true
-    if a.HookSource then a.HookSource() end
+    if a.HookSource then a.HookSource(function(item)
+        if pendingClick and pendingClick.kind=="item" and pendingClick.id==item.id then return end
+        pendingClick=nil
+        if not t.tooltips or not L.IsReadableItem(item.id) or read(IsModifierKeyDown) or t.mailOpen or (a.IsMail and a.IsMail()) then return end
+        local source=t.tooltips:ClickSource()
+        if not source or source.kind~="item" or source.id~=item.id then return end
+        source.at=item.at
+        -- A native bag use also identifies the action for custom controls.
+        -- Its post-hook can run just after BEGIN/READY in the same UI frame.
+        local s=t.active
+        if s then
+            if s.started==item.at and a.beganWithoutOpener and not s.click and not s.identity and not s.entryID then
+                s.click=source
+                if s.ready then ready(s) end
+            end
+        elseif t.dialogueToken then
+            local token=t.dialogueToken
+            if token.started==item.at and token.withoutOpener and not token.click then token.click=source end
+        else pendingClick=source end
+    end) end
     if type(CreateFrame)=="function" then
         local frame=CreateFrame("Frame");t.frame=frame
         for _,event in ipairs({"GLOBAL_MOUSE_DOWN","ITEM_TEXT_BEGIN","ITEM_TEXT_READY","ITEM_TEXT_TRANSLATION","ITEM_TEXT_CLOSED","PLAYER_LEAVING_WORLD",

@@ -1,4 +1,4 @@
-# Azeroth Fieldbook 0.50.0 (Pre-1.0)
+# Azeroth Fieldbook 0.50.1 (Pre-1.0)
 
 Bestiary Options includes a master AFB tooltip switch (on by default) and separate
 spell observation/ID chat feedback (off by default). Player debuffs and Loss of
@@ -75,6 +75,17 @@ The prefix and section label use AFB cyan; the hint uses tooltip gold. Complete
 sources add no line. Unknown later pages are never guessed. The master AFB
 tooltip switch controls these hints. Hovering never records a source or marks
 it personally read; ordinary items and player-written letters do not qualify.
+
+With automatic archiving enabled, right-click a marked bag item or world object
+to save the pages WoW displays. The Chronicle remembers the clicked source
+for that reading, including single-page texts whose reader drops the ID or
+shows a different heading. You can search for both the source name and the
+reader heading. The reader itself or the used bag slot can also identify a book.
+If the reader supplies neither a source nor an author check,
+a matching English catalogue heading and evidence of a second page can still
+qualify the displayed text. This applies to both carried books and world books.
+When several sources share a catalogue title, each source’s tooltip needs its
+own matching ID before the Unread hint clears.
 
 With **Spoken**, **Spoken Readables** and a matching voice pack enabled, a **Play**
 button appears beside the selected writing's title for a matching preserved page.

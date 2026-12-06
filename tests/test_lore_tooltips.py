@@ -240,6 +240,18 @@ class LoreTooltipTests(unittest.TestCase):
             assert(hover('An Undelivered Letter',910,0)==nil)
         ''')
 
+    def test_same_title_books_need_an_id_before_their_individual_hints_clear(self):
+        lua = client()
+        lua.execute('''
+            local title='Crystallized Note'
+            capture(title)
+            assert(hover(title,10839,0)=='[AFB] Chronicle: Unread')
+            assert(hover(title,10840,0)=='[AFB] Chronicle: Unread')
+            capture(title,'item:10839')
+            assert(hover(title,10839,0)==nil)
+            assert(hover(title,10840,0)=='[AFB] Chronicle: Unread')
+        ''')
+
     def test_item_missing_pages_and_received_pages(self):
         lua = client()
         lua.execute(r'''
