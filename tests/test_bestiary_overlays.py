@@ -12,7 +12,7 @@ class BestiaryOverlayTests(unittest.TestCase):
                     'CreatureLocations.lua', 'LocationGeometry.lua',
                     'CreatureLocationsWindow.lua',
                     'SharingReport.lua', 'BestiaryJournal.lua', 'Scrollbars.lua',
-                    'ActionButtons.lua', 'FieldbookShell.lua', 'BestiaryPages.lua',
+                    'ActionButtons.lua', 'BestiaryCombatLog.lua', 'FieldbookShell.lua', 'BestiaryPages.lua',
                     'BestiaryBook.lua'])
                 lua.globals().childrenFirst = children_first
                 lua.execute(MAP_API)
@@ -48,19 +48,33 @@ class BestiaryOverlayTests(unittest.TestCase):
                     section=AzerothFieldbookBestiarySection
                     local pickers={section.offensePicker,section.defensePicker,section.behaviourPicker}
                     local buttons={section.offenseButton,section.defenseButton,section.behaviourButton}
+                    local divider,logButton=section.abilityEditorToggle,section.combatLogButton
+                    divider.scripts.OnClick(divider)
+                    local footerWidth,footerY,footerPoint=divider:GetWidth(),divider.point[3],logButton.point
+                    local function checkFooter()
+                        assert(logButton:IsVisible())
+                        for index,value in ipairs(footerPoint) do
+                            assert(logButton.point[index]==value, 'Combat Log must use the collapsed footer')
+                        end
+                        assert(divider:GetWidth()==footerWidth and divider.point[3]==footerY, 'footer position changed')
+                    end
                     for cycle=1,3 do
+                        local baseAnchor=logButton.point[2]
                         for i,button in ipairs(buttons) do
                             button.scripts.OnClick(button)
                             assert(pickers[i]:IsVisible() and button.afbSelected)
                             assert(not section.abilityPanel:IsVisible())
+                            checkFooter()
                             controller:GetShell():Hide()
                             controller:Toggle()
                             assert(section.abilityPanel:IsVisible(), 'base content must return')
+                            assert(logButton.point[2]==baseAnchor, 'Combat Log must return to the previous position')
                             for k,picker in ipairs(pickers) do
                                 assert(not picker:IsShown() and not buttons[k].afbSelected,
                                     'closed overlay must not leave a selected button')
                             end
                         end
+                        divider.scripts.OnClick(divider)
                     end
                     for i,button in ipairs(buttons) do
                         button.scripts.OnClick(button)
@@ -69,6 +83,11 @@ class BestiaryOverlayTests(unittest.TestCase):
                             assert(buttons[k].afbSelected==(i==k))
                         end
                     end
+                    controller:Refresh()
+                    checkFooter()
+                    section.behaviourButton.scripts.OnClick(section.behaviourButton)
+                    assert(section.abilityEditor:IsVisible() and logButton.point[2]==section.confirmAbilityButton)
+                    section.behaviourButton.scripts.OnClick(section.behaviourButton)
                     local locations=section.creatureLocationsButton
                     locations.scripts.OnClick(locations)
                     assert(AzerothFieldbookCreatureLocations:IsVisible() and locations.afbSelected)

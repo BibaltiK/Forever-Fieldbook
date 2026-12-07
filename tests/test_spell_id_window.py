@@ -961,13 +961,6 @@ lua.execute((Path(__file__).resolve().parents[1] / 'BestiaryCombatLog.lua').read
 lua.execute(r'''
 function date() return '12:34:56' end
 local log, window = ns.BestiaryCombatLog, ns.SpellIDWindow
-local entries, observed = {}, {}
-local record = log.Record
-function log:Record(...)
-    local e = record(self,...)
-    if e and not observed[e] then observed[e]=true;entries[#entries+1]=e end
-    return e
-end
 window:SetAssignmentCapture(nil);window:SetCreatureLockedCheck(nil);window:SetRecordedAbilityCheck(nil)
 function UnitGUID(unit) return 'Creature-0-1-2-3-' .. (unit=='target' and 42 or 43) .. '-' .. unit end
 function UnitName(unit) return unit=='target' and 'Buff recipient' or 'Debuff source' end
@@ -975,6 +968,8 @@ casting,channel=false,false
 auras={player={},target={}}
 C_UnitAuras={GetAuraDataByIndex=function(unit,i) return auras[unit][i] end}
 local settings={displaySpellIDWindow=false}
+log:Initialize(settings)
+local entries=settings.combatLog
 window:Initialize(settings)
 auras.player[1]={sourceUnit='nameplate1',auraInstanceID=10,spellId=101,name='Net',isHarmful=true}
 auras.target[1]={sourceUnit='nameplate1',auraInstanceID=11,spellId=secret,name=secret}
@@ -995,3 +990,128 @@ assert(#entries==7 and entries[7].spellID==99 and not window:PinLatestCast())
 fire('UNIT_SPELLCAST_SUCCEEDED','target',nil,99,105);assert(#entries==7)
 ''')
 print('PASS: session log retains hidden effects and casts beyond the four pinned slots')
+
+lua.execute(r'''
+-- A short-lived buff can be exposed only in the event, with its caster hidden.
+C_UnitAuras.GetAuraDataByIndex = function() error('restricted aura scan') end
+local settings = {}
+ns.BestiaryCombatLog:Initialize(settings)
+ns.SpellIDWindow:Initialize(settings)
+local entries = settings.combatLog
+local added = {sourceUnit=secret, auraInstanceID=12, spellId=6742, name='Bloodlust', isHelpful=true}
+fire('UNIT_AURA','target',{addedAuras={added}})
+fire('UNIT_AURA','target',{addedAuras={added}})
+assert(#entries==1 and entries[1].kind=='buff' and entries[1].creature==UnitName('target') and entries[1].spellID==6742)
+assert(not frames[8].strings[6].shown, 'an unknown caster has no Cast by line')
+added.auraInstanceID, added.isHelpful, added.isHarmful = 13, false, true
+fire('UNIT_AURA','target',{addedAuras={added}})
+fire('UNIT_AURA','player',{addedAuras={added}})
+assert(#entries==1, 'a hidden source cannot identify a player debuff or turn a harmful aura into a target buff')
+added.isHelpful, added.isHarmful, added.spellId = true, false, secret
+fire('UNIT_AURA','target',{addedAuras={added}})
+assert(#entries==2 and entries[2].kind=='buff' and entries[2].spellIDRestricted and not entries[2].spellID
+    and entries[2].spellName=='Bloodlust', 'a known recipient keeps the restricted observation without guessing an ID')
+-- The same active buff can reveal its ID after the log saved a restricted observation.
+C_UnitAuras.GetAuraDataByIndex = function(unit, index)
+    if unit=='target' and index==1 then return added end
+end
+added.sourceUnit = 'target'
+fire('UNIT_AURA','target',{})
+assert(#entries==2 and entries[2].spellIDRestricted)
+added.sourceUnit, added.spellId = secret, 6742
+fire('UNIT_AURA','target',{updatedAuraInstanceIDs={13}})
+assert(#entries==2 and entries[2].spellID==6742 and not entries[2].spellIDRestricted)
+''')
+print('PASS: hidden-caster buff events, recipient evidence and later readable IDs')
+
+lua.execute(r'''
+local log,window=ns.BestiaryCombatLog,ns.SpellIDWindow
+local guid='Creature-0-1-2-3-5239-ogre'
+function UnitGUID(unit) if unit=='target' then return guid end end
+function UnitName(unit) if unit=='target' then return 'Gordunni Mage-Lord' end end
+function UnitExists(unit) return unit=='target' or unit=='player' end
+function UnitIsPlayer(unit) return unit=='player' end
+function UnitPlayerControlled(unit) return unit=='player' end
+local calls,lines=0,{}
+local combatLines={}
+COMBATLOG={AddMessage=function(_,line) combatLines[#combatLines+1]=line end}
+local function say(line) lines[#lines+1]=line end
+local function tick(seconds) frames[1].scripts.OnUpdate(frames[1],seconds) end
+local response,changed
+C_UnitAuras={
+    GetAuraDataByIndex=function() error('enumeration restricted') end,
+    GetAuraDataBySpellName=function(unit,name,filter)
+        assert(unit=='target' and name=='Bloodlust' and filter=='HELPFUL')
+        calls=calls+1
+        if response=='error' then error('named lookup restricted') end
+        return response
+    end,
+    GetAuraDataByAuraInstanceID=function(unit,id)
+        assert(unit=='target' and id==84)
+        return changed
+    end,
+}
+local settings={displaySpellIDWindow=false}
+log:Initialize(settings);window:Initialize(settings)
+window:WatchBuff('Bloodlust',say)
+assert(calls==1 and #settings.combatLog==0 and frames[1].scripts.OnUpdate)
+tick(.4);assert(calls==1)
+response='error';tick(.6);assert(calls==2)
+response={};forbiddenTables[response]=true;tick(1)
+response={auraInstanceID=83,spellId=secret,name=secret,sourceUnit=secret};tick(1)
+assert(#settings.combatLog==0 and frames[1].scripts.OnUpdate,'watch never guesses a hidden ID')
+response.sourceUnit='player';response.spellId=70042;tick(1)
+assert(#settings.combatLog==0,'known player sources remain excluded')
+response.sourceUnit='vanished'
+setmetatable(response,{__index=function(_,k) if k=='dispelName' then error('field restricted') end end})
+tick(1)
+local buff=settings.combatLog[1]
+assert(#settings.combatLog==1 and buff.kind=='buff' and buff.creatureID==5239 and buff.spellID==70042)
+assert(not buff.caster and not frames[1].scripts.OnUpdate and lines[#lines]:find('70042',1,true))
+assert(#combatLines==1 and combatLines[1]:find('Buff on Gordunni Mage-Lord — Bloodlust (spell ID 70042)',1,true))
+window:WatchBuff('Bloodlust',say)
+assert(#settings.combatLog==1 and not frames[1].scripts.OnUpdate,'same public instance saved only once')
+response=nil;window:WatchBuff('Bloodlust',say);window:WatchBuff('off',say)
+assert(not frames[1].scripts.OnUpdate)
+changed={isHelpful=secret,sourceUnit=secret,auraInstanceID=84,spellId=12544,name='Frost Armor'}
+fire('UNIT_AURA','target',{updatedAuraInstanceIDs={84,secret}})
+assert(#settings.combatLog==1,'restricted polarity cannot identify a target buff')
+changed.isHelpful=true;changed.auraInstanceID=85
+fire('UNIT_AURA','target',{updatedAuraInstanceIDs={84}})
+assert(#settings.combatLog==1,'a different instance cannot satisfy the update')
+changed.auraInstanceID=84
+fire('UNIT_AURA','target',{updatedAuraInstanceIDs={84}})
+fire('UNIT_AURA','target',{updatedAuraInstanceIDs={84}})
+assert(#settings.combatLog==2 and settings.combatLog[2].spellID==12544 and settings.combatLog[2].creatureID==5239)
+window:WatchBuff('Bloodlust',say)
+response={sourceUnit=secret,auraInstanceID=85,spellId=6742,name='Bloodlust'}
+fire('UNIT_AURA','target',{})
+assert(#settings.combatLog==3 and settings.combatLog[3].spellID==6742 and not frames[1].scripts.OnUpdate)
+response=nil;window:WatchBuff('Bloodlust',say)
+ns.IsFieldbookSectionEnabled=function() return false end
+window:ApplySettings();assert(not frames[1].scripts.OnUpdate)
+ns.IsFieldbookSectionEnabled=nil
+''')
+print('PASS: named aura watch, unavailable fields, repeat sightings, changed instances and cancellation')
+
+lua.execute(r'''
+local target={}
+C_UnitAuras={
+    GetAuraSlots=function(unit) if unit=='target' and target[1] then return nil,11,12 end end,
+    GetAuraDataBySlot=function(_,slot) if slot==11 then return target[1] end end,
+    GetAuraDataByIndex=function(unit,i) if unit=='target' then return target[i] end end,
+}
+local settings={displaySpellIDWindow=true}
+ns.BestiaryCombatLog:Initialize(settings);ns.SpellIDWindow:Initialize(settings)
+target[1]={sourceUnit=secret,spellId=12544,name='Frost Armor',auraInstanceID=secret}
+target[2]={sourceUnit=secret,spellId=6742,name='Bloodlust',auraInstanceID=90}
+fire('UNIT_AURA','target',{})
+assert(#settings.combatLog==2 and settings.combatLog[1].spellID==12544 and settings.combatLog[2].spellID==6742)
+fire('UNIT_AURA','target',{})
+assert(#settings.combatLog==2,'a visible slot and overlapping indexed result must not duplicate the buff')
+local reply
+ns.SpellIDWindow:WatchBuff('Bloodlust',function(line) reply=line end)
+assert(reply:find('spell ID 6742',1,true) and not frames[1].scripts.OnUpdate and #settings.combatLog==2,
+    'normal aura evidence also confirms the watch when the named API is unavailable')
+''')
+print('PASS: partial slot enumeration retains both buffs with a visible Spell ID window')

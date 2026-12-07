@@ -126,9 +126,9 @@ function ns.CreateBestiaryEncounterReader(record, recordCreature, retainSessions
             if not text(name) or not id(spell.spellID) or not empty(spell.creatureName) then
                 stats.excluded = stats.excluded + 1; return
             end
-            stats.candidates = stats.candidates + 1
             local proposal = identity(npcID, name)
             local sessions = proposal.spells[spell.spellID] or {}
+            if not sessions[sessionID] then stats.candidates = stats.candidates + 1 end
             sessions[sessionID] = true
             proposal.spells[spell.spellID] = sessions
         end
@@ -199,29 +199,32 @@ function ns.CreateBestiaryEncounterReader(record, recordCreature, retainSessions
                 -- spells to that victim. Match the NPC attacker to this session's
                 -- roster only. Same-name/different-ID encounters fail closed.
                 local hasDetails = type(meter.GetCombatSessionSourceFromID) == "function"
-                local taken = hasDetails and enum(modes.DamageTaken)
-                    and get(meter.GetCombatSessionFromID, sessionID, modes.DamageTaken)
-                if taken then each(taken.combatSources, 250, function(victim)
-                    local result = details(sessionID, modes.DamageTaken, victim)
-                    if result then each(result.combatSpells, 500, function(spell)
-                        stats.incoming = stats.incoming + 1
-                        local actor = spell.combatSpellDetails
-                        if not tab(actor) or not equals(actor.isMob, true) or not equals(actor.isPet, false)
-                            or not equals(actor.unitClassFilename, "") or not text(actor.unitName) then
-                            stats.excluded = stats.excluded + 1; return
-                        end
-                        local creatureID = names[actor.unitName]
-                        if not creatureID then stats.ambiguous = stats.ambiguous + 1; return end
-                        propose(creatureID, enemies[creatureID], spell, sessionID)
+                if not hasDetails then return end
+                for _, modeName in ipairs({"DamageTaken", "AvoidableDamageTaken"}) do
+                    local mode = modes[modeName]
+                    local taken = enum(mode) and get(meter.GetCombatSessionFromID, sessionID, mode)
+                    if taken then each(taken.combatSources, 250, function(victim)
+                        local result = details(sessionID, mode, victim)
+                        if result then each(result.combatSpells, 500, function(spell)
+                            stats.incoming = stats.incoming + 1
+                            local actor = spell.combatSpellDetails
+                            if not tab(actor) or not equals(actor.isMob, true) or not equals(actor.isPet, false)
+                                or not equals(actor.unitClassFilename, "") or not text(actor.unitName) then
+                                stats.excluded = stats.excluded + 1; return
+                            end
+                            local creatureID = names[actor.unitName]
+                            if not creatureID then stats.ambiguous = stats.ambiguous + 1; return end
+                            propose(creatureID, enemies[creatureID], spell, sessionID)
+                        end) end
                     end) end
-                end) end
+                end
 
-                -- Direct outgoing NPC damage/healing, if the meter exposes it.
+                -- Direct contributions by an NPC on the enemy roster, if exposed.
                 -- EnemyDamageTaken itself contains attacks AGAINST the NPC and
                 -- must never be imported as that NPC's own abilities.
-                for _, modeName in ipairs({ "DamageDone", "HealingDone" }) do
+                for _, modeName in ipairs({ "DamageDone", "HealingDone", "Absorbs" }) do
                     local mode = modes[modeName]
-                    if hasDetails and enum(mode) then
+                    if enum(mode) then
                         local summary = get(meter.GetCombatSessionFromID, sessionID, mode)
                         if summary then each(summary.combatSources, 250, function(source)
                             local creatureID = npc(source)
@@ -293,9 +296,10 @@ function ns.CreateBestiaryEncounterReader(record, recordCreature, retainSessions
                 .. "; secret names " .. s.hiddenNames .. "; secret GUIDs " .. s.hiddenGUIDs .. ".")
         end
         say("Imports only readable records in your retained encounters, including attacks on party members.")
-        say("Readable enemy rosters also recover creature entries without spell details; no kills, levels or locations are inferred.")
+        say(recordCreature and "A readable enemy roster can identify a creature even when spell details are unavailable."
+            or "The enemy roster identifies attackers for existing Bestiary entries. Kills, levels and locations require separate observations.")
         say("Incoming NPC names must match one creature ID in the SAME encounter. Players, pets and ambiguous names are excluded.")
-        say("The meter is not a full cast log: buffs, missed/interrupted casts and enemy self-heals may be absent.")
+        say("Meter evidence covers damage taken, avoidable damage and an identified enemy's damage, healing or absorbs. A haste buff such as Bloodlust has no aura-application category.")
         say("/fieldbook scan retries now outside combat. Scans also retry automatically after combat ends.")
     end
     return reader

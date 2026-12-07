@@ -1294,7 +1294,8 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
         local behaviour
         if message=="%s attempts to run away in fear!" or message==sender.." attempts to run away in fear!" then
             behaviour="Flees at low health"
-        elseif message=="%s lets out a high pitched screech, calling for help!"
+        elseif message=="%s calls for help!" or message==sender.." calls for help!"
+            or message=="%s lets out a high pitched screech, calling for help!"
             or message==sender.." lets out a high pitched screech, calling for help!" then
             behaviour="Calls allies"
         else
@@ -1953,12 +1954,14 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
         local trackingSections,sectionActive=db.accountTrackingSections,db.accountTrackingSectionsActive
         local trackingDefault=db.accountWideTracking
         local autoArchiveLore,loreOnlyOpenedPages=db.autoArchiveLore,db.loreOnlyOpenedPages
+        local autoRecordMail=db.autoRecordMail
         local sectionVisibility=db.sectionVisibility
         local soulShards=db.soulShards
         for key in pairs(db) do db[key] = nil end
         db.soulShards=soulShards
         db.sectionVisibility=sectionVisibility
         db.autoArchiveLore,db.loreOnlyOpenedPages=autoArchiveLore,loreOnlyOpenedPages
+        db.autoRecordMail=autoRecordMail
         db.eventLog=eventLog
         db.combatLog=combatLog
         db.bestiaryBackups=savedBackups

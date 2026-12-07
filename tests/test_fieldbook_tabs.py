@@ -8,7 +8,7 @@ from angling_test_harness import ANGLING_MODULES
 from ledger_test_harness import LEDGER_MODULES
 from treasure_test_harness import TREASURE_MODULES
 
-LORE_MODULES = ['LoreJournal.lua', 'LoreSettings.lua', 'LoreTracking.lua', 'LoreTooltips.lua', 'LoreReports.lua',
+LORE_MODULES = ['LoreJournal.lua', 'LoreSettings.lua', 'LoreTracking.lua', 'LoreMail.lua', 'LoreTooltips.lua', 'LoreReports.lua',
                 'LoreReportUI.lua', 'LoreReferences.lua', 'LoreMap.lua', 'LoreEditors.lua',
                 'LoreBook.lua', 'LoreIntegration.lua']
 
@@ -84,6 +84,8 @@ class FieldbookTabsTests(unittest.TestCase):
             assert(lore.journal:Create('writing',{title='Received writing',origin='reported'}))
             assert(#chat==4 and not chat[3]:find('[A]',1,true) and not chat[4]:find('[A]',1,true))
             assert(not events[#events].details.automatic)
+            assert(lore.journal:CopyMail('Mail subject','Test Courier','Letter body'))
+            assert(#chat==5 and chat[5]:find('(Mail)',1,true) and not chat[5]:find('Letter body',1,true))
         ''')
 
     def test_lore_records_announce_and_persist_in_shared_event_log(self):
@@ -135,15 +137,19 @@ class FieldbookTabsTests(unittest.TestCase):
     def test_lore_options_defaults_false_persistence_and_bestiary_reset_scope(self):
         self.lua.execute('''
             assert(settings.autoArchiveLore==true and settings.loreOnlyOpenedPages==true)
+            assert(settings.autoRecordMail==false)
             shell:ShowSection('lore');shell:TogglePage('options')
             local options=shell.sections.bestiary.pages.options
             options.autoArchiveLore:SetChecked(false);options.autoArchiveLore.scripts.OnClick(options.autoArchiveLore)
             options.loreOnlyOpenedPages:SetChecked(false);options.loreOnlyOpenedPages.scripts.OnClick(options.loreOnlyOpenedPages)
+            options.autoRecordMail:SetChecked(true);options.autoRecordMail.scripts.OnClick(options.autoRecordMail)
             ns.LoreSettings.Initialize(settings)
+            assert(settings.autoRecordMail and not settings.autoArchiveLore)
             assert(settings.autoArchiveLore==false and settings.loreOnlyOpenedPages==false)
             local e=assert(lore.journal:Create('mystery',{title='Preserved investigation',notes='Keep this'}))
             local db=lore.journal.db;local atlasStore=atlas.journal.records
             journal:ResetDatabase()
+            assert(settings.autoRecordMail==true)
             assert(settings.autoArchiveLore==false and settings.loreOnlyOpenedPages==false)
             assert(lore.journal.db==db and lore.journal:Get(e.id).notes=='Keep this')
             assert(atlas.journal.records==atlasStore)

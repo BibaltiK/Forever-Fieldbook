@@ -262,7 +262,7 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
         frame:SetHeight(windowHeight)
         if resized and frame:IsShown() and ns.WindowPositions then ns.WindowPositions:AvoidWindowOverlap(frame) end
     end
-    function controller:Open(makeBackup)
+    function controller:Open(makeBackup,strata)
         build()
         resetInput()
         frame.text:ClearFocus()
@@ -272,6 +272,7 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
             selected=snapshot
             status(snapshot and "Backup saved. You can restore it here anytime, or use Export selected to keep a separate copy." or err,not snapshot)
         else status("Select a dated backup, or import one you saved outside the game.") end
+        frame:SetFrameStrata(strata or "MEDIUM")
         refresh();frame:Show();frame:Raise()
     end
     function controller:Hide() if frame then frame:Hide() end end

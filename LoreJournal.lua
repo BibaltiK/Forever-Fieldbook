@@ -3,6 +3,14 @@ local _,ns=...
 local L={SCHEMA=1,MAX_ENTRIES=2000,MAX_PAGES=256,MAX_PAGE_BYTES=131072,MAX_WORK_BYTES=4194304,
     MAX_ARCHIVE_BYTES=33554432,MAX_PASSAGES=256,MAX_LOCATIONS=100,MAX_LINKS=100,MAX_TAGS=32,MAX_REPORTS=32}
 ns.Lore=L
+L.MAIL_ICON='Interface\\Icons\\INV_Letter_15'
+L.MAIL_DUPLICATE="This mail text is already in Lorekeeper's Chronicle."
+function L.IsMail(source)
+    -- Received reports carry the subtype. Local captures also keep the original source kind.
+    if not source or source.kind~='writing' then return false end
+    if source.sourceKind and source.sourceKind~='' then return source.sourceKind=='mail' end
+    return source.subtype=='Mail'
+end
 for _,key in ipairs({'Public','Read','Text','Safe','AutomaticLabel','Number','Integer','Array','Count','Now','Position'}) do L[key]=ns.Atlas[key] end
 function L.IsAutomatic(entry)
     return type(entry)=='table' and entry.origin=='captured'
@@ -630,6 +638,7 @@ function ns.CreateLoreJournal(saved)
         -- even when two different plaques open under the same reader heading.
         local sourceTitle=context.sourceTitle or context.title
         local meta,err=fields({title=sourceName or context.title or 'Untitled writing',sourceTitle=sourceTitle or '',sourceKind=context.sourceKind or 'readable',
+            sourceName=context.source,
             subtype=context.subtype or '',
             identity=context.identity or '',locale=context.locale or '',origin='captured'},'writing');if not meta then return nil,err end
         local incoming=L.Copy(value);incoming.origin='captured';incoming.nature='source';incoming.method=value.method or context.method or 'displayed'
@@ -747,6 +756,38 @@ function ns.CreateLoreJournal(saved)
         if createdID==e.id then self:Recorded(e) end
         if locationNotice then notice=locationNotice..(notice and (' '..notice) or '') end
         return e,nil,notice
+    end
+    local function containsSourceText(work,raw)
+        for _,page in pairs(work.pages) do
+            if page.raw==raw then return true end
+        end
+        for _,passage in ipairs(work.passages) do
+            if passage.nature=='source' and passage.raw==raw then return true end
+        end
+        return false
+    end
+    function j:HasWritingText(raw)
+        for _,entry in pairs(self.entries) do
+            if entry.kind=='writing' then
+                if containsSourceText(entry,raw) then return true end
+                for _,report in ipairs(entry.reports) do
+                    if containsSourceText(report,raw) then return true end
+                end
+            end
+        end
+        return false
+    end
+    function j:CopyMail(subject,sender,raw)
+        if not rawText(raw,L.MAX_PAGE_BYTES) then return nil,'This letter has no readable text or exceeds the page limit.' end
+        if self:HasWritingText(raw) then return nil,L.MAIL_DUPLICATE end
+        if not L.Public(subject) or not L.Public(sender) then return nil,'The mail header is unavailable.' end
+        subject=subject and L.Safe(subject) or ''
+        sender=sender and L.Safe(sender) or ''
+        local context={sessionID='mail',title=subject:find('%S') and subject or 'Untitled mail',sourceTitle=subject,
+            sourceKind='mail',subtype='Mail',source=sender~='' and sender or 'Mail',locale=L.Read(GetLocale)}
+        local entry,err=self:CapturePage(context,{number=1,first=true,last=true,raw=raw,sender=sender,personallyViewed=true})
+        self:EndCapture(context.sessionID)
+        return entry,err
     end
     function j:SearchText(e)
         local cached=self.cache[e.id];if cached then return cached end

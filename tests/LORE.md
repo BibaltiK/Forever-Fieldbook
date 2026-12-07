@@ -14,13 +14,14 @@ The Location toggle highlights while showing the map; switch it off to return
 to Entry. It uses a separate `CreateAtlasMap` instance at the exact Atlas anchor
 `(632, -205)`.
 
-The existing shared Options page contains two character settings in
+The shared Options page contains three character settings in
 `AzerothFieldbookDB`, initialized only when missing:
 
 | Option | Default | Behaviour |
 | --- | --- | --- |
 | Automatically archive readable lore | ON | Quiet capture during supported interactions, independently of which section is open. OFF prevents new automatic capture and cancels traversal. Stored sources, editing and explicit capture/transcription remain available. |
 | Only archive pages I open | ON | Restricts automatic capture to pages presented by normal reader navigation. No automatic page requests. OFF enables bounded whole-book navigation where capabilities permit; turning it back ON cancels further navigation. |
+| Automatically record mail I open | OFF | Copies letters with readable text when opened in the default mail window. The Copy button beside Reply works independently of both book settings. |
 
 Whole-book capture can turn the original reader's pages. Keep the interaction
 open until it completes. A discreet reader footer shows progress; the Lore page
@@ -39,6 +40,26 @@ as transcribed; observations and interpretations remain distinct.
 Captured pages are not marked “read.” Page labels distinguish normal display
 from automatic retrieval; no dwell-time inference is made. A source's claim
 does not become established truth because it was preserved.
+
+## Mail
+
+**Copy** saves the subject as the writing’s title and original source title,
+the sender as its source name and page sender, and the body as one complete
+source page. The source kind is `mail` and the subtype is `Mail`. The envelope
+in the catalogue identifies the entry. An exact body already present in a
+writing’s source pages, source transcriptions, or received sources greys the
+Copy envelope. A repeat click displays an error. Reading the same letter again
+with automatic recording enabled is silent.
+
+The mailbox integration follows the stock reader’s selected inbox index on
+display and refresh. The index is temporary and never used as a saved identity.
+[Forever mail reader](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_MailFrame/MailFrame.lua)
+and [mail window layout](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_MailFrame/MailFrame.xml).
+
+For live verification, open a letter with attachments and use Copy. Check the
+tooltip, the saved sender and body, the envelope in the list, and repeat-click
+feedback before and after a reload. Enable automatic recording and switch
+between two letters with the same subject and different bodies.
 
 ## World and item lore tooltip status
 
@@ -287,7 +308,8 @@ A public empty creator result permits ordinary reading without a known source ID
 When the creator API is absent, a verified item can qualify independently of the
 catalogue. A named author or a restricted or failed author check still requires
 positive game-writing evidence, such as a quest item or a known game writing.
-The mailbox and carried Plain Letter exclude automatic capture. The Chronicle
+The generic ItemText reader skips automatic capture at the mailbox and for a carried Plain Letter.
+The separate mail option applies to the open mailbox letter. The Chronicle
 status gives the reason when it skips a page. Explicit capture remains available.
 
 **Gurubashi regression and catalogue coverage.** Item 3899 was already in the
@@ -338,7 +360,7 @@ Translated Letter from The Embalmer item ID (3248). The user's screenshot and
 reader description confirm the quest label and normal parchment reader, but the exact native creator result
 was not observed. Live acceptance: `/reload`, reopen that letter and another quest
 writing, confirm saved text/type/ID, close and reread, then reload and check the
-archive and tooltip. Check player letters and mail remain excluded. The reader
+archive and tooltip. Check that the book option alone skips player letters and inbox mail. The reader
 must stay open until the text settles.
 
 On 2026-11-17, 132 focused capture, tooltip, reader, report, merge, translation,

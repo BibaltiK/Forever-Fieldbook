@@ -1,4 +1,4 @@
-# Azeroth Fieldbook 0.50.1 (Pre-1.0)
+# Azeroth Fieldbook 0.51.0 (Pre-1.0)
 
 Bestiary Options includes a master AFB tooltip switch (on by default) and separate
 spell observation/ID chat feedback (off by default). Player debuffs and Loss of
@@ -48,8 +48,8 @@ than selecting another discovery. See [identity and migration repair](tests/IDEN
 
 **Lorekeeper's Chronicle** is a personal archive of writings, landmarks, noteworthy
 people and mysteries. Open a supported readable source to preserve its displayed
-pages, then read them later in the Fieldbook. Both capture options start on:
-**Automatically archive readable lore** and **Only archive pages I open**. Turn
+pages, then read them later in the Fieldbook. **Automatically archive readable
+lore** and **Only archive pages I open** both start on. Turn
 off the second option for best-effort whole-book archiving through supported
 page navigation; keep the source open while it runs. Automatically retrieved
 pages remain distinct from pages you personally opened. Partial captures retain
@@ -67,6 +67,12 @@ Object dialogue readers such as **Draconic for Dummies** also archive their
 displayed text as writings. Draconic for Dummies is a complete single-page reader;
 other object readers retain unconfirmed page boundaries.
 **Record… > Capture / retry current text** works when automatic archiving is disabled.
+
+In the default **Open Mail** window, choose **Copy** beside **Reply** to save the
+letter with its subject and sender. Look for the envelope in the Chronicle’s
+list of writings. A grey envelope on **Copy** means the text is already archived.
+Enable **Options → Journals → Lorekeeper’s Chronicle → Automatically record mail I open**
+to save letters as you open them. This option starts off.
 
 Recognized world lore and predefined readable item tooltips show
 **[AFB] Chronicle: Unread** when no matching source text is stored, or
@@ -207,8 +213,9 @@ Hover a tab for its name; the selected tab has a gold border. Switching
 tabs retains the Bestiary's creature selection, filters, list/ability browsing
 positions and unfinished fields. Creature-entry actions select the Bestiary.
 
-**Options → Journals → Fieldbook tabs** lets you show or hide each of the eight
-journals. All tabs start enabled. Hiding a tab immediately pauses its automatic
+Open **Options → AddOns → Azeroth Fieldbook** in WoW to show or hide any of the
+eight journals. The same **Fieldbook tabs** controls are in the book under
+**Options → Journals**. All tabs start enabled. Hiding a tab immediately pauses its automatic
 features and keeps its recorded data; showing it resumes tracking with fresh
 interaction context. Choices are saved per character, independently of account-wide
 journal storage. Hide every tab to leave a blank Fieldbook with Options and Close
@@ -731,8 +738,10 @@ Bestiary, Gatherer's Compendium, Traveller’s Atlas, Angler’s Almanac,
 Merchant’s Ledger, Treasure Journal and Lorekeeper's Chronicle. Uncheck a journal to use
 this character’s separate data. Existing choices inherit the previous global setting;
 new characters default to account-wide. Annals always remains character-specific.
-Options uses three tabs: General, Journals, and Data, with scope controls and backups together.
-Changes apply after `/reload`. Shell appearance and Bestiary display options
+Expand **Azeroth Fieldbook** in WoW’s AddOns settings for the same **General**,
+**Journals** and **Data** options as the book. Each menu immediately reflects
+edits made in the other. A journal’s storage scope switches after `/reload`.
+Shell appearance and Bestiary display options
 remain character preferences; each other section keeps its browsing state with
 its active journal.
 
@@ -987,22 +996,41 @@ Spell ID window hidden and automatic recording off, and have no timeout.
 Open **Combat Log** beside **Confirm** when editing or beside **Show ability editor** when collapsed. Locked creature pages and the Bestiary home page keep the button in the same position as collapsed pages.
 The drawer starts on the newest **Saved spells**. Each new row identifies what was
 observed, such as an enemy cast, a buff on its recipient, or your own interrupted
-spell. Hover a spell name or ID for its tooltip and the selected target, mouseover
-and target's target at the time, including any readable NPC IDs. On **Your
-interrupted spell** rows, the spell belongs to you. **Interrupted by** identifies
-the attacker when the event supplies a verifiable creature. A readable control
+spell. When WoW hides the caster, **Buff on** still identifies the recipient and
+the log saves the readable spell ID. Hover a spell name or ID for its tooltip and
+the selected target, mouseover and target's target at the time, including any
+readable NPC IDs. On **Your interrupted spell** rows, the spell belongs to you.
+**Interrupted by** identifies the attacker when the event supplies a verifiable
+creature. A readable control
 spell on you can be saved with **Unknown source** and reviewed after a reload.
 The target snapshot stays available for manual review. Encounter summaries
 and death-recap damage show when Fieldbook received the record.
 
 Choose **Live feed** to see the last 256 incoming Blizzard combat messages and
 additional control effects on you from this UI session. The feed runs with the
-book closed and General chat selected. It works with both Advanced Combat Logging
-and `/combatlog` off. Your Blizzard Combat Log filter determines which messages
-arrive. Include incoming interrupts to see the game's wording for a lockout.
-Hover a row for the full sentence or a spell link for its native tooltip when
-available. A protected sentence can tell you what happened even when Fieldbook
-has no separate spell ID to save.
+book closed and General chat selected. It works with Advanced Combat Logging and
+file logging off. Blizzard sends messages through the profile selected in its own
+Combat Log tab. Outside combat, use `/fieldbook log all` to select **Fieldbook All**
+for both views. It includes every event and unit group Blizzard offers, including
+enemy casts, beneficial auras, refreshes, interrupts and dispels. Blizzard's
+filter buttons let you switch back. Use `/fieldbook log` to check the active
+filter, delivery, file logging and recent target aura activity.
+
+Hover a live row to read the sentence. When WoW supplies a readable spell link,
+hover it for its ID or left-click it to keep the ID under **Saved spells**. A
+**Linked spell** keeps the time and target context of the original message.
+The link alone gives no caster or recipient.
+
+To investigate a particular buff, type `/fieldbook watchbuff Bloodlust` using
+the buff's name in your game language and keep the creature targeted. Fieldbook
+checks target aura updates and retries the named lookup while the watch is
+active. When WoW returns a readable ID, it prints the number in chat and as an
+**AFB** line in Blizzard's Combat Log tab, saves **Buff on** the creature, and
+stops watching. A hidden caster stays unknown. The watch
+works with the drawer and Spell ID window closed. Use `/fieldbook watchbuff off`
+to cancel. For a separate disk record, toggle Blizzard's `/combatlog` before
+and after the fight. Standard file logging works with Advanced Combat Logging
+off. [Mage-Lord investigation and file search](tests/AURA_ACCESS_FINDINGS.md)
 
 Hovering a spell with an observed ID asks WoW to display that exact spell. If
 only a readable name is available, **Name match only** marks a possible tooltip.
@@ -1468,7 +1496,10 @@ during that fight. Level, type and location require direct observation. Dungeon
 and raid observations
 use the instance name and do not require map coordinates; map markers still
 require a readable position. If live identity is restricted, post-combat recovery
-depends on the game's meter retaining readable enemy IDs and names. A fresh cast
+depends on the game's meter retaining readable enemy IDs and names. Fieldbook
+checks damage taken, including avoidable damage, for identifiable attackers.
+It also checks damage dealt, healing and absorbs credited to a known enemy.
+A haste buff such as Bloodlust has no meter category. A fresh cast
 from an identified creature can record a readable spell ID while its name is
 still loading. The journal fills in the name when spell data becomes available.
 
@@ -1486,6 +1517,9 @@ meter settings, or read disk combat logs.
 - `/fieldbook status`: show observation totals and scan status.
 - `/fieldbook encounters`: show encounter import diagnostics.
 - `/fieldbook scan`: retry encounter imports outside combat.
+- `/fieldbook log` shows the Combat Log profile, file logging status and aura diagnostics.
+- `/fieldbook log all` selects the broad Blizzard Combat Log profile outside combat.
+- `/fieldbook watchbuff <name>` watches your NPC target for a readable buff ID. Omit the name for status or use `off` to cancel.
 - `/fieldbook notes`: open personal ID logs and notes for a creature.
 - `/fieldbook debug`: open diagnostics in a foreground window with all text selected; press Ctrl+C to copy.
 - `/fieldbook debug on|off`: enable or disable additional diagnostics.

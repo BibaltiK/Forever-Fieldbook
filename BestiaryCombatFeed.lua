@@ -3,7 +3,7 @@ local _, ns = ...
 local feed = { entries = {}, first = 1, last = 0, revision = 0 }
 ns.BestiaryCombatFeed = feed
 local limit = 256
-local hookedFrame, lastRecap, deathToken, sinceCheck
+local hookedFrame, lastRecap, deathToken, retryHook = nil, nil, nil, 0
 local function public(value) return not (issecretvalue and issecretvalue(value)) end
 local function read(fn, ...)
     if type(fn) == "function" then
@@ -20,12 +20,12 @@ function feed:Reset()
     self.entries, self.first, self.last = {}, 1, 0
     self.revision = self.revision + 1
     self.ready = true
-    sinceCheck, deathToken = 0, nil
+    self.messages, deathToken = 0, nil
     lastRecap = read(C_DeathRecap and C_DeathRecap.GetRecapLink)
 end
 
 local function append(entry)
-    entry.time = date("%H:%M:%S")
+    entry.time = date("%Y-%m-%d %H:%M:%S")
     ns.BestiaryCombatLog:SnapshotTargets(entry)
     feed.last = feed.last + 1
     feed.entries[feed.last] = entry
@@ -58,12 +58,57 @@ function feed:Listen()
     enableFilteredEvents()
 end
 
+-- A replacement chat frame may arrive after login. Stop retrying once the native hide hook is installed.
 function feed:Update(elapsed)
-    sinceCheck = (sinceCheck or 0) + elapsed
-    if sinceCheck >= 2 then
-        sinceCheck = 0
-        enableFilteredEvents()
+    if hookedFrame and hookedFrame == (COMBATLOG or ChatFrame2) then return end
+    retryHook = retryHook + elapsed
+    if retryHook >= 2 then retryHook = 0; self:Listen() end
+end
+
+-- Blizzard has one active filter for both chat and COMBAT_LOG_MESSAGE.
+-- Only an explicit player command selects a profile. Login always respects the current one.
+function feed:SelectAllEvents(say)
+    if not active() then say("Enable the Bestiary to use its combat log."); return end
+    if InCombatLockdown() then say("Select the combat log profile outside combat."); return end
+    self:Listen()
+    local config = Blizzard_CombatLog_Filters
+    if type(config) ~= "table" or type(config.filters) ~= "table" or not DEFAULT_COMBATLOG_FILTER_TEMPLATE
+        or type(Blizzard_CombatLog_GenerateFullEventList) ~= "function"
+        or type(Blizzard_CombatLog_GenerateFullFlagList) ~= "function"
+        or type(Blizzard_CombatLog_QuickButton_OnClick) ~= "function" then
+        say("Open Blizzard's Combat Log tab, then try /fieldbook log all again.")
+        return
     end
+    local index
+    for i, filter in ipairs(config.filters) do
+        if filter.fieldbookAllEvents == true then index = i; break end
+    end
+    if not index and #config.filters >= (MAX_COMBATLOG_FILTERS or 20) then
+        say("Blizzard's combat log filter list is full. Free a filter slot to add Fieldbook All.")
+        return
+    end
+    if config == Blizzard_CombatLog_Filter_Defaults then
+        config = CopyTable(config)
+        Blizzard_CombatLog_Filters = config
+    end
+    local filter = CopyTable(DEFAULT_COMBATLOG_FILTER_TEMPLATE)
+    filter.fieldbookAllEvents = true
+    filter.name, filter.quickButtonName = "Fieldbook All", "Fieldbook All"
+    filter.tooltip = "All combat events and units offered by Blizzard, including casts and auras."
+    filter.settings.hideBuffs, filter.settings.hideDebuffs = false, false
+    filter.filters = {
+        {eventList=Blizzard_CombatLog_GenerateFullEventList(), sourceFlags=Blizzard_CombatLog_GenerateFullFlagList(true)},
+        {eventList=Blizzard_CombatLog_GenerateFullEventList(), destFlags=Blizzard_CombatLog_GenerateFullFlagList(true)},
+    }
+    local previous = config.currentFilter
+    index = index or #config.filters + 1
+    config.filters[index] = filter
+    if not pcall(Blizzard_CombatLog_QuickButton_OnClick, index) then
+        if previous and config.filters[previous] then pcall(Blizzard_CombatLog_QuickButton_OnClick, previous) end
+        say("Fieldbook All is available in Blizzard's Combat Log. Select it there to apply it.")
+        return
+    end
+    say("Fieldbook All selected for Blizzard's Combat Log and the Bestiary live feed. Switch back with Blizzard's filter buttons.")
 end
 
 function feed:Message(message, _, _, _, order)
@@ -72,6 +117,7 @@ function feed:Message(message, _, _, _, order)
     if public(message) and type(message) ~= "string" then return end
     -- Even an ordinary Lua string here is an opaque |K message. Pass it whole to native UI.
     append({kind="message", message=message})
+    self.messages = self.messages + 1
 end
 
 function feed:PlayerControl(data, caster, creatureID)
@@ -159,6 +205,33 @@ end
 
 function feed:Report(say)
     local enabled = read(C_CombatLog and C_CombatLog.AreFilteredEventsEnabled)
-    local status = public(enabled) and enabled == true and "on" or "off or unavailable"
-    say("Blizzard's filtered combat feed is " .. status .. ". Live rows in this session: " .. (self.last-self.first+1) .. ".")
+    local function state(value)
+        if not public(value) or type(value) ~= "boolean" then return "unavailable" end
+        return value and "on" or "off"
+    end
+    local config = Blizzard_CombatLog_Filters
+    local filter = config and config.filters and config.filters[config.currentFilter]
+    local name = filter and filter.name
+    say("Blizzard combat log filter: " .. (public(name) and type(name) == "string" and name or "unavailable")
+        .. ". Filtered delivery: " .. state(enabled) .. ". New Blizzard messages this session: " .. (self.messages or 0) .. ".")
+    if filter and filter.filters and filter.filters[1] and filter.settings then
+        local events = filter.filters[1].eventList or {}
+        say("Successful casts: " .. state(events.SPELL_CAST_SUCCESS == true)
+            .. ". Aura applications: " .. state(events.SPELL_AURA_APPLIED == true)
+            .. ". Aura refreshes: " .. state(events.SPELL_AURA_REFRESH == true)
+            .. ". Beneficial auras: " .. state(not filter.settings.hideBuffs) .. ".")
+        if COMBATLOG_FILTER_HOSTILE_UNITS then
+            local fromEnemies, onEnemies = false, false
+            for _, branch in ipairs(filter.filters) do
+                if branch.sourceFlags and branch.sourceFlags[COMBATLOG_FILTER_HOSTILE_UNITS] then fromEnemies = true end
+                if branch.destFlags and branch.destFlags[COMBATLOG_FILTER_HOSTILE_UNITS] then onEnemies = true end
+            end
+            say("Hostile units selected as sources: " .. state(fromEnemies) .. ". As recipients: " .. state(onEnemies) .. ".")
+        end
+        if not filter.fieldbookAllEvents then say("Use /fieldbook log all outside combat to select all event and unit groups.") end
+    end
+    if C_ChatInfo and type(C_ChatInfo.IsLoggingCombat) == "function" then
+        local ok, disk, advanced = pcall(C_ChatInfo.IsLoggingCombat)
+        if ok then say("Combat log file: " .. state(disk) .. ". Advanced Combat Logging: " .. state(advanced) .. ".") end
+    end
 end

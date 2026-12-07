@@ -980,13 +980,11 @@ local ink = { 0.75, 0.8, 0.8 }
         book.detail:SetShown(e ~= nil)
         book.empty:SetShown(e == nil)
         local editorOpen=e~=nil and not e.confirmed and not journal:IsAbilityEditorCollapsed()
-        -- The home, locked and collapsed views share the same Combat Log row.
-        local abilityHeight=editorOpen and 168 or 328
-        book.abilityEditorToggle:SetPoint("TOPLEFT",342,-360-abilityHeight)
+        local abilityHeight=book.abilityPanel.ListHeight(editorOpen)
         book.abilityEditorToggle:SetShown(e~=nil and not e.confirmed)
         book.abilityEditorToggle.caption:SetText(editorOpen and "Hide ability editor" or "Show ability editor")
         book.abilityEditor:SetShown(editorOpen)
-        if book.combatLogButton then book.combatLogButton:UpdatePlacement() end
+        book.abilityEditorToggle:UpdatePlacement()
         if not e then
             book.empty:SetText(browsedZone and #creatureRows==0 and ("No matching creatures recorded in "..browsedZone..".")
                 or "Every page begins with an encounter or an accepted report.\n\nSelect an entry from the index to review your notes.")
@@ -2156,6 +2154,9 @@ local ink = { 0.75, 0.8, 0.8 }
         -- Abilities and observations are alternate native views of this page.
         local abilityPanel=CreateFrame("Frame",nil,detail)
         abilityPanel:SetAllPoints(detail)
+        function abilityPanel.ListHeight(editorOpen)
+            return editorOpen and 168 or 328
+        end
         book.abilityPanel=abilityPanel
         local abilityDivider = CreateFrame("Frame",nil,detail)
         abilityDivider:SetPoint("TOPLEFT",330,-315); abilityDivider:SetSize(608,3)
@@ -2456,28 +2457,27 @@ local ink = { 0.75, 0.8, 0.8 }
             end)
             book.combatLog, book.combatLogButton=drawer, toggle
             toggle:SetFrameLevel(abilityEditor:GetFrameLevel()+2)
-            local lastAnchor
-            local function placeToggle()
-                local anchor=abilityEditor:IsVisible() and book.confirmAbilityButton
-                    or (abilityPanel:IsVisible() or not book.detail:IsShown()) and editorToggle or book
-                if anchor==lastAnchor then return end
-                lastAnchor=anchor
-                toggle:ClearAllPoints()
-                if anchor==book then
-                    toggle:SetPoint("BOTTOMRIGHT",book,"BOTTOMRIGHT",-25,4)
-                else
-                    toggle:SetPoint("LEFT",anchor,"RIGHT",8,0)
-                end
-                editorToggle:SetWidth(anchor==editorToggle and (593-toggle:GetWidth()-8) or 593)
-                book.message:SetWidth(anchor==book and 478 or 593)
-            end
-            toggle.UpdatePlacement=placeToggle
-            for _,control in ipairs({abilityEditor,abilityPanel}) do
-                control:HookScript("OnShow",placeToggle)
-                control:HookScript("OnHide",placeToggle)
-            end
-            placeToggle()
         end
+        local lastAnchor
+        local function layoutAbilityFooter()
+            local editing=abilityEditor:IsVisible()
+            local anchor=editing and book.confirmAbilityButton or editorToggle
+            if anchor==lastAnchor then return end
+            lastAnchor=anchor
+            editorToggle:SetPoint("TOPLEFT",342,-360-abilityPanel.ListHeight(editing))
+            local toggle=book.combatLogButton
+            if toggle then
+                toggle:ClearAllPoints()
+                toggle:SetPoint("LEFT",anchor,"RIGHT",8,0)
+                editorToggle:SetWidth(editing and 593 or (593-toggle:GetWidth()-8))
+            end
+        end
+        editorToggle.UpdatePlacement=layoutAbilityFooter
+        for _,control in ipairs({abilityEditor,abilityPanel}) do
+            control:HookScript("OnShow",layoutAbilityFooter)
+            control:HookScript("OnHide",layoutAbilityFooter)
+        end
+        layoutAbilityFooter()
         local effectPicker=CreateFrame("Frame",nil,UIParent,"BackdropTemplate")
         effectPicker:SetSize(560,673); effectPicker:SetPoint("CENTER",book,"CENTER"); effectPicker:SetFrameStrata("FULLSCREEN_DIALOG")
         effectPicker:SetBackdrop({edgeFile="Interface\\DialogFrame\\UI-DialogBox-Border",edgeSize=24})
@@ -2807,28 +2807,7 @@ local ink = { 0.75, 0.8, 0.8 }
         local locationFrame=book.filterSubmenus.Locations
         book.rankFrame,book.locationFrame=rankFrame,locationFrame
 
-        ns.CreateBestiaryPages(journal,shell,book,{
-            followNotesTarget=function() if creatureNotes then creatureNotes:FollowTarget() end end,
-            onReset=function()
-                for location in pairs(locationFilters) do locationFilters[location]=nil end
-                refresh()
-                message("The Azeroth Fieldbook Bestiary was reset.")
-            end,
-            onRestored=function()
-                category,initial,reviewOnly,offset=nil,nil,false,0
-                for key in pairs(locationFilters) do locationFilters[key]=nil end
-                for key in pairs(rankFilters) do rankFilters[key]=nil end
-                book.search:SetText("")
-                book.notesForm:Hide();book.effectPicker:Hide()
-                book.offensePicker:Hide();book.defensePicker:Hide();book.behaviourPicker:Hide()
-                if not selected or not journal.entries[selected] then
-                    local rows=journal:List()
-                    selected=rows[1] and rows[1].id
-                end
-                choose(selected)
-                if sharingWindow then sharingWindow:Refresh() end
-            end,
-        })
+        ns.CreateBestiaryPages(journal,shell,book)
         -- Drive window-button borders from visibility, including close buttons,
         -- Escape, shared observation panels and windows opened elsewhere.
         local function watchWindow(control,window,alreadyStyled,activeFilters)
@@ -2941,6 +2920,32 @@ local ink = { 0.75, 0.8, 0.8 }
         if ns.SpellIDWindow and ns.SpellIDWindow.AnchorToBook then ns.SpellIDWindow:AnchorToBook(shell:GetFrame()) end
         book:Hide()
     end
+    shell.options=ns.CreateFieldbookOptions(journal,shell,{
+        followNotesTarget=function() if creatureNotes then creatureNotes:FollowTarget() end end,
+        onReset=function()
+            if book then
+                for location in pairs(locationFilters) do locationFilters[location]=nil end
+                refresh()
+                message("The Azeroth Fieldbook Bestiary was reset.")
+            end
+        end,
+        onRestored=function()
+            if book then
+                category,initial,reviewOnly,offset=nil,nil,false,0
+                for key in pairs(locationFilters) do locationFilters[key]=nil end
+                for key in pairs(rankFilters) do rankFilters[key]=nil end
+                book.search:SetText("")
+                book.notesForm:Hide();book.effectPicker:Hide()
+                book.offensePicker:Hide();book.defensePicker:Hide();book.behaviourPicker:Hide()
+                if not selected or not journal.entries[selected] then
+                    local rows=journal:List()
+                    selected=rows[1] and rows[1].id
+                end
+                choose(selected)
+            end
+            if sharingWindow then sharingWindow:Refresh() end
+        end,
+    })
     shell:RegisterSection("bestiary",{
         getFilteredZone=getFilteredZone,
         title="Bestiary",icon="Interface\\Icons\\Ability_Tracking",frameName="AzerothFieldbookBestiarySection",build=build,

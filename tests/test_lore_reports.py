@@ -7,6 +7,18 @@ MODULES = ['Scrollbars.lua', 'FieldbookShell.lua', 'AtlasJournal.lua', 'AtlasUI.
 
 
 class LoreReportTests(unittest.TestCase):
+    def test_reported_mail_preserves_source_and_blocks_a_matching_copy_after_reload(self):
+        self.lua.execute("""
+            e=assert(j:CopyMail('Subject','Letter writer','Original mail body'))
+            local received=assert(receive(build()))
+            recipient=ns.CreateLoreJournal(recipient.db)
+            received=recipient:Get(received.id)
+            assert(L.IsMail(received) and received.reports[1].pages[1].source=='Letter writer')
+            local revision=recipient.revision
+            local result,err=recipient:CopyMail('Forward','Another sender','Original mail body')
+            assert(not result and err==L.MAIL_DUPLICATE and recipient.revision==revision)
+        """)
+
     def test_quest_item_classification_is_shared_without_new_protocol_fields(self):
         self.lua.execute('''
             e=assert(j:CapturePage({sessionID='quest-letter',title='Quest letter',identity='item:3248',subtype='Quest item'},

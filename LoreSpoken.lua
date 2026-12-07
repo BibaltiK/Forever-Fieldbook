@@ -29,7 +29,7 @@ end
 
 function S:Resolve(e,row)
     local module=self:Module()
-    if not module or not e or e.kind~="writing" or not row then return end
+    if not module or not e or e.kind~="writing" or not row or L.IsMail(row.report or e) then return end
     local p=row.page
     -- Only preserved book pages; notes, translations, missing pages and NPC
     -- passages must never be identified by title alone or by the live reader.

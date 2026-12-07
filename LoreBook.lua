@@ -15,7 +15,7 @@ local function latestReceipt(report)
         (r.receivedFrom and "Received from (your record): "..r.receivedFrom or "Actual sender not recorded.")..
         "\nSender claim: "..nonempty(r.sender,"unknown").." (not authenticated)\nExported: "..dateText(r.created)
 end
-local function provenance(p,report)
+local function provenance(p,report,mail)
     local lines={natureNames[p.nature] or "Preserved passage"}
     if report then
         lines[#lines+1]="Origin: Received report"
@@ -31,7 +31,9 @@ local function provenance(p,report)
     elseif p.origin=="reported" then
         lines[#lines+1]="Origin: Received from "..nonempty(p.sender,"unknown sender").." • not personally encountered"
     else lines[#lines+1]="Origin: Manually recorded by you" end
-    if p.source and p.source~="" and not report then lines[#lines+1]="Source: "..p.source end
+    if mail and not report and p.origin=="captured" and p.sender and p.sender~="" then
+        lines[#lines+1]="From: "..p.sender
+    elseif not report and p.source and p.source~="" then lines[#lines+1]="Source: "..p.source end
     if p.sourceTitle and p.sourceTitle~="" then lines[#lines+1]="Source title: "..p.sourceTitle end
     if p.private then lines[#lines+1]=report and "Private passage explicitly included by the sender." or "Private passage; excluded from export unless selected explicitly." end
     if p.speaker and p.speaker~="" then lines[#lines+1]="Speaker: "..p.speaker end
@@ -201,8 +203,8 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
         end
         if row.page then
             local p=row.page
-            local metadata=provenance(p,row.report)
             local source=row.report or e
+            local metadata=provenance(p,row.report,L.IsMail(source))
             if source.subtype and source.subtype~="" then metadata=metadata.."\nSource type: "..source.subtype end
             if not row.report then
                 local itemID=(e.identity or ""):match('^item:(%d+)$')
@@ -267,8 +269,9 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
             local e=rows[first+i];row.id=e and e.id;row:SetShown(e~=nil)
             row:ClearAllPoints();row:SetPoint("TOPLEFT",0,-(first+i-1)*ROW_HEIGHT)
             if e then
-                row.name:SetText(L.Safe(journal:Title(e)));row.icon:SetTexture(icons[e.kind]);row:SetSelected(e.id==state.selected)
-                local text=L.kinds[e.kind]
+                local mail=L.IsMail(e)
+                row.name:SetText(L.Safe(journal:Title(e)));row.icon:SetTexture(mail and L.MAIL_ICON or icons[e.kind]);row:SetSelected(e.id==state.selected)
+                local text=mail and "Mail" or L.kinds[e.kind]
                 if e.kind=="writing" then text=text.." • "..(journal:WritingSummary(e).complete and "complete" or "partial") end
                 if e.kind=="mystery" then text=text.." • "..(mysteryNames[e.status] or "Open") end
                 if e.revisit then text=text.." • revisit" end

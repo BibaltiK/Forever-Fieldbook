@@ -874,6 +874,9 @@ local function initializeImpl()
             ns.ActiveSectionStores and ns.ActiveSectionStores.gathering or AzerothFieldbookGatheringDB)
     end
     if fieldbook and ns.RegisterFieldbookWishlistSections then ns.RegisterFieldbookWishlistSections(fieldbook) end
+    if fieldbook and fieldbook.options and ns.RegisterFieldbookSettings then
+        ns.RegisterFieldbookSettings(fieldbook.options)
+    end
     if journal and journal.sharing then
         journal.sharing:SetImportedCallback(function() if book then book:Refresh() end end)
         journal.sharing:SetCostAdjustedCallback(function(tx)
@@ -1147,6 +1150,13 @@ SlashCmdList.AZEROTHFIELDBOOK = function(message)
         if book then book:OpenNotes() else say("Book module unavailable; reload the UI.") end
     elseif command == "encounters" then
         if encounters then encounters:Report(say) else say("Encounter module unavailable.") end
+    elseif command == "log all" then
+        if ns.BestiaryCombatFeed then ns.BestiaryCombatFeed:SelectAllEvents(say) end
+    elseif command == "log" then
+        if ns.BestiaryCombatFeed then ns.BestiaryCombatFeed:Report(say) end
+        if ns.SpellIDWindow then ns.SpellIDWindow:Report(say) end
+    elseif command == "watchbuff" or command:match("^watchbuff ") then
+        if ns.SpellIDWindow then ns.SpellIDWindow:WatchBuff(message:match("^%s*%S+%s*(.-)%s*$"), say) end
     elseif command == "scan" then
         if encounters then encounters:Scan(); encounters:Report(say) else say("Encounter module unavailable.") end
     elseif command == "debug pickpocket on" or command == "debug pickpocket off" then

@@ -32,7 +32,13 @@ local auraStatus = { player = "not scanned", target = "not scanned" }
 local auraEventSerial = 0
 local playerAuraEvents = 0
 local lastPlayerAuraEvent = "none received"
+local targetAuraEvents, lastTargetAuraEvent = 0, "none received"
 local events = CreateFrame("Frame")
+local watchedBuff
+local function stopBuffWatch()
+    watchedBuff = nil
+    events:SetScript("OnUpdate", nil)
+end
 local function public(value) return not (issecretvalue and issecretvalue(value)) end
 local function validID(value)
     return public(value) and type(value)=="number" and value>0 and value<=2147483647 and value==math.floor(value)
@@ -589,17 +595,35 @@ function window:ObserveLossOfControl(id, name, effect, caster, token, candidate)
     local shown, reason = present(5, id, name or "Name unavailable", effect, caster, token, candidate)
     return shown or reason == "suppressed"
 end
-local function scanAuras(unit, updates, forceDisplay)
+local function auraField(aura, key) return aura[key] end
+local function checkWatchedBuff(targetGUID, accept)
+    local watch = watchedBuff
+    local lookup = C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName
+    if type(lookup) ~= "function" then return end
+    local ok, aura = pcall(lookup, "target", watch.name, "HELPFUL")
+    if not ok or not accessibleTable(aura) then
+        watch.status = ok and "no readable match on this target" or "named aura query unavailable"
+        return
+    end
+    local guid = read(UnitGUID, "target")
+    if not public(targetGUID) or type(targetGUID) ~= "string" or not targetGUID:match("^Creature%-")
+        or not public(guid) or guid ~= targetGUID then return end
+    watch.status = "match returned without eligible, readable evidence"
+    accept(aura, "watch", true, true)
+end
+local function scanAuras(unit, updates, forceDisplay, watchOnly)
     if unit == "target" and not npcTarget() then
         seen.target = {}
-        auraStatus.target = "target excluded (absent, player or player-controlled)"
+        auraStatus.target = "target excluded (absent, player, player-controlled or identity unavailable)"
+        if watchedBuff then watchedBuff.status = "waiting for an identifiable NPC target" end
         return
     end
     local C_UnitAuras = C_UnitAuras or {}
     local targetGUID = read(UnitGUID, "target")
     local updated = {}
-    if accessibleTable(updates) and accessibleTable(updates.updatedAuraInstanceIDs) then
-        for _, id in ipairs(updates.updatedAuraInstanceIDs) do
+    local changed = accessibleTable(updates) and read(auraField, updates, "updatedAuraInstanceIDs")
+    if accessibleTable(changed) then
+        for _, id in ipairs(changed) do
             if public(id) and type(id) == "number" then updated[id] = true end
         end
     end
@@ -609,13 +633,14 @@ local function scanAuras(unit, updates, forceDisplay)
     local problem
     local path = "index"
     local slotFailure
+    local unmatchedSlots
     local function failure(label, errorValue)
         if public(errorValue) and type(errorValue) == "string" then
             return label .. ": " .. errorValue:gsub("[\r\n]", " "):gsub("|", ""):sub(1, 240)
         end
         return label .. " (error text unavailable)"
     end
-    local function accept(aura, key, added)
+    local function accept(aura, key, added, named)
         returned = returned + 1
         if not public(aura) or type(aura) ~= "table" then
             problem = "aura table unavailable"
@@ -623,19 +648,26 @@ local function scanAuras(unit, updates, forceDisplay)
         end
         -- issecrettable also flags accessible tables whose fields produce secrets.
         -- Check access permission instead; text fields still go only to SetText.
-        if type(canaccesstable) == "function" then
-            if not canaccesstable(aura) then problem = "aura table access denied"; return end
-        elseif not readableTable(aura) then
-            problem = "aura table access unavailable"
-            return
-        end
-        local auraSource = read(function() return aura.sourceUnit end)
-        if unit == "player" and not npcUnit(auraSource) then return end
-        if unit == "target" and (not public(auraSource) or auraSource ~= nil and not npcUnit(auraSource)) then return end
-        local ok, instance, spellID, name, effect = pcall(function()
-            return aura.auraInstanceID, aura.spellId, aura.name, aura.dispelName
-        end)
+        if not accessibleTable(aura) then problem = "aura table access denied"; return end
+        local ok, spellID = pcall(auraField, aura, "spellId")
         if not ok then problem = "aura field access failed"; return end
+        if named and not validID(spellID) then return end
+        local instance = read(auraField, aura, "auraInstanceID")
+        local name = read(auraField, aura, "name")
+        local effect = read(auraField, aura, "dispelName")
+        local source = read(auraField, aura, "sourceUnit")
+        if unit == "player" then
+            if not npcUnit(source) then return end
+        elseif not public(source) then
+            -- The helpful aura and its recipient are still observed when the ID or caster is restricted.
+            source = nil
+        elseif source ~= nil and not npcUnit(source) then
+            if type(source) ~= "string" or source == "" or source == "player" or source == "pet" or source == "vehicle" then return end
+            local guid = read(UnitGUID, source)
+            local player, controlled = read(UnitIsPlayer, source), read(UnitPlayerControlled, source)
+            if public(guid) and guid ~= nil or public(player) and player == true or public(controlled) and controlled == true then return end
+            source = nil -- A source token can disappear between the aura update and the lookup.
+        end
         -- Public slots track enumeration even when auraInstanceID is secret.
         -- Use public instance identity when available to distinguish slot reuse.
         local identity = true
@@ -643,16 +675,26 @@ local function scanAuras(unit, updates, forceDisplay)
         if hasInstance then
             identity = instance
             key = "instance:" .. instance
+            if unit == "target" and not validID(spellID) then
+                -- Revisit this buff when its ID first becomes readable. Keep any earlier readable observation.
+                identity = current[key] or seen.target[key] or true
+            end
         else
             key = path .. ":" .. key
             if validID(spellID) then identity = spellID end
+            if identity == true and public(name) and type(name) == "string" then identity = name end
+            if not added and unmatchedSlots and (unmatchedSlots[identity] or 0) > 0 then
+                unmatchedSlots[identity] = unmatchedSlots[identity] - 1
+                unchanged = unchanged + 1
+                return
+            end
         end
         current[key] = identity
-        local fresh = added or seen[unit][key] ~= identity
+        local matchesWatch = unit == "target" and watchedBuff and validID(spellID)
+            and (named or public(name) and name == watchedBuff.name)
+        local fresh = added or seen[unit][key] ~= identity or matchesWatch
         if fresh or forceDisplay or (hasInstance and updated[instance]) then
-            local source=read(function() return aura.sourceUnit end)
-            local caster
-            if public(source) and type(source)=="string" and source~="" then caster=read(UnitName,source) end
+            local caster = source and read(UnitName, source)
             local candidate
             if unit == "target" then
                 candidate=candidateFor("target", spellID, "buff", targetGUID,
@@ -660,7 +702,7 @@ local function scanAuras(unit, updates, forceDisplay)
                 if candidate and public(caster) and type(caster) == "string" and caster ~= "" then candidate.casterName=caster end
             else
                 local sourceGUID
-                if public(source) and source == "target" then sourceGUID=targetGUID end
+                if source == "target" then sourceGUID=targetGUID end
                 candidate=candidateFor(source, spellID, "debuff", sourceGUID,
                     "This creature was identified as the source of the debuff on you.", "Cast by:")
                 if not candidate then
@@ -677,12 +719,23 @@ local function scanAuras(unit, updates, forceDisplay)
                 end
                 local logKey
                 if hasInstance then
-                    logKey = "aura:" .. unit .. ":" .. identity
+                    logKey = "aura:" .. unit .. ":" .. instance
                     if unit == "target" and public(targetGUID) and type(targetGUID) == "string" then
                         logKey = logKey .. ":" .. targetGUID
                     end
                 end
-                ns.BestiaryCombatLog:Record(creature, spellID, name, logKey, creatureGUID, unit == "target" and "buff" or "debuff")
+                local entry = ns.BestiaryCombatLog:Record(creature, spellID, name, logKey, creatureGUID, unit == "target" and "buff" or "debuff")
+                if matchesWatch and entry then
+                    local watch = watchedBuff
+                    stopBuffWatch()
+                    local recipient = entry.creature or "NPC " .. (entry.creatureID or "?")
+                    local message = "Buff on " .. recipient .. " — " .. watch.name .. " (spell ID " .. spellID .. ") saved."
+                    watch.say(message)
+                    local combatTab = COMBATLOG or ChatFrame2
+                    if combatTab and combatTab ~= DEFAULT_CHAT_FRAME then
+                        read(combatTab.AddMessage, combatTab, "|cff80d0ffAFB:|r " .. message)
+                    end
+                end
             end
             local shown,reason=present(unit == "player" and 3 or 4, spellID, name, effect,caster,"aura:"..unit..":"..key,candidate)
             if shown then
@@ -696,6 +749,12 @@ local function scanAuras(unit, updates, forceDisplay)
                 current[key] = nil -- Retry on the next observation.
             end
         else unchanged = unchanged + 1 end
+    end
+    if watchOnly then
+        checkWatchedBuff(targetGUID, accept)
+        -- Preserve normal enumeration state. The same public instance shares a saved row.
+        for key, identity in pairs(current) do seen.target[key] = identity end
+        return
     end
     local completed = true
     if type(C_UnitAuras.GetAuraSlots) == "function" and type(C_UnitAuras.GetAuraDataBySlot) == "function" then
@@ -725,10 +784,20 @@ local function scanAuras(unit, updates, forceDisplay)
     -- Enumerating slots does not guarantee their aura data was readable. A nil
     -- or inaccessible slot result must not prevent the indexed fallback.
     if path == "slots" and problem then slotFailure = slotFailure or problem end
-    if (not completed or problem) and displayed == 0 then
+    if not completed or problem then
         path = slotFailure and "index fallback" or "index"
         completed = false
         if type(C_UnitAuras.GetAuraDataByIndex) == "function" then
+            -- Keep slot-only observations. For auras without a public instance,
+            -- consume only as many matching index results as slots already supplied.
+            if slotFailure then
+                for key, identity in pairs(current) do
+                    if key:match("^slots:") then
+                        unmatchedSlots = unmatchedSlots or {}
+                        unmatchedSlots[identity] = (unmatchedSlots[identity] or 0) + 1
+                    end
+                end
+            end
             problem = nil
             for index = 1, 255 do
                 local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, unit, index, filter)
@@ -743,10 +812,27 @@ local function scanAuras(unit, updates, forceDisplay)
     -- returns (or cannot read). Give additions precedence over the full scan.
     -- Polarity must be public; never mistake a player buff for a debuff.
     local eventStatus = "no additions"
-    if accessibleTable(updates) and accessibleTable(updates.addedAuras) then
+    -- An update can identify just one changed instance, even when a full scan missed it.
+    if type(C_UnitAuras.GetAuraDataByAuraInstanceID) == "function" then
+        for id in pairs(updated) do
+            local observed = current["instance:" .. id]
+            if not observed or unit == "target" and observed ~= id then
+                local aura = read(C_UnitAuras.GetAuraDataByAuraInstanceID, unit, id)
+                if accessibleTable(aura) then
+                    local polarity = read(auraField, aura, unit == "target" and "isHelpful" or "isHarmful")
+                    local instance = read(auraField, aura, "auraInstanceID")
+                    if public(polarity) and polarity == true and public(instance) and instance == id then
+                        accept(aura, "instance:" .. id)
+                    end
+                end
+            end
+        end
+    end
+    local addedAuras = accessibleTable(updates) and read(auraField, updates, "addedAuras")
+    if accessibleTable(addedAuras) then
         eventStatus = "accessible additions"
         auraEventSerial = auraEventSerial + 1
-        for index, aura in ipairs(updates.addedAuras) do
+        for index, aura in ipairs(addedAuras) do
             local polarity = accessibleTable(aura) and read(function()
                 if unit == "player" then return aura.isHarmful end
                 return aura.isHelpful
@@ -761,12 +847,43 @@ local function scanAuras(unit, updates, forceDisplay)
     elseif not public(updates) or updates ~= nil then
         eventStatus = "addition data unavailable"
     end
+    if unit == "target" and watchedBuff then checkWatchedBuff(targetGUID, accept) end
     if completed then seen[unit] = current end
     auraStatus[unit] = "path=" .. path .. "; returned=" .. returned .. "; displayed=" .. displayed .. "; unchanged=" .. unchanged
         .. "; event additions=" .. additions
         .. "; " .. eventStatus
         .. (slotFailure and ("; " .. slotFailure) or "")
         .. (problem and problem ~= slotFailure and ("; " .. problem) or "")
+end
+
+function window:WatchBuff(name, say)
+    if not db or paused() then say("Enable the Bestiary to watch a buff."); return end
+    if name == "" then
+        say(watchedBuff and ("Watching " .. watchedBuff.name .. ": " .. watchedBuff.status .. ".")
+            or "Use /fieldbook watchbuff followed by the buff's name as it appears in game.")
+        return
+    end
+    if name:lower() == "off" then stopBuffWatch(); say("Buff watch stopped."); return end
+    if #name > 150 or name:find("[|%c]") then say("Enter the plain in-game buff name."); return end
+    if not ns.BestiaryCombatLog then say("The Bestiary combat log is unavailable."); return end
+    stopBuffWatch()
+    watchedBuff = {name=name, say=say, status="waiting for a readable match"}
+    if not C_UnitAuras or type(C_UnitAuras.GetAuraDataBySpellName) ~= "function" then
+        watchedBuff.status = "listening for target aura updates (named lookup unavailable)"
+        say("Watching target aura updates for " .. name .. ". /fieldbook watchbuff off cancels.")
+        scanAuras("target")
+        return
+    end
+    local elapsed = 0
+    events:SetScript("OnUpdate", function(_, delta)
+        if paused() then stopBuffWatch(); return end
+        elapsed = elapsed + delta
+        if elapsed < 1 then return end
+        elapsed = 0
+        scanAuras("target", nil, false, true)
+    end)
+    say("Watching target NPCs for " .. name .. " until its ID is saved. /fieldbook watchbuff off cancels.")
+    scanAuras("target", nil, false, true)
 end
 
 local function observeCast()
@@ -817,7 +934,11 @@ events:SetScript("OnEvent", function(_, event, unit, second, id, bar)
             playerAuraEvents = playerAuraEvents + 1
             scanAuras("player", second)
             lastPlayerAuraEvent = auraStatus.player
-        elseif targetUnit(unit) then scanAuras("target", second) end
+        elseif targetUnit(unit) then
+            targetAuraEvents = targetAuraEvents + 1
+            scanAuras("target", second)
+            lastTargetAuraEvent = auraStatus.target
+        end
     elseif targetUnit(unit) and enemyTarget() then
         if event == "UNIT_SPELLCAST_SUCCEEDED" then
             local guid = read(UnitGUID, "target")
@@ -854,6 +975,7 @@ function window:ApplySettings()
         castTokens,castTokenOrder={},{};castSerial=0
         castBars = {}; castBarOrder = {}
         if paused() or not ns.BestiaryCombatLog then
+            stopBuffWatch()
             seen = { player = {}, target = {} }
             return
         end
@@ -879,6 +1001,7 @@ function window:AnchorToBook(book)
 end
 
 function window:Initialize(settings)
+    stopBuffWatch()
     db = settings
     db.spellIDWindowBlacklist=nil -- Retired: restricted IDs cannot be filtered reliably.
     db.displaySpellIDWindow = db.displaySpellIDWindow ~= false
@@ -919,5 +1042,7 @@ function window:Report(say)
     say("ID window player UNIT_AURA events=" .. playerAuraEvents .. "; last event: " .. lastPlayerAuraEvent)
     say("ID window enabled=" .. tostring(db and db.displaySpellIDWindow ~= false))
     say("ID window target buffs: " .. auraStatus.target)
+    say("Target UNIT_AURA events=" .. targetAuraEvents .. "; last event: " .. lastTargetAuraEvent)
+    if watchedBuff then say("Named buff watch: " .. watchedBuff.name .. " — " .. watchedBuff.status .. ".") end
     if ns.AuraTooltipSnapshot then ns.AuraTooltipSnapshot:Report(say) end
 end

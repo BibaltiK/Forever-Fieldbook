@@ -197,3 +197,44 @@ reader:Report(function(s) lines[#lines+1]=s end)
 check(#lines >= 5, 'encounter diagnostic report')
 ''')
 print('PASS: encounter direction, party damage, NPC healing, exclusions, ambiguity, secrets, retries and reset')
+
+lua.execute(r'''
+local m=Enum.DamageMeterType
+m.Absorbs,m.AvoidableDamageTaken,m.Dispels,m.Interrupts=4,8,6,5
+local mage=npc(5239,'Gordunni Mage-Lord')
+C_DamageMeter.GetAvailableCombatSessions=function() return {{sessionID=9}} end
+local queried={}
+C_DamageMeter.GetCombatSessionFromID=function(session,mode)
+    assert(session==9)
+    queried[mode]=true
+    if mode==m.EnemyDamageTaken then return {combatSources={mage}} end
+    if mode==m.DamageTaken or mode==m.AvoidableDamageTaken then return {combatSources={party}} end
+    if mode==m.Absorbs then return {combatSources={mage,party}} end
+    return {combatSources={}}
+end
+C_DamageMeter.GetCombatSessionSourceFromID=function(_,mode,guid,creatureID)
+    if mode==m.DamageTaken then return {combatSpells={spell(123,mage.name,true,false)}} end
+    if mode==m.AvoidableDamageTaken then
+        return {combatSpells={spell(123,mage.name,true,false),spell(456,mage.name,true,false),spell(777,'Unidentified',true,false)}}
+    end
+    assert(mode==m.Absorbs and creatureID==5239 and guid==mage.sourceGUID)
+    return {combatSpells={spell(789,'',false,false)}}
+end
+local recorded={}
+local capture=ns.CreateBestiaryEncounterReader(function(npcID,spellID,name,session)
+    assert(npcID==5239 and name==mage.name and session==9 and not recorded[spellID])
+    recorded[spellID]=true
+    return true
+end)
+capture:Scan()
+assert(recorded[123] and recorded[456] and recorded[789] and not recorded[777] and not recorded[6742])
+assert(capture.stats.candidates==3 and capture.stats.ambiguous==1)
+assert(not queried[m.Dispels] and not queried[m.Interrupts])
+C_DamageMeter.GetCombatSessionSourceFromID=nil
+local identified
+local rosterOnly=ns.CreateBestiaryEncounterReader(function() error('no spell details') end,
+    function(id,name) identified=name;assert(id==5239);return true end)
+rosterOnly:Scan()
+assert(identified==mage.name and rosterOnly.stats.candidates==0)
+''')
+print('PASS: avoidable-damage attribution, enemy absorbs, cross-category deduplication and roster-only clients')

@@ -28,6 +28,78 @@ def load_log(lua):
 
 
 class CombatLogTests(unittest.TestCase):
+    def test_hidden_caster_buff_saves_the_recipient_and_id_across_reload(self):
+        lua = backup_client()
+        lua.execute('''
+            combat = true
+            function date() return '2026-12-07 12:34:56' end
+            function UnitExists(unit) return unit == 'target' end
+            function UnitGUID(unit) if unit == 'target' then return 'Creature-0-1-2-3-5239-aaa' end end
+            function UnitName(unit) if unit == 'target' then return 'Gordunni Mage-Lord' end end
+            local buff = {sourceUnit=secret, spellId=6742, name='Bloodlust', auraInstanceID=17}
+            C_UnitAuras = {GetAuraDataByIndex=function(unit, index, filter)
+                if unit == 'target' and filter == 'HELPFUL' and index == 1 then return buff end
+            end}
+            AzerothFieldbookDB.displaySpellIDWindow = false
+            ns.SpellIDWindow:ApplySettings()
+            ns.SpellIDWindow:ApplySettings()
+            assert(#AzerothFieldbookDB.combatLog == 1, 'one observation of the buff recipient')
+        ''')
+        fresh = reload_client(lua)
+        fresh.execute('''
+            local rows = AzerothFieldbookDB.combatLog
+            local row = assert(rows[1])
+            assert(#rows == 1 and row.kind == 'buff' and row.spellID == 6742 and row.spellName == 'Bloodlust')
+            assert(row.creatureID == 5239 and row.creature == 'Gordunni Mage-Lord' and not row.caster)
+            local creature = AzerothFieldbookDB.bestiary.entries[5239]
+            assert(not (creature and creature.abilities.Bloodlust), 'observing the buff does not teach a cast')
+            SlashCmdList.AZEROTHFIELDBOOK('')
+            local section = AzerothFieldbookBestiarySection
+            section.combatLogButton.scripts.OnClick()
+            local panel = section.combatLog:GetChildren()
+            local visible = {}
+            for _, object in ipairs(objects) do
+                if object.parent == panel and object.kind == 'FontString' and object:IsVisible() then
+                    visible[object:GetText()] = true
+                end
+            end
+            assert(visible['12:34:56  Buff on'] and visible['Gordunni Mage-Lord'] and visible.Bloodlust and visible['6742'])
+        ''')
+
+    def test_watch_command_saves_the_returned_buff_when_only_named_lookup_works(self):
+        lua = backup_client()
+        lua.execute('''
+            combat=true
+            local exists,guid,name=UnitExists,UnitGUID,UnitName
+            function UnitExists(unit) return unit=='target' or exists(unit) end
+            function UnitGUID(unit) if unit=='target' then return 'Creature-0-1-2-3-5239-bbb' end return guid(unit) end
+            function UnitName(unit) if unit=='target' then return 'Gordunni Mage-Lord' end return name(unit) end
+            function date() return '2026-12-07 13:00:00' end
+            local buff
+            C_UnitAuras={
+                GetAuraDataByIndex=function() error('unavailable') end,
+                GetAuraDataBySpellName=function(unit,name,filter)
+                    assert(unit=='target' and name=='Bloodlust' and filter=='HELPFUL')
+                    return buff
+                end,
+            }
+            AzerothFieldbookDB.displaySpellIDWindow=false
+            ns.SpellIDWindow:ApplySettings()
+            SlashCmdList.AZEROTHFIELDBOOK('watchbuff Bloodlust')
+            assert(#AzerothFieldbookDB.combatLog==0)
+            buff={sourceUnit=secret,spellId=70042,name='Bloodlust',auraInstanceID=18}
+            ns.SpellIDWindow:ApplySettings()
+            assert(#AzerothFieldbookDB.combatLog==1)
+            local capture=assert(B.Decode(assert(B.Capture())))
+            assert(B.CanRestore(capture) and capture.stores.AzerothFieldbookDB.combatLog[1].spellID==70042)
+        ''')
+        fresh = reload_client(lua)
+        fresh.execute('''
+            local row=AzerothFieldbookDB.combatLog[1]
+            assert(row.kind=='buff' and row.creature=='Gordunni Mage-Lord' and row.creatureID==5239)
+            assert(row.spellID==70042 and row.spellName=='Bloodlust' and not row.caster)
+        ''')
+
     def test_serialized_rows_load_in_a_fresh_client_and_whole_backup(self):
         lua = backup_client(account=True)
         lua.execute('''

@@ -31,6 +31,60 @@ def load_feed(lua):
 
 
 class CombatFeedTests(unittest.TestCase):
+    def test_broad_profile_is_explicit_and_keeps_existing_blizzard_filters(self):
+        lua = cast_client()
+        load_feed(lua)
+        lua.execute('''
+            function CopyTable(t)
+                local copy={}
+                for k,v in pairs(t) do copy[k]=type(v)=='table' and CopyTable(v) or v end
+                return copy
+            end
+            local msbt={name='MSBT combat',settings={hideBuffs=true},filters={{eventList={SPELL_DAMAGE=true},sourceFlags={[1]=true}}}}
+            Blizzard_CombatLog_Filter_Defaults={currentFilter=1,filters={msbt}}
+            Blizzard_CombatLog_Filters=Blizzard_CombatLog_Filter_Defaults
+            DEFAULT_COMBATLOG_FILTER_TEMPLATE={settings={hideBuffs=true,hideDebuffs=true},hasQuickButton=true,filters={}}
+            function Blizzard_CombatLog_GenerateFullEventList()
+                return {SPELL_DAMAGE=true,SPELL_CAST_SUCCESS=true,SPELL_AURA_APPLIED=true,SPELL_AURA_REFRESH=true}
+            end
+            function Blizzard_CombatLog_GenerateFullFlagList(v) return {[1]=v,[2]=v,[4]=v} end
+            local selected=0
+            function Blizzard_CombatLog_QuickButton_OnClick(i)
+                Blizzard_CombatLog_Filters.currentFilter=i
+                selected=selected+1
+            end
+            combat=false;COMBATLOG_FILTER_HOSTILE_UNITS=4
+            fire('ADDON_LOADED','AzerothFieldbook');fire('PLAYER_LOGIN')
+            assert(selected==0 and Blizzard_CombatLog_Filters.filters[1]==msbt)
+            SlashCmdList.AZEROTHFIELDBOOK('log all')
+            local cfg=Blizzard_CombatLog_Filters
+            local broad=cfg.filters[cfg.currentFilter]
+            assert(cfg.currentFilter==2 and #cfg.filters==2 and broad.name=='Fieldbook All')
+            assert(#Blizzard_CombatLog_Filter_Defaults.filters==1 and msbt.settings.hideBuffs and not msbt.filters[1].eventList.SPELL_AURA_APPLIED)
+            assert(not broad.settings.hideBuffs and not broad.settings.hideDebuffs and DEFAULT_COMBATLOG_FILTER_TEMPLATE.settings.hideBuffs)
+            assert(broad.filters[1].sourceFlags[4] and broad.filters[2].destFlags[4])
+            assert(not broad.filters[1].destFlags and not broad.filters[2].sourceFlags)
+            for _,branch in ipairs(broad.filters) do
+                assert(branch.eventList.SPELL_CAST_SUCCESS and branch.eventList.SPELL_AURA_APPLIED and branch.eventList.SPELL_AURA_REFRESH)
+            end
+            SlashCmdList.AZEROTHFIELDBOOK('log all');assert(#cfg.filters==2)
+            Blizzard_CombatLog_QuickButton_OnClick(1)
+            feed:Listen();onChatHide();feed:Update(4)
+            assert(cfg.currentFilter==1 and diskCalls==0)
+            C_ChatInfo={IsLoggingCombat=function() return true,false end}
+            local lines={}
+            feed:Report(function(s) lines[#lines+1]=s end)
+            local report=table.concat(lines,' ')
+            assert(report:find('MSBT combat',1,true) and report:find('Aura applications: off',1,true))
+            assert(report:find('Hostile units selected as sources: off',1,true))
+            assert(report:find('Combat log file: on',1,true) and report:find('Advanced Combat Logging: off',1,true))
+            local watchName
+            ns.SpellIDWindow={WatchBuff=function(_,name) watchName=name end}
+            SlashCmdList.AZEROTHFIELDBOOK('  WatchBuff   Bloodlust  ');assert(watchName=='Bloodlust')
+            function InCombatLockdown() return true end
+            SlashCmdList.AZEROTHFIELDBOOK('log all');assert(cfg.currentFilter==1)
+        ''')
+
     def test_background_feed_two_enemies_filter_replay_and_retention(self):
         lua = cast_client()
         load_feed(lua)
@@ -273,6 +327,9 @@ class CombatFeedTests(unittest.TestCase):
                              'FieldbookShell.lua', 'BestiaryPages.lua', 'BestiaryBook.lua'])
         load_feed(lua)
         lua.execute('''
+            StaticPopupDialogs={}
+            local popupKey
+            function StaticPopup_Show(key) popupKey=key end
             local db={};log:Initialize(db)
             journal=ns.CreateBestiaryJournal(db,function() return 42 end)
             book=ns.CreateBestiaryBook(journal);book:OpenAtUnit('target')
@@ -314,6 +371,15 @@ class CombatFeedTests(unittest.TestCase):
             GameTooltip.SetHyperlink=function(_,value) link=value end
             body.scripts.OnHyperlinkEnter(body,secret);assert(not link)
             body.scripts.OnHyperlinkEnter(body,'spell:27620');assert(link=='spell:27620' and not db.combatLog[1].spellID)
+            assert(details['Linked spell ID']==27620)
+            local function clickLink(value) body.scripts.OnHyperlinkClick(body,value,nil,'LeftButton') end
+            clickLink(secret);clickLink('item:6742');clickLink('spell:6742bad');assert(#db.combatLog==1)
+            clickLink('spell:27620:0:SPELL_INTERRUPT');clickLink('spell:27620')
+            local linked=db.combatLog[2]
+            assert(#db.combatLog==2 and linked.kind=='link' and linked.spellID==27620 and not linked.creatureID)
+            assert(linked.targetID==42 and linked.time==body.entry.time and not journal.entries[42].abilities['Snap Kick'])
+            clickLink('spell:6742:0:SPELL_DISPEL')
+            assert(#db.combatLog==3 and db.combatLog[3].kind=='link' and db.combatLog[3].spellID==6742)
             body.sentence.SetFormattedText=function(self,format,...) self:SetText(string.format(format,...)) end
             C_Spell={GetSpellName=function() return 'Snap Kick' end}
             function GetSchoolString(mask) assert(mask==16);return 'Frost' end
@@ -325,7 +391,14 @@ class CombatFeedTests(unittest.TestCase):
             click(control('Saved spells'))
             log:Record('Mob',secret,secret,nil,'Creature-0-1-2-3-42-a','cast')
             section.combatLog.scripts.OnUpdate(section.combatLog,0.2)
-            hovered('Spell ID');assert(rawequal(args[3],secret) and db.combatLog[2].spellIDRestricted)
+            hovered('Spell ID');assert(rawequal(args[3],secret) and db.combatLog[4].spellIDRestricted)
+            click(control('Clear'));StaticPopupDialogs[popupKey].OnAccept()
+            assert(#db.combatLog==0)
+            click(control('Live feed'))
+            for _,o in ipairs(objects) do
+                if o.fieldLabel=='Combat message' and o:IsVisible() and o.entry and o.entry.kind=='message' then body=o;break end
+            end
+            clickLink('spell:6742');assert(#db.combatLog==1 and db.combatLog[1].spellID==6742)
         ''')
 
 

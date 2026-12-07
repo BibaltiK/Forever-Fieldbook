@@ -412,7 +412,7 @@ function ns.CreateLoreTooltips(journal,settings)
         if revision==journal.revision then return index end
         revision=journal.revision;index={};byIdentity={}
         local function add(title,source,summary,hasText)
-            if not title or title=="" then return end
+            if not title or title=="" or L.IsMail(source) then return end
             index[title]=index[title] or {}
             local record={identity=source.identity,locale=source.locale,
                 complete=summary.complete,missing=summary.missing,hasText=hasText}

@@ -11,7 +11,7 @@ local function public(value) return not (issecretvalue and issecretvalue(value))
 local function available(value)
     return not public(value) or value ~= nil and value ~= ""
 end
-local kinds = {cast="Enemy cast", buff="Buff on creature", debuff="Debuff on you",
+local kinds = {cast="Enemy cast", buff="Buff on creature", debuff="Debuff on you", link="Linked spell",
     control="Control effect on you", interrupted="Your interrupted spell", encounter="Encounter summary", recap="Death recap damage"}
 local targetUnits = {"target", "mouseover", "targettarget"}
 local targetLabels = {target="Selected target", mouseover="Mouseover", targettarget="Target's target"}
@@ -163,7 +163,7 @@ function log:SnapshotTargets(entry)
     end
 end
 
-function log:Record(creature, id, name, key, creatureGUID, kind, npcID)
+function log:Record(creature, id, name, key, creatureGUID, kind, npcID, message)
     if ns.InitializationBlocked then return end
     if public(id) and (type(id) ~= "number" or id <= 0) then
         if not available(name) then return end
@@ -193,9 +193,15 @@ function log:Record(creature, id, name, key, creatureGUID, kind, npcID)
     end
     local added = not entry
     if added then
-        entry = { time = date("%Y-%m-%d %H:%M:%S"), kind = kind }
-        -- A post-fight summary has no target snapshot from the original fight.
-        if kind ~= "encounter" and kind ~= "recap" then self:SnapshotTargets(entry) end
+        entry = { time = message and message.time or date("%Y-%m-%d %H:%M:%S"), kind = kind }
+        if message then
+            for _, unit in ipairs(targetUnits) do
+                capture(entry, unit, self:Field(message, unit))
+                entry[unit.."ID"] = message[unit.."ID"]
+            end
+        elseif kind ~= "encounter" and kind ~= "recap" then
+            self:SnapshotTargets(entry)
+        end
         entries[#entries + 1] = entry
         if key then
             local old = keys[nextKey]
@@ -348,6 +354,11 @@ function log:CreateDrawer(section, book, journal, selectCreature, reviewSpell)
         control:SetScript("OnHide", hideRestriction)
         return control
     end
+    local function linkedSpellID(link)
+        if not public(link) or type(link) ~= "string" then return end
+        local id = tonumber(link:match("^spell:(%d+):") or link:match("^spell:(%d+)$"))
+        if id and id > 0 and id <= 2147483647 then return id end
+    end
     local function addRow(i)
         local y = -44 - (i - 1) * rowHeight
         rows[i] = {time=field(14,y,142), creature=field(160,y,158,"GameFontHighlight"),
@@ -380,10 +391,27 @@ function log:CreateDrawer(section, book, journal, selectCreature, reviewSpell)
             if body.SetHyperlinksEnabled then
                 body:SetHyperlinksEnabled(true)
                 body:SetScript("OnHyperlinkEnter", function(self, linkData)
-                    if public(linkData) and type(linkData)=="string" and linkData:match("^spell:%d+")
-                        and GameTooltip and GameTooltip.SetHyperlink then
+                    local id = linkedSpellID(linkData)
+                    if id and GameTooltip and GameTooltip.SetHyperlink then
                         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                         GameTooltip:SetHyperlink(linkData)
+                        detail("Linked spell ID", id)
+                        local saved = self.entry and self.entry.savedLinks and self.entry.savedLinks[id]
+                        GameTooltip:AddLine(saved and "Saved in the combat log." or "Click to save this spell ID.", 0.5, 0.82, 1)
+                        GameTooltip:Show()
+                    end
+                end)
+                body:SetScript("OnHyperlinkClick", function(self, linkData, _, button)
+                    local id, message = linkedSpellID(linkData), self.entry
+                    if button ~= "LeftButton" or not id or not message or message.kind ~= "message"
+                        or ns.InitializationBlocked or message.savedLinks and message.savedLinks[id] then return end
+                    if log:Record(nil, id, nil, nil, nil, "link", nil, message) then
+                        message.savedLinks = message.savedLinks or {}
+                        message.savedLinks[id] = true
+                        if GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(self) then
+                            GameTooltip:AddLine("Saved spell ID " .. id .. ".", 0.5, 0.82, 1)
+                            GameTooltip:Show()
+                        end
                     end
                 end)
                 body:SetScript("OnHyperlinkLeave", hideRestriction)
@@ -419,7 +447,7 @@ function log:CreateDrawer(section, book, journal, selectCreature, reviewSpell)
     local function renderLive(row, e)
         row.spellID:Hide(); row.spellName:Hide(); row.idLabel:Hide()
         row.idHover:Hide(); row.nameHover:Hide()
-        row.time:SetText(e.time)
+        row.time:SetText(e.time:sub(-8))
         local unit = available(log:Field(e,"target")) and "target" or "mouseover"
         local name = log:Field(e,unit)
         local targetID = e[unit.."ID"]
@@ -462,14 +490,15 @@ function log:CreateDrawer(section, book, journal, selectCreature, reviewSpell)
             elseif e then
                 if row.liveBody then row.liveBody:Hide() end
                 watchMissingName(e)
-                row.time:SetText(kinds[e.kind] and (e.time:sub(-8) .. "  " .. kinds[e.kind]) or e.time)
+                local kindLabel = e.kind == "buff" and "Buff on" or kinds[e.kind]
+                row.time:SetText(kindLabel and (e.time:sub(-8) .. "  " .. kindLabel) or e.time)
                 renderField(row.creature, row.link, e, "creature", e.kind=="interrupted" and "Unknown interrupter" or e.kind=="control" and "Unknown source" or "Unknown creature",
                     linked and 0.5 or 0.75, linked and 0.82 or 0.8, linked and 1 or 0.8)
                 renderField(row.spellID, row.idHover, e, "spellID", "Unavailable", 0.75, 0.8, 0.8)
                 renderField(row.spellName, row.nameHover, e, "spellName", "Name unavailable", 1, 0.82, 0.4)
             end
         end
-        empty:SetText(showLive and "Waiting for messages from your combat-log filter." or "No abilities recorded.")
+        empty:SetText(showLive and "Waiting for Blizzard combat messages. Use /fieldbook log to check the filter." or "No abilities recorded.")
         empty:SetShown(high < low)
         status:SetText(high >= low and (math.max(1,first-low-pageSize+2) .. "–" .. (first-low+1) .. " of " .. (high-low+1)) or "")
         newer:SetEnabled(first < high)
@@ -510,6 +539,9 @@ function log:CreateDrawer(section, book, journal, selectCreature, reviewSpell)
                 for i = #entries, 1, -1 do
                     liveFields[entries[i]] = nil
                     entries[i] = nil
+                end
+                if feed then
+                    for i = feed.first, feed.last do feed.entries[i].savedLinks = nil end
                 end
                 missingNames = {}
                 for key in pairs(recent) do recent[key] = false end

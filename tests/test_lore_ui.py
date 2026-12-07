@@ -53,6 +53,20 @@ def new_lore_ui():
 
 
 class LoreUITests(unittest.TestCase):
+    def test_mail_subject_sender_and_envelope_in_reused_catalogue_rows(self):
+        self.lua.execute("""
+            local e=assert(j:CopyMail('Supply order','Test Courier','Your order is ready.'))
+            c:Select(e.id)
+            local row=m.rows[1]
+            assert(row.icon:GetTexture()==L.MAIL_ICON and row.name:GetText()=='Supply order')
+            assert(row.context:GetText():find('Mail',1,true))
+            assert(m.reader.header:GetText():find('From: Test Courier',1,true))
+            assert(m.reader.header:GetText():find('Source type: Mail',1,true))
+            assert(m.reader.text:GetText()=='Your order is ready.')
+            writing('A book');c:Refresh()
+            assert(row.name:GetText()=='A book' and row.icon:GetTexture()~=L.MAIL_ICON)
+        """)
+
     def test_quest_item_type_is_shown_with_local_and_reported_source_text(self):
         lua = new_lore_ui()
         lua.execute('''

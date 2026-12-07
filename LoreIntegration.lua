@@ -97,7 +97,8 @@ function ns.InitializeLore(shell,settings,sources)
     journal.onRecorded=function(entry)
         local title=entry.title:gsub("[\r\n]+"," ")
         local automatic=L.IsAutomatic(entry)
-        local message="|cffffd100[Recorded]|r |cff80d0ff"..shell.sections.lore.definition.title..":|r |cffffffff"..L.AutomaticLabel(title,automatic).."|r |cff999999("..(kindNames[entry.kind] or "Lore")..")|r"
+        local kindName=L.IsMail(entry) and "Mail" or kindNames[entry.kind] or "Lore"
+        local message="|cffffd100[Recorded]|r |cff80d0ff"..shell.sections.lore.definition.title..":|r |cffffffff"..L.AutomaticLabel(title,automatic).."|r |cff999999("..kindName..")|r"
         if eventJournal and eventJournal.RecordEvent then
             eventJournal:RecordEvent(message,{kind="lore-recorded",loreID=entry.id,loreKind=entry.kind,origin=entry.origin,automatic=automatic})
         end
@@ -107,6 +108,7 @@ function ns.InitializeLore(shell,settings,sources)
     if ns.CreateLoreTooltips then tracking.tooltips=ns.CreateLoreTooltips(journal,ns.LoreSettings.db) end
     ns.LoreSettings.tracking=tracking
     local controller=ns.CreateLoreBook(journal,tracking,shell)
+    if ns.InitializeLoreMail then ns.LoreSettings.refreshMail=ns.InitializeLoreMail(journal,ns.LoreSettings.db) end
     ns.RegisterLoreReferences(controller,shell,sources)
     return controller
 end

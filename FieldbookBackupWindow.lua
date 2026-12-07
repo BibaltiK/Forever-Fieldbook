@@ -298,8 +298,9 @@ local function build()
     if ns.UIScale then ns.UIScale:Register(frame) end
     frame:Hide()
 end
-function ns.OpenFieldbookBackups()
+function ns.OpenFieldbookBackups(strata)
     build();invalidate();setText("");importParts={}
     status("Save a full backup, select a saved copy, or start an import. Nothing is replaced before confirmation.")
+    frame:SetFrameStrata(strata or "MEDIUM")
     list();frame:Show();frame:Raise()
 end

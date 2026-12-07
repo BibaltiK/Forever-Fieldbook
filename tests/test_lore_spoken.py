@@ -70,6 +70,8 @@ class LoreSpokenTests(unittest.TestCase):
 
     def test_no_title_only_live_reader_or_personal_note_playback(self):
         self.lua.execute('''
+            local mail=assert(j:CopyMail('Observed title','Test Courier','Recorded first page'))
+            c:Select(mail.id);assert(not m.spoken:IsShown())
             local e=recorded()
             ItemTextGetText=function() error('Must not inspect the live book') end
             e.pages[1].raw='Different words under the same title'

@@ -1,5 +1,42 @@
 # Forever target-aura access findings
 
+## Gordunni Mage-Lord and Bloodlust (7 December 2026)
+
+### What survived the fight
+
+The level 45 Gordunni Mage-Lord in Feralas is NPC **5239**. On Forever build **1.60.1.71309**, the saved character logs contained **26 cast rows** for that NPC. Every one had a restricted spell name and ID. There were zero buff rows for 5239 and zero saved spell rows containing ID 6742. Its unlocked account Bestiary entry listed Fireball and Flamestrike. A manual assignment of 6742 belonged to Grel'borg the Miser. There was no `WoWCombatLog*.txt` in the Forever Logs folder. Bloodlust 6742 fits the report, but the surviving records cannot identify which spell the Mage-Lord used on this pull. [Bloodlust spell record](https://www.wowhead.com/forever/spell=6742/bloodlust)
+
+### Why MSBT appears
+
+Blizzard's own saved `Blizzard_CombatLog_Filters.currentFilter` selected profile 3, **MSBT combat**. Its source flags included the player and pet, its settings hid buffs, and its event list omitted successful casts, aura applications and aura refreshes. Fieldbook listens to Blizzard's filtered `COMBAT_LOG_MESSAGE`. It has no dependency on MSBT. That profile filters the live sentences. The Bestiary's saved cast and aura observations come from separate unit events and APIs. An instant can lack both a cast bar and a delivered success event. The saved data does not show which events WoW delivered for Bloodlust. [Blizzard's native filters](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_CombatLog/Mainline/Blizzard_CombatLog.lua) · [Combat message payload](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/CombatLogSecureDocumentation.lua)
+
+### Capture the next application in game
+
+1. Outside combat, use `/fieldbook log all` to select **Fieldbook All**. This profile enables every event and unit group in Blizzard's filter controls, including enemy casts and beneficial auras. It affects Blizzard's tab and the Bestiary feed. Switch back with Blizzard's filter buttons. `/fieldbook log` shows which profile is active, whether messages are arriving, and what the last target aura update exposed. [Blizzard's filter processor](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_CombatLogProcessor/Blizzard_CombatLogProcessor.lua)
+2. Use `/fieldbook watchbuff Bloodlust` and keep the Mage-Lord targeted. Use the spell name in your client language. While armed, the addon checks on target aura updates and retries once a second. The named lookup can return a public aura even if a broader query fails. WoW can also withhold the named result. A readable returned ID is printed in chat and saved as **Buff on Gordunni Mage-Lord**. A hidden caster stays unknown. `/fieldbook watchbuff` shows status and `/fieldbook watchbuff off` cancels. [Named aura lookup](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitAuraDocumentation.lua) · [Aura access conditions](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/SecretPredicatesDocumentation.lua)
+3. In **Bestiary → Combat Log → Live feed**, hover a readable spell link for its ID or left-click it to keep it in **Saved spells**. A sentence can contain two spells, for example a dispel and the aura it removed. Click the spell you want. The resulting **Linked spell** keeps the original time and target context. Only an independent observation can establish a caster or buff recipient. The native sentence itself is opaque to addons. [Blizzard's spell and extra-spell formatting](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_CombatLogProcessor/Blizzard_CombatLogProcessor.lua)
+
+The watch also prints a labelled **AFB** observation in Blizzard's Combat Log tab. The ordinary event handlers still capture readable casts, aura additions and named or unidentified buffs. A changed instance can yield an aura when enumeration misses it. If an observed target buff has a restricted ID, the saved row can be enriched when that same instance becomes readable. Offline tests exercise these paths, including a named lookup returning two different IDs for Bloodlust. Replaying the saved MSBT profile through Blizzard's cached Forever filter code verified selection of all 52 event types and seven unit groups, for both sources and recipients. Verification of the actual Mage-Lord ID needs a fresh live observation. [Aura tests](test_spell_id_window.py) · [Saved-spell and reload tests](test_bestiary_combat_log.py) · [Blizzard source snapshot](https://github.com/Gethe/wow-ui-source/tree/c6e89983189e4f626f549204a23c2d2bea93080a/Interface/AddOns/Blizzard_CombatLog)
+
+### Standard file logging
+
+Leave **Advanced Combat Logging** off. Type `/combatlog` before the fight and check that the game says logging started. Type it again after the fight to stop. This writes WoW's event records independently of the visible chat filter. Fieldbook's `/fieldbook log` reports both settings. From the `_forever_` directory, this PowerShell command searches the standard logs for the spell and the NPC together. Substitute the localized spell name if needed. [Blizzard's slash command](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_ChatFrameBase/Shared/SlashCommands.lua) · [File logging status](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/ChatInfoDocumentation.lua)
+
+```powershell
+Select-String -Path .\Logs\WoWCombatLog*.txt -SimpleMatch 'Bloodlust' |
+    Where-Object { $_.Line -match '-5239-' }
+```
+
+On a `SPELL_AURA_APPLIED` or `SPELL_AURA_REFRESH` row, check the **destination** GUID for NPC 5239 and read the number immediately before the aura name. Identical source and destination GUIDs establish self-application. On `SPELL_CAST_SUCCESS`, check the **source** GUID. A dispel can also identify the removed buff in its second spell ID/name pair. Aura removal alone establishes that the creature had the aura. File logging has to be active when the event occurs. [Forever combat-file reader](https://github.com/bufurd/forever-combat-reader/blob/main/server.js)
+
+### What the damage meter can recover
+
+After combat, Fieldbook reads retained sessions through `C_DamageMeter.GetAvailableCombatSessions`, `GetCombatSessionFromID` and `GetCombatSessionSourceFromID`. A session can identify the Mage-Lord and group damage, healing and absorbed amounts by spell ID. Incoming damage and avoidable damage need an identifiable attacker from that same encounter. The enemy damage-taken roster identifies victims. A hit against the Mage-Lord gives no evidence that he cast that attack. [Damage-meter API and record fields](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/DamageMeterDocumentation.lua)
+
+The meter has no category for gaining or refreshing a haste aura. Melee swings, an interrupt count or a dispel total cannot establish which Bloodlust variant the creature had or who applied it. The reader imports attributable damage, healing and absorbs, deduplicates overlapping categories, and leaves the other totals in Blizzard's meter. `/fieldbook encounters` reports the last scan and `/fieldbook scan` retries outside combat. [Blizzard's meter categories](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/DamageMeterConstantsDocumentation.lua) · [Meter attribution tests](test_encounters.py)
+
+## September 2026 target-aura tests
+
 Observed in game on 2026-09-24: both GetAuraSlots and GetAuraDataByIndex
 throw "Auras cannot be accessed when secret while tainted by 'AzerothFieldbook'".
 No aura table or spell ID reaches the display. This differs from cast APIs

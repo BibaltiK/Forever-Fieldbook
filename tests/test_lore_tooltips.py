@@ -49,6 +49,14 @@ def client(fallback=False):
 
 
 class LoreTooltipTests(unittest.TestCase):
+    def test_mail_subject_does_not_discover_the_world_book_with_that_title(self):
+        lua = client()
+        lua.execute("""
+            local title='The Guardians of Tirisfal'
+            assert(j:CopyMail(title,'A correspondent','A personal letter'))
+            assert(hover(title,175735)=='[AFB] Chronicle: Unread')
+        """)
+
     def test_unstored_capture_rename_delete_and_reload(self):
         lua = client()
         lua.execute(r'''

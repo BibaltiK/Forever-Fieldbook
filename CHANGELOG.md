@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.51.0 - 2026-12-07
+
+- Added **Copy** beside **Reply** in the default mail window. Lorekeeper’s Chronicle stores the letter’s subject, sender, and full text as a **Mail** writing with an envelope icon. The Copy envelope turns grey for archived text, and a repeat click shows a duplicate message. **Automatically record mail I open** is available under **Options → Journals** and starts off.
+- The Bestiary’s **Combat Log** button now uses the collapsed ability editor’s footer position when an observation panel is open.
+- Bestiary’s **Combat Log → Saved spells** now saves a readable buff ID when WoW hides the caster. **Buff on** identifies the recipient and leaves the caster unknown. The log can fill in an existing row when WoW reveals the ID for the same active buff later.
+- Added `/fieldbook log all` to select all event types and unit groups available in Blizzard’s Combat Log, including enemy buffs. `/fieldbook log` reports the active profile, message delivery, file logging, Advanced Combat Logging and target aura updates.
+- Added `/fieldbook watchbuff <name>` to print and save the ID of an active buff on the targeted NPC when WoW allows the named lookup. A readable spell link in the Bestiary live feed can also be clicked to save its exact ID with the original target context.
+- Target aura updates can recover a changed buff by its instance ID when enumeration misses it. The encounter reader also checks avoidable damage and absorbs, counting each enemy spell once per session.
+- Added an expandable **Azeroth Fieldbook** entry under **Options → AddOns**. Choose which Fieldbook tabs to show on the main page, or expand it for General, Journals and Data. Both menus reflect changes immediately. In the book, the tab choices are still under Journals.
+- The Bestiary now records **Calls allies** from the “calls for help!” emote used by creatures such as Gordunni Warlord.
+
+- Backup dialogs opened from the AddOns settings use the appropriate window layer. Archived mail is excluded from Spoken playback and world-readable hints.
+- Updated the README and technical notes, and added regression coverage for mail capture, settings synchronization, layout, combat diagnostics, and encounter attribution.
+
 ## v0.50.1 - 2026-12-06
 
 - Fixed a Lorekeeper’s Chronicle gap affecting *Legends of the Gurubashi, Volume 3* and other writings marked **Unread**. Right-clicking a recognized item or world object carries its name and available ID into the reader. Single-page texts and delayed pages can now be archived even when WoW drops the ID or shows a different heading.

@@ -3,7 +3,7 @@
 ## IconTexture: Interface\Icons\INV_Misc_Book_02
 ## Notes: A personal monster journal for World of Warcraft.
 ## Author: Spinkler
-## Version: 0.50.1
+## Version: 0.51.0
 ## X-Curse-Project-ID: 1708795
 ## OptionalDeps: ShardSource
 ## SavedVariablesPerCharacter: AzerothFieldbookDB, AzerothFieldbookGatheringDB, AzerothFieldbookAtlasDB, AzerothFieldbookAnglingDB, AzerothFieldbookLedgerDB, AzerothFieldbookTreasureDB, AzerothFieldbookLoreDB, AzerothFieldbookAnnalsDB
@@ -86,6 +86,7 @@ TreasureBook.lua
 LoreJournal.lua
 LoreSettings.lua
 LoreTracking.lua
+LoreMail.lua
 LoreTooltips.lua
 LoreReports.lua
 LoreReportUI.lua
@@ -103,6 +104,7 @@ AnnalsBook.lua
 AnnalsIntegration.lua
 FieldbookSections.lua
 BestiaryPages.lua
+FieldbookSettings.lua
 BestiaryModelProbe.lua
 BestiaryAnimations.lua
 BestiaryBook.lua
