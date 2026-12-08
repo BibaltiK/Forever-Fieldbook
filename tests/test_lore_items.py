@@ -46,6 +46,27 @@ def item_client():
 
 
 class LoreItemTests(unittest.TestCase):
+    def test_picture_only_and_illustrated_writings_in_the_native_reader(self):
+        lua = item_client()
+        lua.execute(r'''
+            local art='<HTML><BODY><P><IMG src="Interface/Pictures/Linken" /></P></BODY></HTML>'
+            book.title='Faded Photograph';itemName=book.title;itemID=11108;book.pages={art}
+            begin(0);step(1);assert(not writing() and t:GetStatus():find('illustration'))
+            assert(t:CaptureCurrent());step(1);assert(not writing());close()
+            openerGUID=nil;function ItemTextGetCreator() return nil end;book.pages={''}
+            begin(0);step(1);assert(not writing());close();openerGUID='Item-0-12345'
+            itemID=900009;itemName='Unlisted album';book.title=itemName
+            for _,page in ipairs({art,'  |TA photo:32|t  ','|Aan-atlas:32:32|a'}) do
+                book.pages={page};begin(0);step(1);assert(not writing());close()
+            end
+            book.pages={art..'A real caption'};begin(0);step(1)
+            assert(writing().pages[1].raw==book.pages[1]);close();assert(j:Delete(writing().id))
+            book.pages={art,'The written page'};function ItemTextHasNextPage() return book.page<#book.pages end
+            begin();step(1);book.page=2;t:Event('ITEM_TEXT_READY');step(1)
+            local e=assert(writing());assert(e.pages[1].raw==art and e.pages[2].raw=='The written page')
+            assert(j:WritingSummary(e).complete)
+        ''')
+
     def test_gurubashi_volume_without_an_item_opener(self):
         lua = item_client()
         lua.execute('''
@@ -251,21 +272,36 @@ class LoreItemTests(unittest.TestCase):
                 for id,bookID in pairs(owners) do
                     local work=assert(corpus.books[bookID])
                     local source=sourceKind..':'..id
-                    assert(titleOf(id)==work.title,source..' catalogue mismatch: '..work.title)
                     book.title=work.title;book.pages={}
-                    for n,pageID in ipairs(work.pages) do book.pages[n]=assert(corpus.pages[pageID].text) end
-                    assert(hints:Status(work.title,id,sourceKind)=='[AFB] Chronicle: Unread',source)
+                    local hasText=false
+                    for n,pageID in ipairs(work.pages) do
+                        local raw=assert(corpus.pages[pageID].text)
+                        book.pages[n]=raw
+                        if ns.Lore.Plain(raw):find('%S') then hasText=true end
+                    end
+                    if isItem then assert(ns.Lore.IsPictureOnlyItem(id)==(not hasText),source) end
+                    if hasText then
+                        assert(titleOf(id)==work.title,source..' catalogue mismatch: '..work.title)
+                        assert(hints:Status(work.title,id,sourceKind)=='[AFB] Chronicle: Unread',source)
+                    else
+                        assert(isItem and not titleOf(id) and not hints:Status(work.title,id,sourceKind),source)
+                    end
                     if isItem then
                         openerGUID=nil;itemID=id;itemName=work.title;useBag()
                     else openerGUID='GameObject-0-1-2-3-'..id..'-ABC' end
                     begin();step(1)
                     for n=2,#book.pages do book.page=n;t:Event('ITEM_TEXT_READY');step(1) end
-                    local e=assert(writing(),source..' '..t:GetStatus())
-                    assert(e.identity==source,source..' archived as '..e.identity)
-                    assert(j:WritingSummary(e).complete,source..' '..t:GetStatus()..' ('..pageCount(e)..'/'..#book.pages..')')
-                    assert(pageCount(e)==#book.pages and not hints:Status(work.title,id,sourceKind),source)
-                    for n,raw in ipairs(book.pages) do assert(e.pages[n].raw==raw,source..' page '..n) end
-                    close();assert(j:Delete(e.id))
+                    local e=writing()
+                    if hasText then
+                        assert(e,source..' '..t:GetStatus())
+                        assert(e.identity==source,source..' archived as '..e.identity)
+                        assert(j:WritingSummary(e).complete,source..' '..t:GetStatus()..' ('..pageCount(e)..'/'..#book.pages..')')
+                        assert(pageCount(e)==#book.pages and not hints:Status(work.title,id,sourceKind),source)
+                        for n,raw in ipairs(book.pages) do assert(e.pages[n].raw==raw,source..' page '..n) end
+                    else
+                        assert(not e,source..' created a writing for a picture')
+                    end
+                    close();if e then assert(j:Delete(e.id)) end
                 end
             end
         ''')

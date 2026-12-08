@@ -55,6 +55,79 @@ def client(account=False):
 
 
 class AutomaticBuffTests(unittest.TestCase):
+    def test_enrage_emote_cast_and_buff_record_each_discovery_once(self):
+        for first in ('emote', 'cast', 'buff'):
+            with self.subTest(first=first):
+                lua = client()
+                lua.execute("""
+                    local first=...
+                    units.target.name="Un'Goro Stomper"
+                    C_Spell.GetSpellName=function(id) if id==8599 then return 'Enrage' end end
+                    fire('PLAYER_TARGET_CHANGED')
+                    journal:SetEntryConfirmed(42,true)
+                    journal:SetSpellFeedback(false)
+                    messages={}
+                    local function observe(kind)
+                        if kind=='emote' then
+                            fire('CHAT_MSG_MONSTER_EMOTE','%s becomes enraged!',units.target.name)
+                        elseif kind=='cast' then
+                            fire('UNIT_SPELLCAST_SUCCEEDED','target','cast-guid',8599)
+                        else
+                            auras.target={buff(8599,'Enrage','target')}
+                            fire('UNIT_AURA','target')
+                        end
+                    end
+                    observe(first)
+                    local source=first=='emote' and 'monsterEmote' or 'observedSpell'
+                    assert(entry().behaviours.Enrages and entry().behaviourSources.Enrages==source)
+                    if first=='emote' then assert(not next(entry().abilities)) end
+                    for _,kind in ipairs({'emote','cast','buff'}) do observe(kind) end
+                    local spell=entry().abilities.Enrage
+                    assert(spell.spellID==8599 and spell.state=='confirmed' and entry().confirmed)
+                    assert(#messages==1 and messages[1]:find('Enrages',1,true))
+                    local traitCount,abilityCount=0,0
+                    for _,event in ipairs(journal:GetEventLog().entries) do
+                        local d=event.details
+                        if d.kind=='behaviour' then
+                            traitCount=traitCount+1
+                            assert(d.behaviour=='Enrages' and d.source==source)
+                            if first~='emote' then assert(d.spellID==8599 and d.identity==first) end
+                        elseif d.spellID==8599 then abilityCount=abilityCount+1 end
+                    end
+                    assert(traitCount==1 and abilityCount==1)
+                    local snapshot=assert(journal:CreateBackup())
+                    local backup=assert(ns.BestiaryBackups.Decode(assert(ns.BestiaryBackups.Encode(snapshot))))
+                    assert(backup.bestiary.entries[42].behaviourSources.Enrages==source)
+                    assert(journal:RestoreBackup(backup))
+                    fire('ADDON_LOADED','AzerothFieldbook')
+                    assert(entry().behaviours.Enrages and entry().behaviourSources.Enrages==source)
+                    local events=#journal:GetEventLog().entries
+                    observe('cast');observe('emote')
+                    assert(#journal:GetEventLog().entries==events)
+                """, first)
+
+    def test_enrage_spell_evidence_requires_the_exact_id_and_a_fresh_observation(self):
+        lua = client()
+        lua.execute("""
+            fire('PLAYER_TARGET_CHANGED')
+            auras.target={buff(8598,'Enrage','target'),buff(8599,'Enrage','player'),buff(secret,'Enrage')}
+            fire('UNIT_AURA','target')
+            assert(not entry().behaviours.Enrages)
+            assert(journal:AssignObservedAbility(42,8599,'buff'))
+            assert(not entry().behaviours.Enrages)
+            journal:SetAutoRecordAbilities(false)
+            auras.target={buff(8599,'Enrage','target')}
+            fire('UNIT_AURA','target')
+            assert(not entry().behaviours.Enrages)
+            journal:SetAutoRecordAbilities(true)
+            fire('UNIT_AURA','target')
+            assert(entry().behaviours.Enrages and entry().behaviourSources.Enrages=='observedSpell')
+            assert(journal:SetBehaviour(42,'Enrages',false))
+            journal:SetEntryConfirmed(42,true)
+            fire('UNIT_AURA','target')
+            assert(entry().behaviours.Enrages and not entry().ignoredBehaviours.Enrages)
+        """)
+
     def test_legacy_name_dismissal_is_superseded_by_verified_buff_id(self):
         lua = client(account=True)
         lua.execute('''

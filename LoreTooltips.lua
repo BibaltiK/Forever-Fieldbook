@@ -263,7 +263,6 @@ local items={
     [9282]="Blue Punch Card",
     [9316]="Prismatic Punch Card",
     [9329]="A Short Note",
-    [9330]="Snapshot of Gammerita",
     [9542]="Simple Letter",
     [9543]="Simple Rune",
     [9544]="Simple Memorandum",
@@ -307,7 +306,6 @@ local items={
     [10832]="Fel Tracker Owner's Manual",
     [10839]="Crystallized Note",
     [10840]="Crystallized Note",
-    [11108]="Faded Photograph",
     [11125]="Grape Manifest",
     [11368]="Bolvar's Decree",
     [11482]="Crystal Pylon User's Manual",
@@ -330,7 +328,6 @@ local items={
     [13158]="Words of the High Chief",
     [13202]="Extended Annals of Darrowshire",
     [13507]="Cliffwatcher Longhorn Report",
-    [14679]="Of Love and Family",
     [15790]="Studies in Spirit Speaking",
     [15847]="Quel'Thalas Registry",
     [15998]="Lewis' Note",
@@ -366,7 +363,6 @@ local items={
     [20678]="Decoded Twilight Text",
     [20679]="Decoded Twilight Text",
     [20949]="Magical Ledger",
-    [21037]="Crude Map",
     [21130]="Diary of Weavil",
     [21142]="From the Desk of Lord Victor Nefarius",
     [21314]="Metzen's Letters and Notes",
@@ -385,13 +381,31 @@ local items={
     [23013]="Sealed Research Report",
     [23016]="Sealed Research Report",
 }
-local titles,titleCounts={},{}
+-- These items open the same reader, but none of their pages contains text.
+-- The corpus test checks every page, including for books that mix text and art.
+local pictureItems={
+    [9330]="Snapshot of Gammerita",
+    [11108]="Faded Photograph",
+    [14679]="Of Love and Family",
+    [21037]="Crude Map",
+}
+local titles,titleCounts,itemIDsByTitle={},{},{}
 function L.IsReadableItem(id) return L.Public(id) and items[id]~=nil end
 function L.ReadableItemTitle(id) return items[id] end
+function L.IsPictureOnlyItem(id,englishTitle)
+    if not L.Public(id) then return false end
+    if id then return pictureItems[id]~=nil end
+    if englishTitle then
+        for _,title in pairs(pictureItems) do if title==englishTitle then return true end end
+    end
+    return false
+end
 for _,title in pairs(objects) do titles[title]=true end
 for _,registry in ipairs({objects,items}) do
     for _,title in pairs(registry) do titleCounts[title]=(titleCounts[title] or 0)+1 end
 end
+for id,title in pairs(items) do if titleCounts[title]==1 then itemIDsByTitle[title]=id end end
+function L.UniqueReadableItemID(title) return itemIDsByTitle[title] end
 function L.IsReadableObjectTitle(title) return titles[title]==true end
 function L.IsReadableTitle(title) return titleCounts[title]~=nil end
 
@@ -413,10 +427,13 @@ function ns.CreateLoreTooltips(journal,settings)
         revision=journal.revision;index={};byIdentity={}
         local function add(title,source,summary,hasText)
             if not title or title=="" or L.IsMail(source) then return end
-            index[title]=index[title] or {}
             local record={identity=source.identity,locale=source.locale,
                 complete=summary.complete,missing=summary.missing,hasText=hasText}
-            table.insert(index[title],record)
+            -- An item sighting cannot identify a world object of the same name.
+            if source.sourceKind~='item-tooltip' then
+                index[title]=index[title] or {}
+                table.insert(index[title],record)
+            end
             if source.identity then
                 byIdentity[source.identity]=byIdentity[source.identity] or {}
                 table.insert(byIdentity[source.identity],record)
@@ -448,24 +465,18 @@ function ns.CreateLoreTooltips(journal,settings)
         end
         return index
     end
-    function t:Status(name,id,sourceKind)
-        if paused() or settings.showTooltips==false or journal.readOnly or journal.invalid>0 then return end
+    local function lookup(name,id,sourceKind,locale)
+        if journal.readOnly or journal.invalid>0 or sourceKind=='item' and not L.IsReadableItem(id) then return end
         local known=archive()
-        local locale=L.Read(GetLocale) or "unknown"
         local english=locale=="enUS" or locale=="enGB"
-        sourceKind=sourceKind or 'gameobject'
         local registry=sourceKind=='item' and items or objects
         local canonical=english and registry[id]
-        if sourceKind=='item' then
-            -- A book-like name or a generic readable flag alone also matches
-            -- player correspondence. Only predefined lore item IDs qualify.
-            if not registry[id] then return end
-        elseif not registry[id] and not (english and titles[name]) and not known[name]
+        if not registry[id] and not (english and titles[name]) and not known[name]
             and not (id and byIdentity['gameobject:'..id]) then return end
         -- An anonymous capture of e.g. Crystallized Note cannot establish
         -- which of the two distinct items with that title was opened.
         local needsID=id and (titleCounts[registry[id] or name] or 0)>1
-        local stored,missing=false
+        local stored,listed,missing=false,false
         for _,records in ipairs({known[name] or {},canonical~=name and known[canonical] or {},
             id and byIdentity[sourceKind..':'..id] or {}}) do
             for _,e in ipairs(records) do
@@ -474,18 +485,23 @@ function ns.CreateLoreTooltips(journal,settings)
                 if (not typed and not needsID or kind==sourceKind and (not id or tonumber(sourceID)==id))
                     and (not e.locale or e.locale=="" or e.locale==locale) then
                     if e.complete then return nil,true end
+                    listed=listed or typed
                     stored=stored or e.hasText
                     if #e.missing>0 and (not missing or #e.missing<#missing) then missing=e.missing end
                 end
             end
         end
         if missing then return "[AFB] Chronicle: Missing pages ("..table.concat(missing,", ")..")",false end
-        if not stored then return "[AFB] Chronicle: Unread",false end
+        if not stored then return "[AFB] Chronicle: Unread",false,not listed end
         return nil,true
+    end
+    function t:Status(name,id,sourceKind)
+        if paused() or settings.showTooltips==false then return end
+        return lookup(name,id,sourceKind or 'gameobject',L.Read(GetLocale) or "unknown")
     end
     local function tooltipSource(tooltip,data,atClick)
         if data~=nil and (not L.Public(data) or type(data)~='table' or not L.Public(data.type)) then return end
-        data=data or L.Read(tooltip.GetTooltipData,tooltip)
+        data=data or L.Read(tooltip.GetPrimaryTooltipData or tooltip.GetTooltipData,tooltip)
         local kinds=Enum and Enum.TooltipDataType or {}
         local sourceKind
         if L.Public(data) and type(data)=='table' and L.Public(data.type) and kinds.Item and data.type==kinds.Item then
@@ -530,15 +546,26 @@ function ns.CreateLoreTooltips(journal,settings)
         pcall(GameTooltip.HookScript,GameTooltip,"OnTooltipCleared",clear)
     end
     function t:Append(tooltip,data)
+        if not tooltip or (tooltip~=GameTooltip and tooltip~=ItemRefTooltip) or paused() or L.Read(tooltip.IsForbidden,tooltip) then return end
+        local info=L.Read(tooltip.GetProcessingTooltipInfo,tooltip)
+        if type(info)=='table' and (not L.Public(info.append) or info.append) then return end
         if tooltip==GameTooltip then displayed=nil end
-        if not tooltip or (tooltip~=GameTooltip and tooltip~=ItemRefTooltip) or paused() or settings.showTooltips==false then return end
         local sourceKind,id,name=tooltipSource(tooltip,data)
         if not sourceKind then return end
-        local text,stored=self:Status(name,id,sourceKind)
+        local observe=sourceKind=='item' and tooltip==GameTooltip and settings.autoArchiveLore~=false
+        if not observe and settings.showTooltips==false then return end
+        local locale=L.Read(GetLocale) or "unknown"
+        local text,stored,unlisted=lookup(name,id,sourceKind,locale)
+        if observe and unlisted then
+            -- A sighting lists the title. Only a captured page earns a reading
+            -- location or the usual recording notice and Annals discovery.
+            journal:Create('writing',{title=name,sourceTitle=name,sourceName=name,identity='item:'..id,
+                sourceKind='item-tooltip',locale=locale,origin='captured'},true)
+        end
         if tooltip==GameTooltip and (text or stored) then
             displayed={kind=sourceKind,id=id,name=name,owner=L.Read(tooltip.GetOwner,tooltip)}
         end
-        if not text then return end
+        if not text or settings.showTooltips==false then return end
         -- Both the data processor and the fallback hook can see one tooltip.
         -- Check its rendered lines so native rebuilds work without stale flags.
         local count=L.Read(tooltip.NumLines,tooltip)

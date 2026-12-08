@@ -4,11 +4,19 @@ local function paused()
 end
 local function read(fn,...)
     if type(fn)~="function" then return end
-    local v={pcall(fn,...)}
-    if not v[1] then return end
-    for i=2,#v do if issecretvalue and issecretvalue(v[i]) then return end end
-    return unpack(v,2)
+    local ok,value,second=pcall(fn,...)
+    if ok and not (issecretvalue and (issecretvalue(value) or issecretvalue(second))) then return value end
 end
+local function readSources(slot)
+    if type(GetLootSourceInfo)~="function" then return end
+    local sources={pcall(GetLootSourceInfo,slot)}
+    if not sources[1] then return end
+    if issecretvalue then
+        for i=2,#sources do if issecretvalue(sources[i]) then return end end
+    end
+    return sources
+end
+local sourceUnits={"target","mouseover","softenemy"}
 -- Opt-in runtime trace; no saved data, chat spam or restricted-value inspection.
 local diagnostics={enabled=false,rows={}}
 ns.PickpocketDiagnostics=diagnostics
@@ -55,22 +63,50 @@ function ns.StartBestiaryLoot(journal)
             if pending.windowEvidence then moneyContext.expires=nil else moneyContext.expires=pending.at+3 end
         end
     end
-    local function liveState(guid)
-        for _,unit in ipairs({"target","mouseover","softenemy"}) do
-            if read(UnitGUID,unit)==guid then return read(UnitIsDead,unit) end
+    -- The next loot event must see the current target and its current death state.
+    local function liveState(guid,units)
+        for index,token in ipairs(sourceUnits) do
+            local unit=units[index]
+            if not unit then
+                unit={guid=read(UnitGUID,token)}
+                units[index]=unit
+            end
+            if unit.guid==guid then
+                if not unit.checked then
+                    unit.dead=read(UnitIsDead,token)
+                    unit.checked=true
+                end
+                return unit.dead
+            end
         end
     end
     ns.TakePickpocketMoneyContext=function()
         local context=moneyContext
+        local available=context and not context.taken and not context.invalid
+            and (not context.expires or clock()<=context.expires)
+        if not available and not diagnostics.enabled then return end
+        local state=context and liveState(context.guid,{})
         diagnostics:Log("cash context requested: cast/confirmed/taken/invalid/expires/alive",
             context and context.cast,context and context.confirmed,context and context.taken,
-            context and context.invalid,context and context.expires,context and liveState(context.guid))
-        if context and liveState(context.guid)==false and not context.taken and not context.invalid
-            and (not context.expires or (read(GetTime) or 0)<=context.expires) then
+            context and context.invalid,context and context.expires,state)
+        if available and state==false then
             diagnostics:Log("cash context accepted",context.cast)
             context.taken=true
             return context
         end
+    end
+    local function sourceSample(corpses,units,guid)
+        if type(guid)~="string" or (pending and (pending.guid~=guid or pending.failed)) then return end
+        if corpses[guid] then return corpses[guid] end
+        local id=tonumber(guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-"))
+        local entry=id and journal.entries[id]
+        if not entry or not entry.personalEncountered then return end
+        local pocket=pending~=nil
+        local living=liveState(guid,units)==false
+        if pocket~=living then return end
+        local sample={id=id,entry=entry,items={},pocket=pocket,key=pending and pending.cast or guid}
+        corpses[guid]=sample
+        return sample
     end
     local function snapshot(replay)
         if pending and clock()-pending.at>3 then
@@ -85,36 +121,30 @@ function ns.StartBestiaryLoot(journal)
             return
         end
         local corpses=replay or {}
+        local units={}
+        local expected=pending and pending.guid or moneyContext and moneyContext.guid
         local matchingSource,moneySlot,conflictingSource=false,false,false
         for slot=1,replay and 0 or count do
-            local sources={read(GetLootSourceInfo,slot)}
-            if read(GetLootSlotType,slot)==2 then moneySlot=true end
-            local link=read(GetLootSlotLink,slot)
-            local itemID=type(link)=="string" and tonumber(link:match("item:(%d+)"))
-            for i=1,#sources,2 do
+            local sources=readSources(slot)
+            if (pending or diagnostics.enabled) and not moneySlot and read(GetLootSlotType,slot)==2 then moneySlot=true end
+            local itemID
+            for i=2,sources and #sources or 0,2 do
                 local guid,quantity=sources[i],sources[i+1]
-                local expected=pending and pending.guid or moneyContext and moneyContext.guid
                 if expected then
                     if guid==expected then matchingSource=true else conflictingSource=true end
                 end
-                local id=type(guid)=="string" and tonumber(guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-"))
-                local entry=id and journal.entries[id]
-                local state=liveState(guid)
-                local pocket=pending and pending.guid==guid
-                -- A living source cannot be a corpse. Ambiguous casts never teach loot.
-                local allowed=pocket and not pending.failed and state==false
-                    or not pending and state~=false
-                if entry and entry.personalEncountered and allowed then
-                    local sample=corpses[guid] or {id=id,entry=entry,items={},observed=true,pocket=pocket,key=pocket and pending.cast or guid}
-                    corpses[guid]=sample
-                    if itemID and type(quantity)=="number" and quantity>0 then
-                        sample.items[itemID]=(sample.items[itemID] or 0)+quantity
+                local sample=sourceSample(corpses,units,guid)
+                if sample and type(quantity)=="number" and quantity>0 then
+                    if itemID==nil then
+                        local link=read(GetLootSlotLink,slot)
+                        itemID=type(link)=="string" and tonumber(link:match("item:(%d+)")) or false
                     end
+                    if itemID then sample.items[itemID]=(sample.items[itemID] or 0)+quantity end
                 end
             end
         end
         if not replay and pending and pending.guid then
-            if conflictingSource or liveState(pending.guid)~=false then
+            if conflictingSource or liveState(pending.guid,units)~=false then
                 discardMoney()
             elseif matchingSource or moneySlot then
                 -- Some coin slots have no source GUID. A successful matched cast,
@@ -129,7 +159,7 @@ function ns.StartBestiaryLoot(journal)
             -- Keep only the already-confirmed window, inside its close grace.
             if not moneyContext.confirmed or not moneyContext.windowEvidence
                 or moneyContext.invalid or not moneyContext.expires or clock()>moneyContext.expires
-                or not matchingSource or conflictingSource or liveState(moneyContext.guid)~=false then
+                or not matchingSource or conflictingSource or liveState(moneyContext.guid,units)~=false then
                 discardMoney()
             end
         end
@@ -138,14 +168,14 @@ function ns.StartBestiaryLoot(journal)
             if next(corpses) then buffered=corpses end
             return
         end
-        local changed=false
-        for guid,sample in pairs(corpses) do
+        for _,sample in pairs(corpses) do
+            local changed,newItems=false,nil
             local entry=sample.entry
-            if not sample.pocket then discardMoney() end
+            if not sample.pocket and (moneyContext or diagnostics.enabled) then discardMoney() end
             local field=sample.pocket and "pickpocketLoot" or "loot"
             entry[field]=entry[field] or {samples=0,items={},recent={}}
             local loot=entry[field]
-            guid=sample.key
+            local guid=sample.key
             local previous
             for _,record in ipairs(loot.recent) do if record.guid==guid then previous=record;break end end
             if not previous then
@@ -158,25 +188,37 @@ function ns.StartBestiaryLoot(journal)
             for id,quantity in pairs(sample.items) do
                 local old=previous.items[id] or 0
                 if quantity>old then
-                    local item=loot.items[id] or {quantity=0,drops=0}
-                    loot.items[id]=item
+                    local item=loot.items[id]
+                    if not item then
+                        item={quantity=0,drops=0}
+                        loot.items[id]=item
+                        if journal.onLootChanged then
+                            newItems=newItems or {}
+                            newItems[#newItems+1]=id
+                        end
+                    end
                     item.quantity=item.quantity+quantity-old
                     if old==0 then item.drops=item.drops+1 end
                     previous.items[id]=quantity;changed=true
                 end
             end
+            -- Loot does not change creature names, sorting, knowledge totals or combat history.
+            if changed and journal.onLootChanged then journal.onLootChanged(sample.id,sample.pocket,newItems) end
         end
-        if changed then journal:Touch() end
     end
     frame:RegisterEvent("LOOT_READY");frame:RegisterEvent("LOOT_OPENED")
-    for _,event in ipairs({"UNIT_SPELLCAST_SENT","UNIT_SPELLCAST_SUCCEEDED","UNIT_SPELLCAST_FAILED",
-        "UNIT_SPELLCAST_INTERRUPTED","LOOT_CLOSED","PLAYER_ENTERING_WORLD"}) do frame:RegisterEvent(event) end
+    frame:RegisterEvent("LOOT_CLOSED");frame:RegisterEvent("PLAYER_ENTERING_WORLD")
+    for _,event in ipairs({"UNIT_SPELLCAST_SENT","UNIT_SPELLCAST_SUCCEEDED","UNIT_SPELLCAST_FAILED","UNIT_SPELLCAST_INTERRUPTED"}) do
+        frame:RegisterUnitEvent(event,"player")
+    end
     frame:SetScript("OnEvent",function(_,event,unit,a,b,c)
         if paused() then return end
-        diagnostics:Log(event,unit,a,b,c)
-        diagnostics:Log("state: pending/succeeded/guid/context",pending and pending.cast,
-            pending and pending.succeeded,pending and pending.guid,moneyContext and moneyContext.cast)
-        for _,value in pairs({unit,a,b,c}) do if issecretvalue and issecretvalue(value) then return end end
+        if diagnostics.enabled then
+            diagnostics:Log(event,unit,a,b,c)
+            diagnostics:Log("state: pending/succeeded/guid/context",pending and pending.cast,
+                pending and pending.succeeded,pending and pending.guid,moneyContext and moneyContext.cast)
+        end
+        if issecretvalue and (issecretvalue(unit) or issecretvalue(a) or issecretvalue(b) or issecretvalue(c)) then return end
         if event=="PLAYER_ENTERING_WORLD" then pending=nil;buffered=nil;discardMoney();return end
         if event=="LOOT_CLOSED" then
             if moneyContext then moneyContext.expires=clock()+1 end
@@ -186,7 +228,7 @@ function ns.StartBestiaryLoot(journal)
             if unit~="player" or c~=921 then return end
             pending={at=clock(),cast=b};buffered=nil
             if type(a)~="string" or type(b)~="string" then discardMoney();return end
-            for _,token in ipairs({"target","mouseover","softenemy"}) do
+            for _,token in ipairs(sourceUnits) do
                 local guid=read(UnitGUID,token)
                 if type(guid)=="string" and read(UnitName,token)==a and read(UnitIsDead,token)==false then
                     if pending.guid and pending.guid~=guid then pending.guid=nil;discardMoney();return end

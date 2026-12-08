@@ -54,6 +54,10 @@ function ns.InstallBestiaryBuffs(journal, identify, trackingDB)
         if not creatureName then return false, "creature name unavailable" end
         local playerEffect = kind == "player Loss of Control"
         if manual and entry.confirmed then return false, "Unlock this creature before changing its abilities." end
+        -- A fresh observation can establish the trait even when the ability was already saved.
+        if spellID == 8599 and (kind == "cast" or kind == "buff") then
+            journal:RecordAutomaticBehaviour(id, "Enrages", "observedSpell", kind, spellID)
+        end
         local ability = entry.abilities[name]
         -- Spell IDs deduplicate an existing record even if its name was edited.
         for knownName, known in pairs(entry.abilities) do

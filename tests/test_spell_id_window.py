@@ -1006,23 +1006,56 @@ assert(not frames[8].strings[6].shown, 'an unknown caster has no Cast by line')
 added.auraInstanceID, added.isHelpful, added.isHarmful = 13, false, true
 fire('UNIT_AURA','target',{addedAuras={added}})
 fire('UNIT_AURA','player',{addedAuras={added}})
-assert(#entries==1, 'a hidden source cannot identify a player debuff or turn a harmful aura into a target buff')
+assert(#entries==2 and entries[2].kind=='debuff' and entries[2].spellID==6742
+    and not entries[2].creatureID and not entries[2].creature and entries[2].targetID==42,
+    'the player debuff retains its ID and selected target even with a hidden caster')
 added.isHelpful, added.isHarmful, added.spellId = true, false, secret
 fire('UNIT_AURA','target',{addedAuras={added}})
-assert(#entries==2 and entries[2].kind=='buff' and entries[2].spellIDRestricted and not entries[2].spellID
-    and entries[2].spellName=='Bloodlust', 'a known recipient keeps the restricted observation without guessing an ID')
+assert(#entries==3 and entries[3].kind=='buff' and entries[3].spellIDRestricted and not entries[3].spellID
+    and entries[3].spellName=='Bloodlust', 'a known recipient keeps the restricted observation without guessing an ID')
 -- The same active buff can reveal its ID after the log saved a restricted observation.
 C_UnitAuras.GetAuraDataByIndex = function(unit, index)
     if unit=='target' and index==1 then return added end
 end
 added.sourceUnit = 'target'
 fire('UNIT_AURA','target',{})
-assert(#entries==2 and entries[2].spellIDRestricted)
+assert(#entries==3 and entries[3].spellIDRestricted)
 added.sourceUnit, added.spellId = secret, 6742
 fire('UNIT_AURA','target',{updatedAuraInstanceIDs={13}})
-assert(#entries==2 and entries[2].spellID==6742 and not entries[2].spellIDRestricted)
+assert(#entries==3 and entries[3].spellID==6742 and not entries[3].spellIDRestricted)
 ''')
 print('PASS: hidden-caster buff events, recipient evidence and later readable IDs')
+
+lua.execute(r'''
+local log, window = ns.BestiaryCombatLog, ns.SpellIDWindow
+local settings = {displaySpellIDWindow=false}
+local harmful = {}
+C_UnitAuras = {GetAuraDataByIndex=function(unit, i, filter)
+    if unit=='player' and filter=='HARMFUL' then return harmful[i] end
+end}
+log:Initialize(settings);window:Initialize(settings)
+local rows = settings.combatLog
+local poison = {auraInstanceID=secret, spellId=744, name='Poison', isHarmful=true}
+harmful[1] = poison
+fire('UNIT_AURA','player',{addedAuras={poison}})
+fire('UNIT_AURA','player',{})
+assert(#rows==1 and rows[1].spellID==744 and not rows[1].creatureID)
+harmful[1] = nil
+fire('UNIT_AURA','player',{})
+fire('UNIT_AURA','player',{addedAuras={poison}})
+assert(#rows==2 and rows[2].spellID==744,'a new event-only application survives')
+local named = setmetatable({name='Curse', isHarmful=true, auraInstanceID=91}, {
+    __index=function(_,key) if key=='spellId' then error('inaccessible') end end})
+fire('UNIT_AURA','player',{addedAuras={named}})
+assert(#rows==3 and rows[3].spellName=='Curse' and not rows[3].spellID)
+local readable = {spellId=222, isHarmful=true, auraInstanceID=91, sourceUnit='nameplate1'}
+C_UnitAuras.GetAuraDataByAuraInstanceID=function(_,id) if id==91 then return readable end end
+fire('UNIT_AURA','player',{updatedAuraInstanceIDs={91}})
+assert(#rows==3 and rows[3].spellID==222 and rows[3].creatureID==43)
+fire('UNIT_AURA','player',{addedAuras={{spellId=900,isHarmful=secret},{spellId=901,isHelpful=true}}})
+assert(#rows==3,'only harmful additions qualify')
+''')
+print('PASS: player debuffs with hidden instance, caster or spell ID, including short-lived additions')
 
 lua.execute(r'''
 local log,window=ns.BestiaryCombatLog,ns.SpellIDWindow

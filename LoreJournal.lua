@@ -531,6 +531,10 @@ function ns.CreateLoreJournal(saved)
         for n=e.firstPage or 1,math.max(e.lastPage or 0,highest) do if not e.pages[n] then missing[#missing+1]=n end end
         local complete=e.firstPage==1 and e.lastPage~=nil and #missing==0
         local status=e.captureStatus
+        if e.sourceKind=='item-tooltip' and captured==0 and #e.reports==0 then
+            status='unread'
+            for _,p in ipairs(e.passages) do if p.nature=='source' then status='partial';break end end
+        end
         if status=='complete' and not complete then status='partial' end
         if status=='partial' and complete then status='complete' end
         return {status=status,captured=captured,first=e.firstPage,last=e.lastPage,missing=missing,complete=complete,reason=e.captureReason}
@@ -543,6 +547,12 @@ function ns.CreateLoreJournal(saved)
         e.captureStatus=status;e.captureReason=reason or '';self:Changed(e);return true
     end
     function j:EndCapture(sessionID) self.sessions[sessionID]=nil end
+    function j:FindItemWriting(identity,locale,sourceKind)
+        for _,e in pairs(self.entries) do
+            if e.kind=='writing' and e.origin=='captured' and e.identity==identity and e.locale==locale
+                and (not sourceKind or e.sourceKind==sourceKind) and not L.IsMail(e) then return e end
+        end
+    end
     local function compatible(source,target)
         if source.kind~='writing' or target.kind~='writing' or source.origin~='captured' or target.origin~='captured'
             or not next(source.pages) or not next(target.pages) then return false end
@@ -692,6 +702,13 @@ function ns.CreateLoreJournal(saved)
             if ambiguous then e=nil end
             if e then s.borrowed=true end
         end
+        -- The reader may have a different heading, a quest panel or no page
+        -- number. Its first real page fills the sighted item in place.
+        local sighting
+        if not e and (meta.sourceKind=='readable' or meta.sourceKind=='object-dialogue') and meta.identity:match('^item:%d+$') then
+            sighting=self:FindItemWriting(meta.identity,meta.locale,'item-tooltip')
+            e=sighting
+        end
         local old=e and e.pages[key]
         local fork=e and old and old.raw~=p.raw
         if e and not old and p.number and e.lastPage and p.number>e.lastPage then fork=true end
@@ -732,15 +749,25 @@ function ns.CreateLoreJournal(saved)
         if not e and self:ArchiveBytes()+total>L.MAX_ARCHIVE_BYTES then return nil,'Archive is full (32 MiB); nothing was removed.' end
         if e then
             local additional=(not old and itemBytes(p) or 0)+(newLocation and itemBytes(loc) or 0)
+            if sighting then
+                additional=additional+#meta.sourceTitle-#e.sourceTitle+#meta.sourceKind-#e.sourceKind
+                if e.subtype=='' then additional=additional+#meta.subtype end
+            end
             local ok;ok,err=self:CanAddBytes(e,additional);if not ok then return nil,err end
         end
-        local createdID
+        local firstCaptureID
         if not e then
             e,err=self:Create('writing',meta,true);if not e then return nil,err end
-            createdID=e.id
+            firstCaptureID=e.id
             e.pages=L.Copy(pending);e.variantOf=s.variantOf
             for _,previous in ipairs(s.locations) do self:AddLocation(e.id,previous) end
-        elseif not old then e.pages[key]=p
+        elseif not old then
+            if sighting then
+                e.sourceTitle=meta.sourceTitle;e.sourceKind=meta.sourceKind
+                if e.subtype=='' then e.subtype=meta.subtype end
+                firstCaptureID=e.id
+            end
+            e.pages[key]=p
         elseif p.personallyViewed and not old.personallyViewed and old.origin=='captured' then old.personallyViewed=true end
         if p.hasNext then e.pages[key].hasNext=true end
         if loc then self:AddLocation(e.id,loc) end
@@ -753,7 +780,7 @@ function ns.CreateLoreJournal(saved)
         self:CollapseDuplicateWritings(meta)
         e=self:Get(e.id);s.id=e.id
         local notice=self.consolidationNotice
-        if createdID==e.id then self:Recorded(e) end
+        if firstCaptureID==e.id then self:Recorded(e) end
         if locationNotice then notice=locationNotice..(notice and (' '..notice) or '') end
         return e,nil,notice
     end

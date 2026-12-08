@@ -4,7 +4,7 @@ local L,U=ns.Lore,ns.AtlasUI
 local ROW_HEIGHT,LIST_HEIGHT=50,430
 local VISIBLE_ROWS=math.ceil(LIST_HEIGHT/ROW_HEIGHT)+1
 local icons={writing="Interface\\Icons\\INV_Misc_Book_09",landmark="Interface\\Icons\\INV_Misc_Map_01",person="Interface\\Icons\\INV_Misc_GroupLooking",mystery="Interface\\Icons\\INV_Misc_QuestionMark"}
-local statusNames={partial="Partial archive",complete="Complete archive",interrupted="Capture interrupted",failed="Partial archive",unsupported="Automatic full-book capture unavailable"}
+local statusNames={unread="Unread",partial="Partial archive",complete="Complete archive",interrupted="Capture interrupted",failed="Partial archive",unsupported="Automatic full-book capture unavailable"}
 local mysteryNames={open="Open",investigating="Investigating",resolved="Resolved by me"}
 local natureNames={source="Preserved source text",translation="Player translation",observation="Direct observation",account="Reported account",interpretation="Personal interpretation",annotation="Annotation",paraphrase="Paraphrase",rumour="Rumour",theory="Working theory"}
 local function dateText(at) return at and U.Date(at) or "Time unknown" end
@@ -154,7 +154,11 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
             if #s.missing>0 then lines[#lines+1]="Missing pages: "..table.concat(s.missing,", ") end
             if s.reason and s.reason~="" then lines[#lines+1]="Capture detail: "..s.reason end
             if e.variantOf then lines[#lines+1]="Content variant of "..e.variantOf..". Conflicting text is preserved separately." end
-            lines[#lines+1]="Capturing a source preserves its claims; it does not establish their truth. Choose a captured page or passage above."
+            if s.status=="unread" then
+                lines[#lines+1]="Open the item to archive its pages."
+            else
+                lines[#lines+1]="Capturing a source preserves its claims; it does not establish their truth. Choose a captured page or passage above."
+            end
         elseif e.kind=="mystery" then lines[#lines+1]="Status: "..(mysteryNames[e.status] or "Open").." • your investigation" end
         if e.description and e.description~="" then lines[#lines+1]="Your description / observations (private)\n"..e.description end
         if e.theory and e.theory~="" then lines[#lines+1]="Your working theory (private)\n"..e.theory end
@@ -272,7 +276,13 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
                 local mail=L.IsMail(e)
                 row.name:SetText(L.Safe(journal:Title(e)));row.icon:SetTexture(mail and L.MAIL_ICON or icons[e.kind]);row:SetSelected(e.id==state.selected)
                 local text=mail and "Mail" or L.kinds[e.kind]
-                if e.kind=="writing" then text=text.." • "..(journal:WritingSummary(e).complete and "complete" or "partial") end
+                if mail then
+                    local page=e.pages and e.pages[1]
+                    text=text.." • "..nonempty(page and page.sender,"Unknown sender")
+                elseif e.kind=="writing" then
+                    local summary=journal:WritingSummary(e)
+                    text=text.." • "..(summary.status=="unread" and "Unread" or summary.complete and "complete" or "partial")
+                end
                 if e.kind=="mystery" then text=text.." • "..(mysteryNames[e.status] or "Open") end
                 if e.revisit then text=text.." • revisit" end
                 if #(e.reports or {})>0 then text=text.." • reports" end
@@ -436,7 +446,7 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
                 revisit:SetResponse(MenuResponse.Refresh)
                 local complete=root:CreateButton("Writing completeness")
                 checkbox(complete,"Any","completeness",nil)
-                for _,key in ipairs({"complete","partial","interrupted","unsupported"}) do checkbox(complete,statusNames[key],"completeness",key) end
+                for _,key in ipairs({"unread","complete","partial","interrupted","unsupported"}) do checkbox(complete,statusNames[key],"completeness",key) end
                 local status=root:CreateButton("Mystery status")
                 checkbox(status,"Any","status",nil)
                 for _,key in ipairs({"open","investigating","resolved"}) do checkbox(status,mysteryNames[key],"status",key) end

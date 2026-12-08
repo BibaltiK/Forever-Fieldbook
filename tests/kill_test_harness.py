@@ -23,15 +23,19 @@ def new_client(diagnostics=False, tracking=False, beast_lore=False, initialize=T
         function CreateFrame()
             local f = {events = {}}
             function f:RegisterEvent(event) self.events[event] = true; return true end
+            function f:RegisterUnitEvent(event, unit) self.events[event] = unit; return true end
             function f:UnregisterAllEvents() self.events = {} end
-            function f:IsEventRegistered(event) return self.events[event] == true end
+            function f:IsEventRegistered(event) return self.events[event] ~= nil end
             function f:SetScript(script, handler) self[script] = handler end
             frames[#frames + 1] = f
             return f
         end
         function fire(event, ...)
             for _, f in ipairs(frames) do
-                if f.events[event] then f.OnEvent(f, event, ...) end
+                local registered = f.events[event]
+                if registered == true or registered and registered == select(1, ...) then
+                    f.OnEvent(f, event, ...)
+                end
             end
         end
         function tick()

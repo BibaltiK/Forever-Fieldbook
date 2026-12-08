@@ -1,5 +1,6 @@
 """GUID-bound monster emotes, automatic provenance and durable manual choices."""
 import unittest
+from itertools import product
 from kill_test_harness import ROOT
 from test_discovery_rules import client
 from ui_test_harness import new_ui_client
@@ -24,6 +25,34 @@ def emote_client(name='Test creature'):
 
 
 class BehaviourEmoteTests(unittest.TestCase):
+    def test_enrage_emote_marks_the_speaker_without_guessing_an_ability(self):
+        sender = "Un'Goro Stomper"
+        for prefix, has_guid in product(('%s', sender), (True, False)):
+            with self.subTest(prefix=prefix, has_guid=has_guid):
+                lua = emote_client(sender)
+                lua.execute("""
+                    local message,hasGUID=...
+                    local sender=units.target.name
+                    journal:SetAutoRecordAbilities(false)
+                    journal:SetEntryConfirmed(42,true)
+                    local e=journal.entries[42]
+                    local balance=points()
+                    messages={}
+                    flee('%s is no longer enraged!',sender,creatureGUID)
+                    flee('%s watches a cub become enraged!',sender,creatureGUID)
+                    flee('Other creature becomes enraged!',sender,creatureGUID)
+                    flee(message,sender,creatureGUID,'CHAT_MSG_SAY')
+                    flee(message,sender,secret)
+                    assert(not e.behaviours.Enrages)
+                    flee(message,sender,hasGUID and creatureGUID or nil)
+                    assert(e.behaviours.Enrages and e.behaviourSources.Enrages=='monsterEmote')
+                    assert(e.confirmed and points()==balance and not next(e.abilities))
+                    assert(#messages==1 and messages[1]:find('Enrages',1,true))
+                    local revision=journal.revision
+                    flee(message,sender,creatureGUID)
+                    assert(revision==journal.revision and #messages==1)
+                """, f'{prefix} becomes enraged!', has_guid)
+
     def test_locked_entry_gains_missing_flee_trait_with_automatic_provenance(self):
         for guid in ('creatureGUID', 'nil'):
             with self.subTest(guid=guid):
@@ -51,15 +80,20 @@ class BehaviourEmoteTests(unittest.TestCase):
                 ''')
 
     def test_call_for_help_uses_flee_identity_and_recording_rules(self):
-        for emote in (
-            '%s calls for help!',
-            'Gordunni Warlord calls for help!',
-            '%s lets out a high pitched screech, calling for help!',
-            'Gordunni Warlord lets out a high pitched screech, calling for help!',
+        for creature, action in (
+            ('Gordunni Warlord', 'calls for help!'),
+            ('Test creature', 'lets out a high pitched screech, calling for help!'),
+            ("Un'Goro Gorilla", 'pounds his chest, calling for help!'),
+            ('Test creature', 'stamps a hoof, CALLING for HELP.'),
+            ('Test creature', 'sounds an alarm and calls out for reinforcements!'),
+            ('Test creature', 'cries out for aid'),
+            ('Test creature', 'is calling for help!'),
+            ('Test creature', 'beats its wings while bellowing for assistance!'),
         ):
-            for has_guid in (True, False):
+            for prefix, has_guid in product(('%s', creature), (True, False)):
+                emote = f'{prefix} {action}'
                 with self.subTest(emote=emote, has_guid=has_guid):
-                    lua = emote_client('Gordunni Warlord')
+                    lua = emote_client(creature)
                     lua.execute("""
                         local message,hasGUID=...
                         local sender=units.target.name
@@ -78,6 +112,23 @@ class BehaviourEmoteTests(unittest.TestCase):
                         fire('ADDON_LOADED','AzerothFieldbook')
                         assert(journal.entries[42].behaviourSources['Calls allies']=='monsterEmote')
                     """, emote, has_guid)
+
+    def test_help_call_must_be_the_speakers_own_action(self):
+        for message in (
+            '%s pounds his chest!',
+            '%s hears a companion calling for help!',
+            '%s warns the camp that the scout calls for help!',
+            '%s stops calling for help!',
+            '%s pounds his chest, calling for food!',
+            '%s pounds his chest, calling for help! says a player',
+            'Another gorilla pounds his chest, calling for help!',
+        ):
+            with self.subTest(message=message):
+                lua = emote_client("Un'Goro Gorilla")
+                lua.execute("""
+                    flee(...,units.target.name,creatureGUID)
+                    assert(not journal.entries[42].behaviours['Calls allies'])
+                """, message)
 
     def test_call_for_help_rejects_unverified_speakers_and_other_chat(self):
         lua = emote_client()
@@ -323,7 +374,7 @@ class BehaviourEmoteTests(unittest.TestCase):
 
     def test_summary_picker_tooltip_and_manual_toggle_show_provenance(self):
         lua = new_ui_client(['Scrollbars.lua','ActionButtons.lua','WindowFocus.lua','WindowPositions.lua','UIScale.lua',
-            'SharingReport.lua','BestiaryJournal.lua','FieldbookShell.lua','BestiaryPages.lua','BestiaryBook.lua'])
+            'SharingReport.lua','BestiaryBuffs.lua','BestiaryJournal.lua','FieldbookShell.lua','BestiaryPages.lua','BestiaryBook.lua'])
         lua.execute('''
             local j=ns.CreateBestiaryJournal({},function() return 42 end)
             local book=ns.CreateBestiaryBook(j);book:OpenAtUnit('target')
@@ -344,6 +395,17 @@ class BehaviourEmoteTests(unittest.TestCase):
             assert(not j.entries[42].behaviours['Flees at low health'] and check.text.text=='|cff80d0ffFlees at low health [A]|r')
             check:SetChecked(true);check.scripts.OnClick(check)
             assert(j.entries[42].behaviours['Flees at low health'] and check.text.text=='|cff80d0ffFlees at low health [A]|r')
+            local enrage
+            for _,control in ipairs(picker.controls) do if control.behaviourName=='Enrages' then enrage=control end end
+            assert(j:RecordMonsterEmote('%s becomes enraged!','Creature 42','Creature-0-1-2-3-42-1'))
+            book:Refresh()
+            assert(enrage:GetChecked() and enrage.text.text=='|cff80d0ffEnrages [A]|r')
+            lines={};enrage.scripts.OnEnter(enrage)
+            assert(lines[1]:find("creature's enrage emote",1,true))
+            j:SetBehaviour(42,'Enrages',false)
+            assert(j:RecordVerifiedCast(42,8599,'Enrage'))
+            book:Refresh();lines={};enrage.scripts.OnEnter(enrage)
+            assert(enrage:GetChecked() and lines[1]:find('8599',1,true))
         ''')
 
 

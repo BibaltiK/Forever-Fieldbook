@@ -1,4 +1,4 @@
-# Azeroth Fieldbook 0.51.0 (Pre-1.0)
+# Azeroth Fieldbook 0.52.0 (Pre-1.0)
 
 Bestiary Options includes a master AFB tooltip switch (on by default) and separate
 spell observation/ID chat feedback (off by default). Player debuffs and Loss of
@@ -78,9 +78,15 @@ Recognized world lore and predefined readable item tooltips show
 **[AFB] Chronicle: Unread** when no matching source text is stored, or
 **[AFB] Chronicle: Missing pages (2, 4, 5)** for known numbered gaps in an entry.
 The prefix and section label use AFB cyan; the hint uses tooltip gold. Complete
-sources add no line. Unknown later pages are never guessed. The master AFB
-tooltip switch controls these hints. Hovering never records a source or marks
-it personally read; ordinary items and player-written letters do not qualify.
+sources add no line. The master AFB tooltip switch controls these hints.
+
+With **Automatically archive readable lore** enabled, hovering over a recognized
+item such as **The Pariah's Instructions** adds its title to Writings as **Unread**.
+Opening the item fills the same entry with the pages WoW supplies. Its first
+captured page triggers the recording notice. Standalone chat-link previews and
+world-object tooltips only show status. Picture-only items such as **Faded
+Photograph** have no Chronicle hint or automatic entry. Illustrated books with
+written pages still qualify.
 
 With automatic archiving enabled, right-click a marked bag item or world object
 to save the pages WoW displays. The Chronicle remembers the clicked source
@@ -880,6 +886,11 @@ restores it. Previously observed behaviours retain their cyan **[A]** provenance
 when unchecked or rechecked. Backups and account merging preserve that history;
 recipients receive normal unverified Rumours, not automatic confirmation.
 
+The English **“becomes enraged!”** emote marks **Enrages** on the speaker's entry.
+With automatic ability recording enabled, observing an **Enrage** cast or buff
+with spell ID **8599** records both the ability and the trait. The emote alone
+records the behaviour. Seeing both sources announces the trait once.
+
 Under **Options → Tooltips and cast IDs**, enable **Show behaviour traits in
 creature tooltips** to display checked Behaviour traits on creature tooltips,
 even without displayed abilities or kill counts. This separate option is on
@@ -996,7 +1007,10 @@ Spell ID window hidden and automatic recording off, and have no timeout.
 Open **Combat Log** beside **Confirm** when editing or beside **Show ability editor** when collapsed. Locked creature pages and the Bestiary home page keep the button in the same position as collapsed pages.
 The drawer starts on the newest **Saved spells**. Each new row identifies what was
 observed, such as an enemy cast, a buff on its recipient, or your own interrupted
-spell. When WoW hides the caster, **Buff on** still identifies the recipient and
+spell. **Debuff on you** saves the debuff name and spell ID whenever WoW makes
+them readable, even with the book and spell ID window closed. It identifies the
+NPC caster when possible. Otherwise the row shows **Unknown source**, and its
+tooltip keeps your target at the time for review. When WoW hides the caster, **Buff on** still identifies the recipient and
 the log saves the readable spell ID. Hover a spell name or ID for its tooltip and
 the selected target, mouseover and target's target at the time, including any
 readable NPC IDs. On **Your interrupted spell** rows, the spell belongs to you.

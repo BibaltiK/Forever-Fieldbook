@@ -492,7 +492,7 @@ function log:CreateDrawer(section, book, journal, selectCreature, reviewSpell)
                 watchMissingName(e)
                 local kindLabel = e.kind == "buff" and "Buff on" or kinds[e.kind]
                 row.time:SetText(kindLabel and (e.time:sub(-8) .. "  " .. kindLabel) or e.time)
-                renderField(row.creature, row.link, e, "creature", e.kind=="interrupted" and "Unknown interrupter" or e.kind=="control" and "Unknown source" or "Unknown creature",
+                renderField(row.creature, row.link, e, "creature", e.kind=="interrupted" and "Unknown interrupter" or (e.kind=="debuff" or e.kind=="control") and "Unknown source" or "Unknown creature",
                     linked and 0.5 or 0.75, linked and 0.82 or 0.8, linked and 1 or 0.8)
                 renderField(row.spellID, row.idHover, e, "spellID", "Unavailable", 0.75, 0.8, 0.8)
                 renderField(row.spellName, row.nameHover, e, "spellName", "Name unavailable", 1, 0.82, 0.4)

@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.52.0 - 2026-12-08
+
+- Area looting checks each nearby unit token once per loot snapshot. New drops update the open Bestiary’s loot panel and matching item searches without rebuilding the creature index on every corpse.
+- The Bestiary Combat Log saves debuffs on you and their readable spell IDs even when the caster is unknown. It keeps the target you had when the debuff appeared and can fill in the NPC caster or spell ID if WoW reveals it while the effect is active.
+- Lorekeeper’s Chronicle shows the sender on Mail catalogue entries.
+- With automatic lore archiving enabled, hovering over a recognized writing such as *The Pariah’s Instructions* adds it to the Chronicle as **Unread**. Opening it fills the same entry and preserves its notes. Picture-only items such as *Faded Photograph* no longer show a Chronicle hint or create an empty writing.
+- The Bestiary now recognizes **Calls allies** in longer emotes such as “Un'Goro Gorilla pounds his chest, calling for help!” Other creatures can open with a different action or call for aid or reinforcements.
+- The Bestiary marks **Enrages** when a creature emotes “becomes enraged!” A verified cast or buff of **Enrage** (spell 8599) also records the trait and ability. Seeing both announces the trait once.
+
+- Filter Chronicle writings by Unread status and see which observation confirmed an automatic Bestiary behaviour. Verified Enrage spell evidence is preserved in Bestiary backups.
+- Updated the in-game Help and README and expanded regression coverage for loot refreshes, aura and behaviour recording, and Chronicle capture.
+
 ## v0.51.0 - 2026-12-07
 
 - Added **Copy** beside **Reply** in the default mail window. Lorekeeper’s Chronicle stores the letter’s subject, sender, and full text as a **Mail** writing with an envelope icon. The Copy envelope turns grey for archived text, and a repeat click shows a duplicate message. **Automatically record mail I open** is available under **Options → Journals** and starts off.

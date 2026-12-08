@@ -34,7 +34,7 @@ local function unit(token)
     if type(existing)=="table" and existing.guid==guid then context.sublabel=label(existing.sublabel) end
     return context
 end
-local function defaultAdapter()
+local function defaultAdapter(journal)
     local a={}
     function a.Now() return read(GetTime) or L.Now() end
     local function readerItemID(guid)
@@ -347,11 +347,13 @@ local function defaultAdapter()
                 if candidate and candidate.name and candidate.name==title then
                     objectID=candidate.id;matchedTitle=true
                 elseif a.beganWithoutOpener and not a.cursorObject and not a.softObject
-                    and not a.openingObject and type(ItemTextGetCreator)~="function" and english() and L.IsReadableTitle(title)
-                    and (hasNext==true or hasNext==1 or number(page,2,1000000)) then
-                    -- Both carried books and world books can lose their opener.
-                    -- The heading and pagination identify game text. The physical ID stays unknown.
-                    matchedTitle=true
+                    and not a.openingObject and english() and L.IsReadableTitle(title) then
+                    local paginated=type(ItemTextGetCreator)~="function" and (hasNext==true or hasNext==1 or number(page,2,1000000))
+                    matchedTitle=paginated
+                    local id=L.UniqueReadableItemID(title)
+                    if id and (paginated or creatorOK) and journal:FindItemWriting("item:"..id,read(GetLocale)) then
+                        item=itemContext(id,title,true) or {id=id,name=title,loreItem=true}
+                    end
                 end
             end
         end
@@ -469,7 +471,7 @@ end
 function ns.CreateLoreTracking(journal,settings,adapter)
     settings=settings or {};if settings.autoArchiveLore==nil then settings.autoArchiveLore=true end
     if settings.loreOnlyOpenedPages==nil then settings.loreOnlyOpenedPages=true end
-    local a=adapter or defaultAdapter()
+    local a=adapter or defaultAdapter(journal)
     local t={journal=journal,settings=settings,status=journal.consolidationNotice or "Open a readable source to preserve its displayed pages."}
     local serial=0
     local pendingClick
@@ -549,6 +551,24 @@ function ns.CreateLoreTracking(journal,settings,adapter)
     local function terminal(v)
         return v.nextKnown==true and v.hasNext==false
     end
+    -- Keep illustrated pages within a longer work. An empty sole page from a
+    -- known writing can be a loading frame and must not complete its archive.
+    local function textlessItemPage(v)
+        if type(v.raw)~="string" or v.hasNext then return end
+        local n=pageNumber(v)
+        if n and n>1 then return end
+        local id=v.identity and tonumber(v.identity:match("^item:(%d+)$"))
+        if (v.identity and v.identity~="" and not id) or id==SAVED_MAIL_ITEM_ID then return end
+        local single=n==1 and terminal(v)
+        local englishTitle=single and (v.locale=="enUS" or v.locale=="enGB") and v.title
+        local knownWriting=single and L.IsReadableItem(id)
+        if not knownWriting and not L.IsPictureOnlyItem(id,englishTitle) then
+            if not single or not (v.raw:find("<[Ii][Mm][Gg][%s/>]") or v.raw:find("|T",1,true) or v.raw:find("|A",1,true)) then return end
+        end
+        if not L.Plain(v.raw):gsub("|n"," "):gsub("\194\160"," "):find("%S") then
+            return knownWriting and "pending" or "illustration"
+        end
+    end
     local function exclusionReason(v)
         if t.mailOpen or (a.IsMail and a.IsMail()) then return "personal mail is open." end
         if v.savedMail then return "the item is a saved mail message." end
@@ -613,6 +633,14 @@ function ns.CreateLoreTracking(journal,settings,adapter)
     end
     local function store(s,v,method,atEnd)
         local n=pageNumber(v)
+        local textless=textlessItemPage(v)
+        if textless=="pending" then
+            finish(s,"The item has not supplied its written text yet.","partial")
+            return
+        elseif textless=="illustration" then
+            finish(s,"This item contains only an illustration.","unsupported")
+            return
+        end
         -- A fast reader can deliver page one before the bag-use post-hook.
         -- Keep the journal session's identity stable. same() still checks
         -- any native identity learned later for switches to a different book.
@@ -698,7 +726,7 @@ function ns.CreateLoreTracking(journal,settings,adapter)
             -- The replacement can request the next page on the next frame.
             -- Preserve the page delivered by READY while its getters describe it.
             if not explicit and (current.title or current.sourceName) and (pageNumber(current) or s.openedRaw) and type(current.raw)=="string"
-                and current.raw~="" and not current.sourcePending and same(s,current) then
+                and current.raw~="" and not current.sourcePending and same(s,current) and not textlessItemPage(current) then
                 s.identity=s.identity or current.identity
                 consume(s,current,true)
                 return
@@ -716,7 +744,7 @@ function ns.CreateLoreTracking(journal,settings,adapter)
             -- Bag-use post-hooks may run after synchronous READY delivery.
             -- Bind their confirmed identity before the second sample too.
             if not s.identity and v.identity then s.identity=v.identity end
-            if v.raw=="" and retries<2 then
+            if (v.raw=="" and retries<2) or (retries<12 and textlessItemPage(v)=="pending") then
                 retries=retries+1
                 if after(s,0.25,sample) then return end
             end
@@ -764,6 +792,10 @@ function ns.CreateLoreTracking(journal,settings,adapter)
     end
     function t:GetStatus() return self.status end
     local function captureDialogue(d)
+        if textlessItemPage(d)=="illustration" then
+            t.status="This item contains only an illustration."
+            return nil,t.status
+        end
         serial=serial+1
         -- This observed reader contains one text panel and only Goodbye.
         -- Other object dialogues may have additional branches or pages.

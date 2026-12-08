@@ -86,6 +86,34 @@ function ns.ObservedAbilityKey(abilities, name, spellID, preserveUnlinked)
     return key
 end
 
+local helpCallVerbs = {
+    calls=true, calling=true, cries=true, crying=true, shouts=true, shouting=true,
+    yells=true, yelling=true, howls=true, howling=true, screeches=true, screeching=true,
+    roars=true, roaring=true, bellows=true, bellowing=true,
+}
+local helpRequests = { help=true, aid=true, assistance=true, reinforcements=true }
+
+local function monsterEmoteBehaviour(message, sender)
+    message = message:match("^%s*(.-)%s*$")
+    -- The client sends either a literal %s or the creature's name.
+    local prefix = message:sub(1, 3) == "%s " and "%s " or sender .. " "
+    if message:sub(1, #prefix) ~= prefix then return end
+    local action = message:sub(#prefix + 1)
+    if action == "attempts to run away in fear!" then return "Flees at low health" end
+    action = action:lower()
+    if action:match("^becomes%s+enraged[!.]*$") then return "Enrages" end
+
+    -- The call must be the speaker's own action, as in "pounds his chest, calling
+    -- for help". A creature that "hears a cub calling for help" is only listening.
+    local lead, request = action:match("^(.-)%s+for%s+(%a+)[!.]*$")
+    if not helpRequests[request] then return end
+    lead = lead:gsub("%s+out$", "")
+    local verb = lead:match("^%s*(%a+)$") or lead:match("^is%s+(%a+)$")
+        or lead:match(",%s*(%a+)$") or lead:match("%s+and%s+(%a+)$")
+        or lead:match("%s+while%s+(%a+)$")
+    if helpCallVerbs[verb] then return "Calls allies" end
+end
+
 function ns.CreateBestiaryJournal(db, identify, trackingDB)
     trackingDB = trackingDB or db
     trackingDB.bestiary = type(trackingDB.bestiary) == "table" and trackingDB.bestiary or {}
@@ -1213,21 +1241,25 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
         if changed then self:Touch() end
         return true
     end
-    function journal:RecordAutomaticBehaviour(id,name,source,identity)
+    function journal:RecordAutomaticBehaviour(id,name,source,identity,spellID)
         local entry=self.entries[id]
         local sourceLabel=source=="monsterEmote" and "monster emote"
+            or source=="observedSpell" and number(spellID) and ("spell ID "..spellID)
         if not entry or not entry.personalEncountered or not behaviourNames[name] or not sourceLabel then return false end
         local creature=self:GetCreatureName(id)
         if not creature then return false end
         entry.behaviours=entry.behaviours or {}
         entry.behaviourSources=entry.behaviourSources or {}
-        if entry.behaviours[name] and entry.behaviourSources[name]==source then return false end
+        -- A spell and its emote can arrive in either order for the same trait.
+        if entry.behaviours[name] and entry.behaviourSources[name] then return false end
         entry.behaviours[name]=true;entry.behaviourSources[name]=source
         if entry.ignoredBehaviours then entry.ignoredBehaviours[name]=nil end
         if self.ResolveRumours then self:ResolveRumours(id,{kind="behaviour",value=name}) end
         self:Touch();self:TrackStableContent(id)
+        behaviourDiagnostics.recorded=behaviourDiagnostics.recorded+1
+        behaviourDiagnostics.lastMatched="Recorded "..name.." using "..(spellID and sourceLabel or identity or sourceLabel).."."
         self:RecordAutomaticEvent("Automatically recorded: "..name.." |cff80d0ff[A]|r — "..creature.." ("..sourceLabel..")",
-            {kind="behaviour",creatureID=id,behaviour=name,source=source,identity=identity})
+            {kind="behaviour",creatureID=id,behaviour=name,source=source,identity=identity,spellID=spellID})
         return true
     end
     function journal:ObserveDisposition(unit,id,guid)
@@ -1288,19 +1320,8 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
         if not str(message) then return skip("Emote text is missing.") end
         if not public(sender) then return skip("Emote sender is restricted.") end
         if not str(sender) then return skip("Emote sender is missing.") end
-        message=message:match("^%s*(.-)%s*$")
-        -- Exact English server text supplied by the client, before or after
-        -- chat-frame %s substitution. Other languages need verified phrases.
-        local behaviour
-        if message=="%s attempts to run away in fear!" or message==sender.." attempts to run away in fear!" then
-            behaviour="Flees at low health"
-        elseif message=="%s calls for help!" or message==sender.." calls for help!"
-            or message=="%s lets out a high pitched screech, calling for help!"
-            or message==sender.." lets out a high pitched screech, calling for help!" then
-            behaviour="Calls allies"
-        else
-            return skip("Not a supported behaviour emote.")
-        end
+        local behaviour=monsterEmoteBehaviour(message,sender)
+        if not behaviour then return skip("Not a supported behaviour emote.") end
         matched=true;behaviourDiagnostics.matched=behaviourDiagnostics.matched+1
         if not public(guid) then return skip("Emote GUID is restricted.") end
         local id,identity=creatureID(guid),"event GUID"
@@ -1329,9 +1350,7 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
         if not self:RecordAutomaticBehaviour(id,behaviour,"monsterEmote",identity) then
             return skip("Emote behaviour is already recorded.")
         end
-        behaviourDiagnostics.recorded=behaviourDiagnostics.recorded+1
-        behaviourDiagnostics.last="Recorded "..behaviour.." using "..identity.."."
-        behaviourDiagnostics.lastMatched=behaviourDiagnostics.last
+        behaviourDiagnostics.last=behaviourDiagnostics.lastMatched
         return true,behaviourDiagnostics.last
     end
     function journal:ReportBehaviours(say)

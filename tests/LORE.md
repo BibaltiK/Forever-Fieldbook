@@ -73,8 +73,11 @@ The existing master `showTooltips` preference controls the line immediately.
 Its recognition metadata contains only readable game-object/item IDs and English
 source titles, referenced from the installed Spoken Readables owner index,
 plus the existing Draconic for Dummies object. Spoken is not a dependency.
-The 269 predefined readable item IDs qualify bag and chat-link item tooltips
-without treating every item or every player-written letter as recordable lore.
+Of the 269 indexed items, 265 contain text. Faded Photograph (11108), Snapshot
+of Gammerita (9330), Of Love and Family (14679) and Crude Map (21037) have no
+written pages. Their IDs are excluded from the first tooltip in every locale.
+The corpus regression checks the complete page list for each item. A libram with
+several illustrated pages and one written page still qualifies.
 An item's name alone, or a generic readable flag, is not sufficient. Unlisted
 custom items remain unlabelled until reliable eligibility metadata is available.
 Known IDs recognize localized tooltips; English title fallback works without
@@ -96,8 +99,18 @@ title-level hint is not a new capture identity and never merges same-titled writ
 Explicit differing GameObject identities and differing local capture locales
 do not match. A tooltip with a known ID and a shared catalogue title requires
 that particular item or object ID. An anonymous archive of *Crystallized Note*,
-for example, leaves both items’ Unread hints available. The tooltip reads
-the archive on hover. Its lookup index rebuilds only when the journal revision changes.
+for example, leaves both items’ Unread hints available. The tooltip's lookup
+index rebuilds only when the journal revision changes.
+
+With automatic archiving enabled, a recognized item on the primary tooltip adds
+one title to the active journal under its item ID and locale. The entry remains
+**Unread** through repeated hovers and reload. Its first captured page fills the
+same record, keeps its reference and annotations, and triggers the recording
+notice and Annals discovery. The display toggle controls the hint independently.
+Standalone chat-link previews and world-object hovers are read-only.
+A known writing that initially supplies a single empty or image-only page stays
+unread while the reader retries for its text. Empty pages within longer books
+keep their place.
 
 Only live world objects and positively identified readable items qualify:
 creatures, ordinary items, player correspondence, missing/restricted identities
@@ -120,8 +133,9 @@ book, archive it, then hover again; repeat after deletion and another reload.
 Check a localized source, Draconic for Dummies, an incomplete book, a chest,
 herb, NPC, eligible readable bag item, ordinary bag item and a linked readable.
 Capture nonconsecutive pages, confirm their ordered gap list, then fill the gaps.
-Confirm one cyan/gold hint only for missing writings/pages,
-immediate master-toggle behavior and no hover recording or source opening.
+Hover The Pariah's Instructions before opening it and verify one unread entry
+with no pages. Open it, check that the entry fills, then reload. Check that
+Faded Photograph has no Chronicle hint or entry on first hover and after opening.
 
 On 2026-11-16, 150 focused tooltip, merge, capture/model, reader, report,
 translation, account, Annals, backup and integration checks passed. The 14
@@ -263,7 +277,8 @@ mouse or the world cursor. A bag slot's current ID takes precedence over an
 outdated tooltip. A bag addon's hyperlink button can supply the visible item
 when that button owns the primary tooltip. A native bag-use callback can also
 confirm the visible item, including when the reader opens synchronously during
-the use. Hovering and chat-link previews only display status.
+the use. A primary item tooltip can list an unread item before any click.
+A standalone chat-link preview cannot identify a later reader.
 
 The next ItemText, gossip or quest opening can claim the click within ten
 seconds. Once claimed, it belongs to that reader through delayed text and
@@ -297,9 +312,11 @@ The Object tooltip callback supplies its own snapshot even if the live cursor
 has moved. A world right-click refreshes the candidate after a long hover.
 When the creator API is absent and the opener is unknown, an English
 catalogue heading plus a native Next page or page number above one can identify
-a carried book or a world book. This fallback stores the displayed heading and
-leaves the physical source ID unknown. It requires no competing source, and
-mailbox exclusions still apply. A bag hook arriving after a replacement
+a carried book or a world book. A heading unique across both catalogues can
+reuse an item ID already recorded in the same locale when the reader supplies
+this pagination evidence or a public empty creator. Other heading-only captures
+keep the source ID unknown. The fallback requires no competing opener and
+respects mailbox exclusions. A bag hook arriving after a replacement
 reader saved the first page can still identify a source switch on later pages.
 A replacement reader can hide the stock frame during passive capture. Automatic
 navigation requires visible stock controls.
@@ -320,9 +337,10 @@ an opener, verifies the missing-page hint after page one, then verifies every
 page and the completed archive after reload. It also exercises single-page
 slot/GUID capture and multi-page heading capture for every bundled source.
 With `Spoken_Readables/Data/Books.lua` installed alongside Fieldbook, the
-same test file checks each upstream owner ID and title and replays its actual
-pages through the reader fixture. New upstream IDs or renamed sources produce
-a test failure. On December 6, 2026 this comparison covered 269 item IDs,
+same test file checks each upstream owner ID, tests whether any page contains
+writing, and replays the pages through the reader fixture. Changes to the
+upstream catalogue or an item's text classification are checked against the
+bundled metadata. On December 6, 2026 this comparison covered 269 item IDs,
 106 world-object IDs and 1,174 page deliveries. Fieldbook also recognizes
 the *Draconic for Dummies* world object. These are offline checks and the
 runtime works without Spoken.
@@ -571,7 +589,7 @@ Implementation ownership:
 | --- | --- |
 | `LoreJournal.lua` | Archive schema, compatible writing merges, durable aliases, source variants, notes, queries, limits and provenance. |
 | `LoreTracking.lua` | Guarded item-text lifecycle/traversal and deliberate NPC/quest passage capture. |
-| `LoreTooltips.lua` | Read-only, tagged Unread/missing-page hints for recognized world lore and eligible readable items. |
+| `LoreTooltips.lua` | Catalogue recognized items on hover and show unread or missing-page hints for eligible items and world lore. |
 | `LoreSettings.lua`, `LoreIntegration.lua` | Character option defaults, background startup and read-only references to known other-section records. |
 | `LoreBook.lua`, `LoreEditors.lua`, `LoreMap.lua`, `LoreReferences.lua` | Catalogue, stored reader, four-kind editing, relationships and independent Atlas-style location view. |
 | `LoreReports.lua`, `LoreReportUI.lua` | Selected-source reports, exact previews, bounded literal validation and atomic import. |

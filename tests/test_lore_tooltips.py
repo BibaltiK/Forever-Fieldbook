@@ -49,6 +49,67 @@ def client(fallback=False):
 
 
 class LoreTooltipTests(unittest.TestCase):
+    def test_picture_items_are_excluded_on_the_first_hover_by_id_in_any_locale(self):
+        lua = client()
+        lua.execute("""
+            getter='GetBagItem';locale='deDE'
+            for _,id in ipairs({11108,9330,14679,21037}) do
+                assert(not hover('Lokalisierter Titel',id,0))
+                assert(not ns.Lore.IsReadableItem(id) and not next(j.entries))
+            end
+            -- The same localized label on a writing still qualifies.
+            assert(hover('Lokalisierter Titel',17781,0)=='[AFB] Chronicle: Unread')
+            assert(j:List()[1].identity=='item:17781')
+            getter='GetWorldCursor';assert(not hover('Lokalisierter Titel',999001))
+            local old=capture('Faded Photograph','item:11108')
+            assert(j:Update(old.id,{notes='My photo album'}))
+            assert(not hover('Faded Photograph',11108,0))
+            assert(j:Get(old.id).notes=='My photo album' and next(old.pages))
+        """)
+
+    def test_sightings_respect_capture_settings_archive_guards_and_capacity(self):
+        lua = client()
+        lua.execute("""
+            getter='GetBagItem';local title="The Pariah's Instructions"
+            local function checkEmpty() hover(title,17781,0);assert(not next(j.entries) and j.db.serial==0) end
+            settings.autoArchiveLore=false;checkEmpty()
+            assert(plain(GameTooltip.lines[2])=='[AFB] Chronicle: Unread')
+            settings.autoArchiveLore=true
+            ns.InitializationBlocked=true;checkEmpty();ns.InitializationBlocked=nil
+            ns.IsFieldbookSectionEnabled=function() return false end;checkEmpty();ns.IsFieldbookSectionEnabled=nil
+            j.readOnly=true;checkEmpty();j.readOnly=nil;j.invalid=1;checkEmpty();j.invalid=0
+            GameTooltip.IsForbidden=function() return true end;checkEmpty();GameTooltip.IsForbidden=nil
+            GameTooltip.GetProcessingTooltipInfo=function() return {append=true} end;checkEmpty()
+            assert(#GameTooltip.lines==1);GameTooltip.GetProcessingTooltipInfo=nil
+            local limit=ns.Lore.MAX_ENTRIES;ns.Lore.MAX_ENTRIES=0;checkEmpty();ns.Lore.MAX_ENTRIES=limit
+            assert(not hover(title,secret,0) and not next(j.entries))
+            assert(t:Status(title,17781,'item') and not next(j.entries))
+            settings.showTooltips=false;assert(not hover(title,17781,0))
+            local e=assert(j:List()[1]);assert(e.title==title and not next(e.pages) and not next(e.locations))
+            settings.showTooltips=true;assert(hover(title,17781,0)=='[AFB] Chronicle: Unread')
+            assert(#j:List()==1 and j.db.serial==1)
+        """)
+
+    def test_first_page_validation_preserves_the_listing_and_uses_its_entry_slot(self):
+        lua = client()
+        lua.execute("""
+            getter='GetBagItem';local title="The Pariah's Instructions"
+            hover(title,17781,0);local e=assert(j:List()[1])
+            assert(j:Update(e.id,{notes='Keep this'}))
+            ns.Lore.MAX_ENTRIES=1
+            local context={sessionID='read',title='Longer heading',identity=e.identity,
+                locale=e.locale,subtype='Quest item'}
+            local page={number=1,raw='The instructions',first=true,last=true}
+            local limit=ns.Lore.MAX_ARCHIVE_BYTES;ns.Lore.MAX_ARCHIVE_BYTES=j:ArchiveBytes()
+            local revision=j.revision;assert(not j:CapturePage(context,page))
+            assert(j.revision==revision and not next(e.pages) and not next(j.sessions))
+            assert(e.sourceTitle==title and e.sourceKind=='item-tooltip' and e.subtype=='')
+            ns.Lore.MAX_ARCHIVE_BYTES=limit
+            assert(j:CapturePage(context,page)==e and #j:List()==1)
+            assert(e.notes=='Keep this' and e.subtype=='Quest item' and e.sourceTitle==context.title)
+            assert(not hover(title,17781,0))
+        """)
+
     def test_mail_subject_does_not_discover_the_world_book_with_that_title(self):
         lua = client()
         lua.execute("""

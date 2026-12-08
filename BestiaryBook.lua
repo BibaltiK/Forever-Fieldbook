@@ -295,6 +295,30 @@ local function setupSpellLookup(book,journal,message,save)
     book.confirmAbilityButton=ui.Button(editor,"Confirm",740,-656,82,function() resolve(true) end)
 end
 
+local function itemInfoField(info,index)
+    local value=info[index]
+    if info[1] and not (issecretvalue and issecretvalue(value)) then return value end
+end
+local function readLootItem(id)
+    local getInfo=C_Item and C_Item.GetItemInfo or GetItemInfo
+    local info=type(getInfo)=="function" and {pcall(getInfo,id)} or {}
+    local quality=itemInfoField(info,4)
+    local classID,subclassID=itemInfoField(info,13),itemInfoField(info,14)
+    if classID==nil or subclassID==nil then
+        local instant=C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+        if type(instant)=="function" then
+            local classes={pcall(instant,id)}
+            classID,subclassID=itemInfoField(classes,7),itemInfoField(classes,8)
+        end
+    end
+    return {
+        text=itemInfoField(info,3) or itemInfoField(info,2) or ("Item "..id),
+        icon=itemInfoField(info,11) or "Interface\\Icons\\INV_Misc_QuestionMark",
+        quality=type(quality)=="number" and quality>=0 and quality<=5 and quality or -1,
+        skinning=classID==7 and subclassID==6,
+    }
+end
+
 function ns.CreateBestiaryBook(journal,shell)
     shell=shell or ns.CreateFieldbookShell({getBrightness=function() return journal:GetBackgroundBrightness() end, getDarkMode=function() return journal:GetDarkMode() end})
     local ui=ns.FieldbookUI
@@ -316,7 +340,7 @@ function ns.CreateBestiaryBook(journal,shell)
         if zone and not next(locationFilters,zone) then return zone end
     end
     local lootSearch = {names={}, queue={}, head=1, query=""}
-    local lootDetailsDirty = false
+    local lootPanel = {items={},rowCount=0}
     local typeOrder = { "Beast", "Humanoid", "Dragonkin", "Demon", "Elemental", "Giant", "Undead", "Mechanical", "Critter", "Aberration", "Other" }
     local magicSchools = {
         { name="Arcane", color="d884ff" }, { name="Fire", color="ff7043" },
@@ -632,6 +656,17 @@ local ink = { 0.75, 0.8, 0.8 }
         if name == nil then queueLootSearchName(itemID) end
         if type(name) == "string" then return name end
     end
+    local function onLootChanged(id,pocket,newItems)
+        if id==selected then
+            lootPanel.dirty=true
+            if newItems and pocket==(book.pickpocketMode==true) then lootPanel.layoutDirty=true end
+        end
+        if pocket or not newItems or lootSearch.query=="" then return end
+        for _,itemID in ipairs(newItems) do
+            local name=cachedLootSearchName(journal,itemID)
+            if name and name:find(lootSearch.query,1,true) then lootSearch.dirty=true end
+        end
+    end
     local function loadLootSearchNames()
         local queue, head, query = lootSearch.queue, lootSearch.head, lootSearch.query
         if query == "" or head > #queue then return end
@@ -841,10 +876,24 @@ local ink = { 0.75, 0.8, 0.8 }
             refreshCreatureIndex(revealSelected)
         end
     end
+    local function refreshLootControls(e)
+        local hasPockets=e and e.pickpocketLoot and ((e.pickpocketLoot.samples or 0)>0 or next(e.pickpocketLoot.items or {})~=nil)
+        if book.pocketEntry~=selected or not hasPockets then book.pickpocketMode=false end
+        book.pocketEntry=selected
+        local showControls=not (rumoursWindow and rumoursWindow:IsShown())
+        book.pickpocketButton:SetShown(hasPockets==true and showControls)
+        book.pickpocketButton:SetSelected(book.pickpocketMode==true)
+        local loot=e and (book.pickpocketMode and e.pickpocketLoot or e.loot)
+        local hasLoot=book.lootMode and loot and next(loot.items or {})~=nil
+        book.lootFilter:SetShown(hasLoot==true and showControls)
+        if not hasLoot then book.lootFilterMenu:Hide() end
+        return loot
+    end
+    local refreshDamagePanel
     refresh = function(revealSelected,clearBlockingFilters)
         if not book then return end
         if selected and journal:IsFactionAffiliated(selected) then choose(nil); return end
-        lootDetailsDirty = false
+        lootPanel.dirty,lootPanel.layoutDirty,lootPanel.items=false,false,{}
         if browsedZone and not locationFilters[browsedZone] then browsedZone=nil end
         local available, observedLocations = {}, {}
         if browsedZone then observedLocations[browsedZone]=true end
@@ -880,15 +929,7 @@ local ink = { 0.75, 0.8, 0.8 }
         if not refreshCreatureIndex(revealSelected,clearBlockingFilters) then return end
         book.pointsCount:SetText(points .. " knowledge")
         local e = selected and journal.entries[selected]
-        local hasPockets=e and e.pickpocketLoot and ((e.pickpocketLoot.samples or 0)>0 or next(e.pickpocketLoot.items or {})~=nil)
-        if book.pocketEntry~=selected or not hasPockets then book.pickpocketMode=false end
-        book.pocketEntry=selected
-        book.pickpocketButton:SetShown(hasPockets==true and not (rumoursWindow and rumoursWindow:IsShown()))
-        book.pickpocketButton:SetSelected(book.pickpocketMode==true)
-        local displayedLoot=e and (book.pickpocketMode and e.pickpocketLoot or e.loot)
-        local hasLoot=book.lootMode and displayedLoot and next(displayedLoot.items or {})~=nil
-        book.lootFilter:SetShown(hasLoot==true and not (rumoursWindow and rumoursWindow:IsShown()))
-        if not hasLoot then book.lootFilterMenu:Hide() end
+        local displayedLoot=refreshLootControls(e)
         local basic=e and basicInfo(selected)
         local isBeast=basic~=nil and basic.category=="Beast"
         -- Do not resize a visible model or re-anchor it on routine refreshes.
@@ -1223,6 +1264,20 @@ local ink = { 0.75, 0.8, 0.8 }
         book.abilityCount:SetText(#names == 0 and (editorOpen and "No abilities recorded. Add what you experienced below." or "No abilities recorded.") or (#names .. " recorded abilities" .. (#names > visibleAbilities and " - scroll to review" or "")))
         if #names == 0 then book.abilityCount:SetTextColor(0.55,0.58,0.58)
         else book.abilityCount:SetTextColor(unpack(ink)) end
+        refreshDamagePanel(e,displayedLoot)
+    end
+    local function refreshLootCounts(loot)
+        local samples=loot and loot.samples or 0
+        local pocket=book.pickpocketMode
+        book.damageHeading:SetText((pocket and "Pickpocket Loot · " or "Loot · ")..samples..(pocket and " observed picks" or " observed corpses"))
+        for i=1,lootPanel.rowCount do
+            local row=book.lootRows[i]
+            local item=loot.items[row.itemID]
+            row.stats:SetText(string.format("%d items · %d/%d %s · %.1f%%",item.quantity,item.drops,samples,
+                pocket and "picks" or "corpses",100*item.drops/math.max(1,samples)))
+        end
+    end
+    refreshDamagePanel = function(e,displayedLoot)
         local levels = {}
         for level in pairs(book.lootMode and {} or e.damage) do levels[#levels + 1] = level end
         table.sort(levels)
@@ -1264,41 +1319,25 @@ local ink = { 0.75, 0.8, 0.8 }
         for i=#levels+1,#book.damageRows do book.damageRows[i]:Hide() end
         for _,row in ipairs(book.lootRows or {}) do row:Hide() end
         if book.skinningHeading then book.skinningHeading:Hide() end
-        book.damageHeading:SetText(book.lootMode and ((book.pickpocketMode and "Pickpocket Loot · " or "Loot · ")..tostring(displayedLoot and displayedLoot.samples or 0)..(book.pickpocketMode and " observed picks" or " observed corpses")) or "Damage taken")
         book.noDamage:SetText(book.lootMode and (book.pickpocketMode and "No pickpocket items observed yet." or "No item drops observed yet.") or "No damage recorded.")
         local itemIDs={}
         if book.lootMode then
             for id in pairs(displayedLoot and displayedLoot.items or {}) do
-                local getInfo=C_Item and C_Item.GetItemInfo or GetItemInfo
-                local info=type(getInfo)=="function" and {pcall(getInfo,id)} or {}
-                local quality=info[1] and info[4]
-                if (issecretvalue and issecretvalue(quality)) or type(quality)~="number" or quality<0 or quality>5 then quality=-1 end
-                if not book.lootQualityHidden or not book.lootQualityHidden[quality] then itemIDs[#itemIDs+1]=id end
+                local info=lootPanel.items[id]
+                if not info then info=readLootItem(id);lootPanel.items[id]=info end
+                if not book.lootQualityHidden or not book.lootQualityHidden[info.quality] then itemIDs[#itemIDs+1]=id end
             end
             if next(displayedLoot and displayedLoot.items or {}) and #itemIDs==0 then book.noDamage:SetText("No drops match the quality filter.") end
-            local skinning={}
-            for _,id in ipairs(itemIDs) do
-                local fn=C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
-                local info=type(fn)=="function" and {pcall(fn,id)} or {}
-                if info[1] and not (issecretvalue and (issecretvalue(info[7]) or issecretvalue(info[8]))) then
-                    skinning[id]=info[7]==7 and info[8]==6 -- Trade goods / leather, not leather armour.
-                end
-                if not info[1] or info[7]==nil then
-                    fn=C_Item and C_Item.GetItemInfo or GetItemInfo
-                    info=type(fn)=="function" and {pcall(fn,id)} or {}
-                    if info[1] and not (issecretvalue and (issecretvalue(info[13]) or issecretvalue(info[14]))) then
-                        skinning[id]=info[13]==7 and info[14]==6
-                    end
-                end
-            end
             table.sort(itemIDs,function(a,b)
-                if not not skinning[a]~=not not skinning[b] then return not skinning[a] end
+                local aLeather,bLeather=lootPanel.items[a].skinning,lootPanel.items[b].skinning
+                if aLeather~=bLeather then return not aLeather end
                 return a<b
             end)
             local skinningStarted=false
             book.lootRows=book.lootRows or {}
             for i,id in ipairs(itemIDs) do
-                if not book.pickpocketMode and skinning[id] and not skinningStarted then
+                local info=lootPanel.items[id]
+                if not book.pickpocketMode and info.skinning and not skinningStarted then
                     skinningStarted=true
                     if not book.skinningHeading then book.skinningHeading=label(book.damageChild,"Skinning",0,0,296,"GameFontNormal") end
                     book.skinningHeading:ClearAllPoints();book.skinningHeading:SetPoint("TOPLEFT",0,-contentHeight-4)
@@ -1321,21 +1360,15 @@ local ink = { 0.75, 0.8, 0.8 }
                     row:SetScript("OnHide",function(self) if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
                     book.lootRows[i]=row
                 end
-                local item=displayedLoot.items[id]
-                local getInfo=C_Item and C_Item.GetItemInfo or GetItemInfo
-                local name,link,icon
-                if type(getInfo)=="function" then
-                    local info={getInfo(id)}
-                    name,link,icon=info[1],info[2],info[10]
-                end
-                row.skinning=not book.pickpocketMode and skinning[id]==true
-                row.itemID=id;row.name:SetText(link or name or ("Item "..id))
-                row.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-                row.stats:SetText(string.format("%d items · %d/%d %s · %.1f%%",item.quantity,item.drops,displayedLoot.samples,book.pickpocketMode and "picks" or "corpses",100*item.drops/math.max(1,displayedLoot.samples)))
+                row.skinning=not book.pickpocketMode and info.skinning
+                row.itemID=id;row.name:SetText(info.text)
+                row.icon:SetTexture(info.icon)
                 row:ClearAllPoints();row:SetPoint("TOPLEFT",0,-contentHeight);row:Show()
                 contentHeight=contentHeight+34
             end
         end
+        lootPanel.rowCount=#itemIDs
+        if book.lootMode then refreshLootCounts(displayedLoot) else book.damageHeading:SetText("Damage taken") end
         book.noDamage:SetShown(book.lootMode and #itemIDs==0 or not book.lootMode and #levels==0)
         local viewportHeight = book.damageScroll:GetHeight()
         local damageHeight=math.max(viewportHeight,contentHeight)
@@ -1347,6 +1380,50 @@ local ink = { 0.75, 0.8, 0.8 }
         if book.damageScrollBar and type(book.damageScrollBar) ~= "function" then book.damageScrollBar:SetShown(scrollable) end
         book.damageScroll:EnableMouseWheel(scrollable)
         book.damageScroll:RefreshScrollBar()
+    end
+    local function startBookUpdates()
+        local elapsed, lootSearchElapsed, nameRevision = 0, 0, ns.PlayerNames and ns.PlayerNames.revision or 0
+        local difficultyPlayerLevel=playerDifficultyLevel()
+        book:HookScript("OnHide",function() journal.onLootChanged=nil end)
+        book:HookScript("OnShow",function()
+            journal.onLootChanged=onLootChanged
+            -- Showing UIParent again can reveal this page without reopening the section.
+            lootPanel.dirty,lootPanel.layoutDirty,lootPanel.items=true,true,{}
+            if lootSearch.query~="" then lootSearch.dirty=true end
+        end)
+        book:SetScript("OnUpdate",function(_,dt)
+            loadLootSearchNames()
+            elapsed=elapsed+dt
+            if elapsed>=0.5 then
+                elapsed=0
+                local currentNames=ns.PlayerNames and ns.PlayerNames.revision or 0
+                local currentLevel=playerDifficultyLevel()
+                if creatureRowsRevision~=journal.revision or nameRevision~=currentNames or difficultyPlayerLevel~=currentLevel then
+                    difficultyPlayerLevel=currentLevel
+                    nameRevision,lootSearchElapsed=currentNames,0
+                    refresh()
+                    return
+                end
+                if lootPanel.dirty and not (rumoursWindow and rumoursWindow:IsShown()) then
+                    local layoutDirty=lootPanel.layoutDirty
+                    lootPanel.dirty,lootPanel.layoutDirty=false,false
+                    local entry=selected and journal.entries[selected]
+                    local loot=refreshLootControls(entry)
+                    if entry and book.lootMode then
+                        if layoutDirty then refreshDamagePanel(entry,loot) else refreshLootCounts(loot) end
+                    end
+                end
+            end
+            -- Combine item arrivals into batches so a result never causes a
+            -- redraw for every individual item name that becomes available.
+            if lootSearch.dirty then
+                lootSearchElapsed=lootSearchElapsed+dt
+                if lootSearchElapsed>=0.1 then
+                    lootSearchElapsed=0
+                    refreshSearchResults()
+                end
+            else lootSearchElapsed=0 end
+        end)
     end
     local function build(content)
         book=content
@@ -2089,7 +2166,10 @@ local ink = { 0.75, 0.8, 0.8 }
             if not book.lootMode or not book:IsVisible() then return end
             local e = selected and journal.entries[selected]
             local loot = e and (book.pickpocketMode and e.pickpocketLoot or e.loot)
-            if loot and loot.items and loot.items[itemID] then lootDetailsDirty = true end
+            if loot and loot.items and loot.items[itemID] then
+                lootPanel.items[itemID]=nil
+                lootPanel.dirty,lootPanel.layoutDirty=true,true
+            end
         end)
 
         damageHeading:SetTextColor(1.00, 0.82, 0.14)
@@ -2666,6 +2746,14 @@ local ink = { 0.75, 0.8, 0.8 }
         defensePicker:Hide(); book.defensePicker=defensePicker; book.refreshDefensePicker=refreshDefensePicker
 
         local behaviourPicker=createObservationPicker("AzerothFieldbookBestiaryBehaviour","Observed behaviour","Record behaviour you have seen. Blue [A] entries\ncome from automatic observations.")
+        local behaviourEvidence = {
+            monsterEmote = {
+                ["Flees at low health"]="this creature's flee emote",
+                ["Calls allies"]="this creature's call for help emote",
+                Enrages="this creature's enrage emote",
+            },
+            observedSpell = { Enrages="an observed Enrage cast or buff (spell ID 8599)" },
+        }
         local behaviourGroups={
             { "Combat style", { "Melee", "Ranged", "Caster" } },
             { "Traits", { "Flees at low health", "Calls allies", "Patrols", "Summons", "Heals", "Enrages", "Stealths" } },
@@ -2696,10 +2784,10 @@ local ink = { 0.75, 0.8, 0.8 }
                     if GameTooltip then
                         local entry=selected and journal.entries[selected]
                         local automatic=entry and entry.behaviourSources and entry.behaviourSources[self.behaviourName]
+                        local sources=behaviourEvidence[automatic]
+                        local evidence=sources and sources[self.behaviourName] or "a creature observation"
                         GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText(self.behaviourName)
-                        GameTooltip:AddLine(automatic and (self.behaviourName=="Flees at low health"
-                            and "[A] Automatically recorded from this creature's flee emote."
-                            or "[A] Automatically recorded from this creature's call for help emote.")
+                        GameTooltip:AddLine(automatic and ("[A] Automatically recorded from "..evidence..".")
                             or "A personal behaviour record.",automatic and 0.5 or 1,automatic and 0.82 or 1,1,true)
                         GameTooltip:AddLine("Uncheck to remove the mark for now. Fresh automatic evidence will restore it. Previously observed behaviours keep their [A] provenance when rechecked.",0.7,0.7,0.7,true)
                         GameTooltip:Show()
@@ -2873,33 +2961,7 @@ local ink = { 0.75, 0.8, 0.8 }
         end
         book:HookScript("OnHide",resetOverlayState)
         book:HookScript("OnShow",resetOverlayState)
-        local elapsed, lootSearchElapsed, nameRevision = 0, 0, ns.PlayerNames and ns.PlayerNames.revision or 0
-        local difficultyPlayerLevel=playerDifficultyLevel()
-        book:SetScript("OnUpdate",function(_,dt)
-            loadLootSearchNames()
-            elapsed=elapsed+dt
-            if elapsed>=0.5 then
-                elapsed=0
-                local currentNames=ns.PlayerNames and ns.PlayerNames.revision or 0
-                local currentLevel=playerDifficultyLevel()
-                if creatureRowsRevision~=journal.revision or nameRevision~=currentNames or difficultyPlayerLevel~=currentLevel
-                    or lootDetailsDirty then
-                    difficultyPlayerLevel=currentLevel
-                    nameRevision,lootSearchElapsed=currentNames,0
-                    refresh()
-                    return
-                end
-            end
-            -- Combine item arrivals into batches so a result never causes a
-            -- redraw for every individual item name that becomes available.
-            if lootSearch.dirty then
-                lootSearchElapsed=lootSearchElapsed+dt
-                if lootSearchElapsed>=0.1 then
-                    lootSearchElapsed=0
-                    refreshSearchResults()
-                end
-            else lootSearchElapsed=0 end
-        end)
+        startBookUpdates()
         if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="AzerothFieldbookBestiaryDamageNotes"; UISpecialFrames[#UISpecialFrames+1]="AzerothFieldbookBestiaryOffenses"; UISpecialFrames[#UISpecialFrames+1]="AzerothFieldbookBestiaryDefenses"; UISpecialFrames[#UISpecialFrames+1]="AzerothFieldbookBestiaryBehaviour" end
         local bookScale=shell:GetBaseScale()
         -- Independent roots can move in front of or behind the book. Preserve

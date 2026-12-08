@@ -139,7 +139,7 @@ local entry=record({id=positive,name=names,category=names,rank=names,levelMin=po
     kills=natural,soulCaptures=natural,soulQuality=function(v) return integer(v,0,6) end,
     sightings=natural,confirmed=boolean,autoLocked=boolean,personalEncountered=boolean,lockedBasic=basic,
     locations=flags,subzones=map(names,flags),offenses=flags,resistances=flags,immunities=flags,ignoredTypeImmunities=flags,behaviours=flags,
-    behaviourSources=map(names,enum({monsterEmote=true,unitReaction=true})),ignoredBehaviours=flags,
+    behaviourSources=map(names,enum({monsterEmote=true,observedSpell=true,unitReaction=true})),ignoredBehaviours=flags,
     abilities=map(names,ability),ignoredAbilities=flags,damage=map(positive,damage),
     idNotes=record({spells=array(positive),text=prose}),tameable=boolean,tameabilitySource=names,
     beastLore=record({level=positive,observed=timestamp,rows=array(record({left=names,right=names},{"left"}))},{"level","observed","rows"}),

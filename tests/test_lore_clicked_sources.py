@@ -35,16 +35,96 @@ def click_client():
         function click() t:Event('GLOBAL_MOUSE_DOWN','RightButton') end
         function dismiss() shown=false;worldData=nil;tooltipData=nil;owner=nil end
         function assertSaved(sourceID,name)
-            local e=assert(writing(),t:GetStatus())
-            assert(e.identity==sourceID and e.title==name,e.title..' '..e.identity)
-            assert(e.pages[1].raw==book.pages[1] and e.pages[1].personallyViewed)
-            return e
+            for _,e in pairs(j.entries) do
+                if e.identity==sourceID and e.title==name and e.pages[1] then
+                    assert(e.pages[1].raw==book.pages[1] and e.pages[1].personallyViewed)
+                    return e
+                end
+            end
+            error('Missing page for '..sourceID..' '..name..' — '..t:GetStatus())
         end
     ''')
     return lua
 
 
 class ClickedSourceTests(unittest.TestCase):
+    def test_pariahs_instructions_is_listed_on_hover_and_filled_after_reload(self):
+        lua = click_client()
+        lua.execute("""
+            function GetLocale() return 'enUS' end
+            local title="The Pariah's Instructions"
+            local recorded,discoveries=0,0
+            local function listen()
+                j.onRecorded=function(e) assert(next(e.pages));recorded=recorded+1 end
+                ns.RecordFieldbookDiscovery=function() discoveries=discoveries+1 end
+            end
+            listen();showSource(enumItem,17781,title)
+            local e=assert(writing());local id,reference=e.id,e.reference
+            assert(e.title==title and e.identity=='item:17781' and #j:List()==1)
+            assert(j:WritingSummary(e).status=='unread' and not e.firstEncounter and #e.locations==0)
+            local revision,serial=j.revision,j.db.serial
+            showSource(enumItem,17781,title);assert(hint=='[AFB] Chronicle: Unread')
+            assert(j.revision==revision and j.db.serial==serial and recorded==0 and discoveries==0)
+            assert(j:Update(id,{title='My directions',notes='Return to Maraudon',revisit=true}))
+            j=ns.CreateLoreJournal(saved);t=ns.CreateLoreTracking(j,settings)
+            t.tooltips=ns.CreateLoreTooltips(j,settings);listen()
+            showSource(enumItem,17781,title);assert(hint=='[AFB] Chronicle: Unread')
+            click();dismiss();book.title='Reader heading';book.pages={'Opening instructions','Final instructions'}
+            function ItemTextHasNextPage() return book.page==1 end
+            begin();step(.3);e=assert(j:Get(id))
+            assert(e.reference==reference and e.title=='My directions' and e.notes=='Return to Maraudon' and e.revisit)
+            assert(e.sourceTitle==book.title and e.pages[1].raw==book.pages[1] and e.pages[1].personallyViewed)
+            assert(t.tooltips:Status(title,17781,'item')=='[AFB] Chronicle: Missing pages (2)')
+            book.page=2;t:Event('ITEM_TEXT_READY');step(.3);close()
+            showSource(enumItem,17781,title);assert(not hint and #j:List()==1)
+            click();dismiss();book.title='Reader heading';begin();step(.3);close()
+            assert(recorded==1 and discoveries==1 and #j:List()==1)
+            j=ns.CreateLoreJournal(saved);assert(j:WritingSummary(j:Get(id)).complete)
+        """)
+
+    def test_verified_heading_only_reread_reuses_the_sighted_item(self):
+        lua = click_client()
+        lua.execute("""
+            function GetLocale() return 'enUS' end
+            local title="The Pariah's Instructions"
+            showSource(enumItem,17781,title);dismiss();local id=writing().id
+            book.title=title;book.pages={'First','Second'}
+            function ItemTextHasNextPage() return book.page==1 end
+            begin();step(.3);book.page=2;t:Event('ITEM_TEXT_READY');step(.3);close()
+            assert(#j:List()==1 and j:WritingSummary(j:Get(id)).complete)
+            assert(j:Get(id).pages[2].raw=='Second')
+        """)
+
+    def test_empty_ready_for_a_known_writing_waits_for_the_words(self):
+        for replacement in (False, True):
+            with self.subTest(replacement=replacement):
+                lua = click_client()
+                lua.globals().replacement = replacement
+                lua.execute("""
+                    local title="The Pariah's Instructions"
+                    function ItemTextFrame:IsEventRegistered() return not replacement end
+                    showSource(enumItem,17781,title);local listed=writing()
+                    click();dismiss();book.pages={''}
+                    begin(0);step(4);assert(not next(listed.pages) and not listed.firstEncounter);close()
+                    showSource(enumItem,17781,title);assert(hint=='[AFB] Chronicle: Unread')
+                    click();dismiss();book.pages={'<HTML><BODY><IMG src="parchment"/></BODY></HTML>'}
+                    begin(0);step(1);assert(not next(listed.pages))
+                    book.pages[1]='The instructions have loaded';step(.6)
+                    assert(#j:List()==1 and listed.pages[1].raw==book.pages[1] and j:WritingSummary(listed).complete)
+                """)
+
+    def test_item_quest_panel_fills_the_unread_listing(self):
+        lua = click_client()
+        lua.execute('''
+            showSource(enumItem,17781,'Instructions');local e=writing()
+            click();dismiss();function GetQuestText() return 'Quest panel instructions' end
+            function UnitName() return nil end
+            function GetTitleText() return 'Panel heading' end
+            t:Event('QUEST_DETAIL');step(.3)
+            assert(#j:List()==1 and e.pages[1].raw=='Quest panel instructions')
+            assert(e.sourceKind=='object-dialogue' and e.sourceTitle=='Panel heading')
+        ''')
+
     def test_unread_click_to_single_page_with_an_unrelated_heading(self):
         for kind, source_id, button in [('item', 3899, 'bagButton'), ('item', 3899, 'customButton'),
                                          ('gameobject', 177199, 'nil')]:
@@ -53,10 +133,13 @@ class ClickedSourceTests(unittest.TestCase):
                 lua.execute(f'''
                     local name='Nom du texte';local kind={'enumItem' if kind=='item' else 'enumObject'}
                     showSource(kind,{source_id},name,{button})
-                    assert(hint=='[AFB] Chronicle: Unread' and not writing())
+                    assert(hint=='[AFB] Chronicle: Unread')
+                    local listed=writing()
+                    if kind==enumItem then assert(listed and pageCount(listed)==0) else assert(not listed) end
                     step(12);click();dismiss();C_Item.GetItemInfo=nil
-                    assert(not writing());begin(0);step(1)
+                    assert(writing()==listed);begin(0);step(1)
                     local e=assertSaved('{kind}:{source_id}',name)
+                    assert((not listed or e.id==listed.id) and #j:List()==1)
                     assert(e.sourceTitle==book.title and j:WritingSummary(e).complete)
                     close();j=ns.CreateLoreJournal(saved)
                     assert(j:Get(e.id).pages[1].raw==book.pages[1])
@@ -181,7 +264,7 @@ class ClickedSourceTests(unittest.TestCase):
         lua = click_client()
         lua.execute('''
             showSource(enumItem,3899,'Livre',customButton);click();dismiss()
-            t:Event('ITEM_TEXT_BEGIN');close();step(1);assert(not writing())
+            t:Event('ITEM_TEXT_BEGIN');close();step(1);assert(pageCount(writing())==0)
             showSource(enumItem,3899,'Livre',customButton);click();dismiss()
             begin(0);book.pages={};close();step(1)
             local e=assert(writing(),t:GetStatus())
@@ -226,7 +309,7 @@ class ClickedSourceTests(unittest.TestCase):
     def test_item_link_preview_cannot_identify_a_later_reader(self):
         lua = click_client()
         lua.execute('''
-            showSource(enumItem,3899,'Livre',customButton)
+            tooltipData={type=enumItem,id=3899,lines={{leftText='Livre'}}}
             ItemRefTooltip=GameTooltip
             GameTooltip={IsShown=function() return false end}
             hint=nil;t.tooltips:Append(ItemRefTooltip,tooltipData);assert(hint=='[AFB] Chronicle: Unread')
@@ -281,8 +364,9 @@ class ClickedSourceTests(unittest.TestCase):
         ]:
             with self.subTest(action=action):
                 lua = click_client()
-                lua.execute("showSource(enumItem,3899,'Book',customButton);assert(hint);"
-                            + action + ";begin(0);step(4);assert(not writing())")
+                lua.execute("showSource(enumItem,3899,'Book',customButton);assert(hint);local listed=writing();"
+                            + action + ";begin(0);step(4);assert(#j:List()==1 and writing()==listed "
+                            "and pageCount(listed)==0 and not listed.firstEncounter)")
 
 
 if __name__ == '__main__':

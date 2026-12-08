@@ -53,18 +53,44 @@ def new_lore_ui():
 
 
 class LoreUITests(unittest.TestCase):
+    def test_unread_catalogue_row_overview_and_filter_follow_first_page(self):
+        self.lua.execute("""
+            local title="The Pariah's Instructions"
+            local e=assert(j:Create('writing',{title=title,sourceTitle=title,identity='item:17781',
+                sourceKind='item-tooltip',origin='captured',locale='enUS'},true))
+            c:Select(e.id)
+            assert(plain(m.rows[1].context:GetText())=='[A] Writings • Unread')
+            assert(c:Overview(e):find('Open the item to archive its pages.',1,true))
+            choose(choose(openMenu(m.filters),'Writing completeness'),'Unread');assert(#c.rows==1)
+            assert(j:CapturePage({sessionID='read',title='Directions',identity=e.identity,locale='enUS'},
+                {number=1,raw='Instructions',first=true,last=true})==e)
+            flush();assert(#c.rows==0)
+            choose(openMenu(m.filters),'Clear')
+            assert(plain(m.rows[1].context:GetText())=='[A] Writings • complete')
+        """)
+
     def test_mail_subject_sender_and_envelope_in_reused_catalogue_rows(self):
         self.lua.execute("""
             local e=assert(j:CopyMail('Supply order','Test Courier','Your order is ready.'))
             c:Select(e.id)
             local row=m.rows[1]
             assert(row.icon:GetTexture()==L.MAIL_ICON and row.name:GetText()=='Supply order')
-            assert(row.context:GetText():find('Mail',1,true))
+            assert(row.context:GetText()=='|cff80d0ff[A]|r Mail • Test Courier')
             assert(m.reader.header:GetText():find('From: Test Courier',1,true))
             assert(m.reader.header:GetText():find('Source type: Mail',1,true))
             assert(m.reader.text:GetText()=='Your order is ready.')
             writing('A book');c:Refresh()
             assert(row.name:GetText()=='A book' and row.icon:GetTexture()~=L.MAIL_ICON)
+            assert(row.context:GetText()=='Writings • partial')
+            local unknown=assert(j:CopyMail('Unsigned letter',nil,'A second letter.'))
+            c:Select(unknown.id)
+            for _,candidate in ipairs(m.rows) do
+                if candidate.id==unknown.id then
+                    assert(candidate.context:GetText()=='|cff80d0ff[A]|r Mail • Unknown sender')
+                    return
+                end
+            end
+            error('Unsigned mail is missing from the catalogue')
         """)
 
     def test_quest_item_type_is_shown_with_local_and_reported_source_text(self):

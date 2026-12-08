@@ -83,6 +83,9 @@ local loot=j.entries[42].pickpocketLoot
 eq(loot.samples,1);assert(next(loot.items)==nil)
 local context=ns.TakePickpocketMoneyContext()
 assert(context and context.confirmed,'Successful empty pick supplies bounded cash context')
+local savedGUID,reads=UnitGUID,0
+function UnitGUID(unit) reads=reads+1;return savedGUID(unit) end
+assert(not ns.TakePickpocketMoneyContext());eq(reads,0,'consumed cash evidence skips further unit reads')
 event('UNIT_SPELLCAST_SUCCEEDED','player','Cast-empty',921);event('LOOT_READY');event('LOOT_OPENED')
 eq(loot.samples,1)
 event('LOOT_CLOSED')
@@ -103,3 +106,46 @@ eq(#d.rows,200)
 d.enabled=false;d:Log('disabled again');eq(#d.rows,200)
 """)
 print('PASS: opt-in cash diagnostics are bounded and redact restricted values')
+
+lua=new_ui_client(['BestiaryLoot.lua'])
+lua.execute(r"""
+local sources, guids = {}, {}
+for i=1,10 do
+    guids[i]='Creature-0-1-2-3-42-'..i
+    sources[#sources+1]=guids[i];sources[#sources+1]=1
+end
+local guidReads, deadReads, typeReads, linkReads = 0, 0, 0, 0
+local target=guids[1]
+function UnitGUID(unit) guidReads=guidReads+1;if unit=='target' then return target end end
+function UnitIsDead() deadReads=deadReads+1;return true end
+function GetNumLootItems() return 20 end
+function GetLootSourceInfo() return unpack(sources) end
+function GetLootSlotType() typeReads=typeReads+1;return 1 end
+function GetLootSlotLink(slot) linkReads=linkReads+1;return 'item:'..slot end
+local j={entries={[42]={personalEncountered=true}},Touch=function() end}
+local f=ns.StartBestiaryLoot(j)
+local function event(name) f.scripts.OnEvent(f,name) end
+event('LOOT_READY');event('LOOT_OPENED')
+print(('20 slots x 10 corpses, READY + OPENED: %d unit GUID reads, %d death checks, %d slot type reads, %d links'):format(guidReads,deadReads,typeReads,linkReads))
+eq(j.entries[42].loot.samples,10)
+for i=1,20 do eq(j.entries[42].loot.items[i].quantity,10);eq(j.entries[42].loot.items[i].drops,10) end
+assert(guidReads<=6 and deadReads<=2,'unit checks must be bounded per snapshot')
+eq(typeReads,0,'ordinary corpse windows need no pickpocket money checks')
+eq(linkReads,40,'both snapshots must see every eligible item')
+
+sources={'GameObject-0-1-2-3-42-1',1,'Creature-0-1-2-3-999-1',1}
+guidReads,deadReads,linkReads=0,0,0;event('LOOT_READY')
+eq(guidReads,0);eq(deadReads,0);eq(linkReads,0,'ineligible sources need no unit or link reads')
+sources={guids[1],1,guids[2],secret};event('LOOT_READY')
+eq(linkReads,0,'a restricted quantity invalidates the entire slot')
+
+local link,amount=nil,3
+function GetNumLootItems() return 1 end
+function GetLootSourceInfo() return guids[1],amount end
+function GetLootSlotLink() return link end
+event('LOOT_READY')
+link='item:200';event('LOOT_OPENED')
+eq(j.entries[42].loot.samples,10);eq(j.entries[42].loot.items[200].quantity,3)
+amount=5;event('LOOT_OPENED');amount=1;event('LOOT_OPENED')
+eq(j.entries[42].loot.items[200].quantity,5);eq(j.entries[42].loot.items[200].drops,1)
+""")

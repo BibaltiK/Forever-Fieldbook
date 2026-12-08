@@ -28,6 +28,54 @@ def load_log(lua):
 
 
 class CombatLogTests(unittest.TestCase):
+    def test_player_debuffs_survive_reload_and_only_credit_a_verified_caster(self):
+        lua = backup_client()
+        lua.execute('''
+            combat = true
+            function date() return '2026-12-08 12:00:00' end
+            local target = 42
+            local source = 'Creature-0-1-2-3-43-spider'
+            function UnitGUID(unit)
+                if unit == 'target' then return 'Creature-0-1-2-3-' .. target .. '-one' end
+                if unit == 'nameplate1' then return source end
+            end
+            function UnitName(unit)
+                if unit == 'target' then return 'Target ' .. target end
+                if unit == 'nameplate1' then return 'Forest Spider' end
+            end
+            function UnitPlayerControlled(unit) return unit == 'player' end
+            local poison = {name='Poison', spellId=secret, sourceUnit=secret, auraInstanceID=20}
+            local curse = {name='Curse', spellId=222, auraInstanceID=21}
+            local auras = {poison, curse}
+            C_UnitAuras = {GetAuraDataByIndex=function(unit, i, filter)
+                if unit == 'player' and filter == 'HARMFUL' then return auras[i] end
+            end}
+            AzerothFieldbookDB.displaySpellIDWindow = false
+            ns.SpellIDWindow:ApplySettings()
+            local rows = AzerothFieldbookDB.combatLog
+            assert(#rows == 2 and rows[1].spellIDRestricted and not rows[1].creatureID)
+            assert(rows[2].kind == 'debuff' and rows[2].spellID == 222 and not rows[2].creature)
+            target = 44
+            poison.sourceUnit, poison.spellId = 'nameplate1', 744
+            ns.SpellIDWindow:ApplySettings()
+            ns.SpellIDWindow:ApplySettings()
+            assert(#rows == 2 and rows[1].creatureID == 43 and rows[1].targetID == 42)
+            assert(rows[1].spellID == 744 and not rows[1].spellIDRestricted)
+            -- A new application after the old one fades is a new observation.
+            poison.auraInstanceID = 22
+            poison.sourceUnit = 'player'
+            ns.SpellIDWindow:ApplySettings()
+            assert(#rows == 3 and rows[3].spellID == 744 and not rows[3].creatureID)
+        ''')
+        fresh = reload_client(lua)
+        fresh.execute('''
+            local rows = AzerothFieldbookDB.combatLog
+            assert(#rows == 3 and rows[1].creature == 'Forest Spider' and rows[1].spellName == 'Poison')
+            assert(rows[1].spellID == 744 and rows[1].target == 'Target 42')
+            assert(rows[2].spellName == 'Curse' and rows[2].spellID == 222 and not rows[2].creatureID)
+            assert(rows[3].kind == 'debuff' and rows[3].targetID == 44 and not rows[3].creature)
+        ''')
+
     def test_hidden_caster_buff_saves_the_recipient_and_id_across_reload(self):
         lua = backup_client()
         lua.execute('''

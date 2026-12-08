@@ -799,7 +799,7 @@ local function initializeImpl()
             end)
         end
         if journal.SetAutomaticRecordCallback then journal:SetAutomaticRecordCallback(function(message, details)
-            if details and details.spellID then
+            if details and details.spellID and details.kind ~= "behaviour" then
                 if db.spellFeedback == true then say(message) end
             else say(message) end
         end) end
