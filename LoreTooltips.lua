@@ -540,6 +540,17 @@ function ns.CreateLoreTooltips(journal,settings)
             return {kind=kind,id=id or displayed.id,name=name}
         end
     end
+    function t:RefreshHint()
+        local tip=GameTooltip
+        if not displayed or not displayed.hint or displayed.refreshPending or not tip
+            or type(tip.RefreshDataNextUpdate)~="function" then return end
+        local source=self:ClickSource()
+        if source and displayed.hint~=self:Status(source.name,source.id,source.kind) then
+            -- Rebuild the current tooltip through WoW so other addons' lines
+            -- survive when our Unread or Missing pages line changes.
+            displayed.refreshPending=pcall(tip.RefreshDataNextUpdate,tip)
+        end
+    end
     if GameTooltip and type(GameTooltip.HookScript)=="function" then
         local function clear() displayed=nil end
         pcall(GameTooltip.HookScript,GameTooltip,"OnHide",clear)
@@ -563,7 +574,8 @@ function ns.CreateLoreTooltips(journal,settings)
                 sourceKind='item-tooltip',locale=locale,origin='captured'},true)
         end
         if tooltip==GameTooltip and (text or stored) then
-            displayed={kind=sourceKind,id=id,name=name,owner=L.Read(tooltip.GetOwner,tooltip)}
+            displayed={kind=sourceKind,id=id,name=name,owner=L.Read(tooltip.GetOwner,tooltip),
+                hint=settings.showTooltips~=false and text}
         end
         if not text or settings.showTooltips==false then return end
         -- Both the data processor and the fallback hook can see one tooltip.

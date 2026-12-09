@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.52.2 - 2026-12-09
+
+- Fixed a case where world books stayed **Unread** with Dialogue UI enabled. Lorekeeper’s Chronicle keeps the next book’s click when the previous book closes twice or supplies a late page. It also preserves the opening text when the interact key opens a hidden reader or page numbering is delayed. The tooltip updates after capture even if the cursor stays on the book.
+- To retest at Stoutlager Inn, open an **Unread** book with Dialogue UI enabled and check its opening text in the Chronicle. With **Only archive pages I open** enabled, a multi-page book can then show **Missing pages (2)**. Turn the option off and reopen the book to archive the remaining pages as Dialogue UI fetches them. The hint clears when the archive is complete.
+- With automatic lore archiving enabled, hovering over a recognized readable item lists it as **Unread**. Opening it fills the same entry and preserves its notes. Writings can be filtered by **Unread**, picture-only items such as *Faded Photograph* are excluded, and Mail catalogue entries show the sender.
+- Area looting checks each nearby unit token once per loot snapshot. New drops update the open Bestiary loot panel and matching searches without rebuilding the creature index for each corpse.
+- The Bestiary Combat Log records debuffs on you and their readable spell IDs when the caster is unknown. It keeps your target at the time and can fill in the caster or spell ID if WoW reveals it later.
+- The Bestiary recognizes **Calls allies** in longer emotes and **Enrages** from the “becomes enraged!” emote or a verified Enrage cast or buff (spell 8599). The entry shows which observation confirmed the behaviour, and Bestiary backups retain the spell evidence.
+- Updated the in-game Help and README. Expanded tests for loot refreshes, debuffs, creature behaviours and Chronicle capture, including book switches during Dialogue UI page fetching and archive persistence after reload.
+
 ## v0.52.0 - 2026-12-08
 
 - Area looting checks each nearby unit token once per loot snapshot. New drops update the open Bestiary’s loot panel and matching item searches without rebuilding the creature index on every corpse.

@@ -218,7 +218,9 @@ local function defaultAdapter(journal)
             local object=cursorObject()
             if object then rememberObject(object) end
             if shown and shown.kind=="gameobject" then return shown end
-            if object and L.ReadableObjectTitle(object.id) then return {kind="gameobject",id=object.id,name=object.name} end
+            if object and (L.ReadableObjectTitle(object.id) or english() and L.IsReadableObjectTitle(object.name)) then
+                return {kind="gameobject",id=object.id,name=object.name}
+            end
             return
         end
         -- Some bag UIs put a child under the mouse or expose the slot only
@@ -364,6 +366,7 @@ local function defaultAdapter(journal)
             creator=label(creator),creatorKnown=creatorOK and (creator==nil or creator==false or type(creator)=="string"),
             playerAuthored=creatorOK and type(creator)=="string" and creator~="",
             identity=objectID and "gameobject:"..objectID or item and "item:"..item.id,
+            openerGUID=type(guid)=="string" and guid or nil,
             sourceName=click and click.name or item and item.name,
             questItem=item and item.questItem,savedMail=item and item.id==SAVED_MAIL_ITEM_ID,
             sourcePending=pending or (guidOK and guid==nil and not item and not matchedTitle and not creatorOK),
@@ -474,7 +477,7 @@ function ns.CreateLoreTracking(journal,settings,adapter)
     local a=adapter or defaultAdapter(journal)
     local t={journal=journal,settings=settings,status=journal.consolidationNotice or "Open a readable source to preserve its displayed pages."}
     local serial=0
-    local pendingClick
+    local pendingClick,readerEnd
     local function currentClick()
         if pendingClick then
             local age=a.Now()-pendingClick.at
@@ -491,10 +494,16 @@ function ns.CreateLoreTracking(journal,settings,adapter)
         if t.onChange then t.onChange() end
         if t.onStatus then t.onStatus(t.status) end
     end
+    local function refreshHint()
+        if t.tooltips and t.tooltips.RefreshHint then t.tooltips:RefreshHint() end
+    end
     local function status(text,s,code,reason)
         if s and s.consolidationNotice then text=text..' '..s.consolidationNotice end
         t.status=text
-        if s and s.entryID then journal:SetCaptureStatus(s.entryID,code or "partial",reason) end
+        if s and s.entryID then
+            journal:SetCaptureStatus(s.entryID,code or "partial",reason)
+            refreshHint()
+        end
         if a.Progress then a.Progress(s and (s.traversing or s.restoring) and text or nil) end
         changed()
     end
@@ -506,7 +515,7 @@ function ns.CreateLoreTracking(journal,settings,adapter)
     end
     if ns.RegisterSectionVisibilityListener then
         ns.RegisterSectionVisibilityListener("lore",function()
-            serial=serial+1;pendingClick=nil
+            serial=serial+1;pendingClick=nil;readerEnd=nil
             t.dialogueToken=nil;t.dialogue=nil;t.mailOpen=false
             if t.active then release(t.active);t.active=nil end
             if a.EndSource then a.EndSource() end
@@ -670,7 +679,7 @@ function ns.CreateLoreTracking(journal,settings,adapter)
     local function consume(s,v,confirmed,explicit)
         if not alive(s) or not s.ready then return end
         if type(v.raw)~="string" then return end
-        local prefetched=s.replacement and ((s.openedPage~=nil and v.page~=s.openedPage)
+        local prefetched=s.replacement and ((s.openedPage~=nil and pageNumber(v)~=s.openedPage)
             or (s.openedRaw and v.raw~=s.openedRaw))
         if prefetched and not explicit and settings.loreOnlyOpenedPages~=false then return end
         local p=s.pending
@@ -684,6 +693,13 @@ function ns.CreateLoreTracking(journal,settings,adapter)
         s.currentMethod=method
         if s.restoring or (p and p.restore) then s.currentPage=v.page;advance(s,v);return end
         s.excluded=exclusionReason(v)
+        -- A later explicit capture also needs to distinguish the opening
+        -- delivery from a prefetch when the reader supplies no page number.
+        if s.replacement and not s.openedPage and not s.openedRaw and not s.excluded
+            and v.raw~="" and not textlessItemPage(v) then
+            s.openedPage=pageNumber(v)
+            if not s.openedPage then s.openedRaw=v.raw end
+        end
         if not explicit and not allowed(s) then
             if settings.autoArchiveLore~=true then status("Automatic archiving is turned off.")
             elseif journal.readOnly then status("The Chronicle archive is read-only.")
@@ -708,9 +724,9 @@ function ns.CreateLoreTracking(journal,settings,adapter)
         elseif summary and summary.complete then status("Complete archive.",s,"complete")
         else status("Partial archive. Pages you open remain available in Lorekeeper's Chronicle.",s,"partial") end
     end
-    ready=function(s,explicit)
+    ready=function(s,explicit,current)
         if not alive(s) then return end
-        local current=a.Read and a.Read(s.click);s.readyPage=current and current.page
+        current=current or (a.Read and a.Read(s.click));s.readyPage=current and current.page
         if current and s.delivered and current.page~=s.delivered.page then preserveDelivered(s) end
         s.delivered=nil
         s.ready=true;s.generation=s.generation+1
@@ -721,11 +737,10 @@ function ns.CreateLoreTracking(journal,settings,adapter)
             s.delivered=current
         end
         if s.replacement and current then
-            s.openedPage=s.openedPage or current.page
-            if clickedPage and not pageNumber(current) and not s.entryID then s.openedRaw=s.openedRaw or current.raw end
+            if not s.openedRaw then s.openedPage=s.openedPage or pageNumber(current) end
             -- The replacement can request the next page on the next frame.
             -- Preserve the page delivered by READY while its getters describe it.
-            if not explicit and (current.title or current.sourceName) and (pageNumber(current) or s.openedRaw) and type(current.raw)=="string"
+            if not explicit and (current.title or current.sourceName) and type(current.raw)=="string"
                 and current.raw~="" and not current.sourcePending and same(s,current) and not textlessItemPage(current) then
                 s.identity=s.identity or current.identity
                 consume(s,current,true)
@@ -807,6 +822,7 @@ function ns.CreateLoreTracking(journal,settings,adapter)
             firstPage=complete and 1 or nil,lastPage=complete and 1 or nil},
             {number=1,raw=d.raw,method="displayed",personallyViewed=true,first=complete,last=complete})
         journal:EndCapture(sessionID)
+        if e then refreshHint() end
         t.status=e and (complete and "Complete archive: single-page object reader."
             or "Displayed object text archived; source page boundaries are unknown.") or err
         if e and notice then t.status=t.status..' '..notice end
@@ -908,8 +924,12 @@ function ns.CreateLoreTracking(journal,settings,adapter)
             if not self.mailOpen and not (a.IsMail and a.IsMail()) and a.RightClick then
                 pendingClick=a.RightClick(button,self.tooltips)
             end
-            if pendingClick then pendingClick.at=a.Now() end
+            if pendingClick then
+                pendingClick.at=a.Now()
+                pendingClick.replacingReader=self.active~=nil
+            end
         elseif event=="ITEM_TEXT_BEGIN" then
+            readerEnd=nil
             self.dialogueToken=nil;self.dialogue=nil
             local click=takeClick()
             local active=self.active
@@ -935,13 +955,25 @@ function ns.CreateLoreTracking(journal,settings,adapter)
             self.active=s;s.hooks=self.navigationHooked
             if a.HookScroll then a.HookScroll(function() if self.active and (self.active.traversing or self.active.restoring) then self:OnNavigation("scroll") end end) end
         elseif event=="ITEM_TEXT_READY" then
-            -- Some readers deliver READY without BEGIN. A fresh click still
-            -- identifies this opening, including hidden replacement readers.
-            if currentClick() then self:Event("ITEM_TEXT_BEGIN") end
+            if readerEnd=="PLAYER_LEAVING_WORLD" then return end
+            -- Recover on the event itself when a replacement owns the reader.
+            -- The stock frame can stay hidden and the next frame can already
+            -- contain another page, even when the interact key opened the book.
+            local replacement=a.UsesReplacementReader and a.UsesReplacementReader()==true
+            local waiting=currentClick()
+            if not self.active and (waiting or replacement) then
+                -- After CLOSED, a late READY can still expose the old text.
+                -- An identified live opener or a new click establishes a visit.
+                if readerEnd and not waiting then
+                    local guid=read(UnitGUID,"npc")
+                    if not L.GameObjectID(guid) and not (type(guid)=="string" and guid:match("^Item%-")) then return end
+                end
+                self:Event("ITEM_TEXT_BEGIN")
+                waiting=nil
+            end
             local s=self.active
-            -- READY is itself evidence of a reading interaction. Recover a
-            -- missed BEGIN only for a visible reader, after native handlers
-            -- have had a chance to show it. Closing invalidates this callback.
+            -- The stock reader can become visible after our handler returns.
+            -- Closing or changing worlds invalidates its deferred recovery.
             if not s then
                 local expected=serial
                 local function recover()
@@ -956,20 +988,26 @@ function ns.CreateLoreTracking(journal,settings,adapter)
             -- A new BEGIN can still report the previous book and look like a
             -- page turn. READY supplies the first reliable evidence of the switch.
             if s.bound and v and ((v.title and s.title and v.title~=s.title)
-                or (v.identity and s.identity and v.identity~=s.identity)) then
+                or (v.identity and s.identity and v.identity~=s.identity)
+                or (waiting and v.openerGUID and s.openerGUID and v.openerGUID~=s.openerGUID)) then
                 preserveDelivered(s)
                 finish(s,"Capture interrupted: another readable source opened.")
                 release(s)
                 self:Event("ITEM_TEXT_BEGIN")
                 s=self.active
                 v=a.Read and a.Read(s.click)
+            elseif waiting and not (v and v.openerGUID and v.openerGUID==s.openerGUID) then
+                -- A prefetch from the last book can arrive after the next
+                -- click. Wait for an opening or a verifiable source change.
+                return
             end
             if v and not s.bound then
                 s.title=v.title;s.material=v.material;s.locale=v.locale;s.identity=v.identity;s.bound=true
             end
             if v and not s.creatorKnown and v.creatorKnown then s.creatorKnown=true;s.creator=v.creator end
-            if a.UsesReplacementReader and a.UsesReplacementReader()==true then s.replacement=true end
-            ready(s)
+            if v and not s.openerGUID then s.openerGUID=v.openerGUID end
+            if replacement then s.replacement=true end
+            ready(s,nil,v)
         elseif event=="ITEM_TEXT_TRANSLATION" then
             local s=self.active
             if s then
@@ -979,8 +1017,12 @@ function ns.CreateLoreTracking(journal,settings,adapter)
             end
         elseif event=="ITEM_TEXT_CLOSED" or event=="PLAYER_LEAVING_WORLD" then
             serial=serial+1
-            -- The old reader can close after the click opening the next one.
-            if not self.active or event=="PLAYER_LEAVING_WORLD" then pendingClick=nil end
+            if readerEnd~="PLAYER_LEAVING_WORLD" then readerEnd=event end
+            -- Dialogue UI can close an existing reader twice on a new click.
+            -- Both closes belong to the old reader until the new one claims it.
+            if event=="PLAYER_LEAVING_WORLD" or not self.active and pendingClick and not pendingClick.replacingReader then
+                pendingClick=nil
+            end
             if self.active then
                 if event=="ITEM_TEXT_CLOSED" then preserveDelivered(self.active) end
                 if self.active.traversing or self.active.restoring or self.active.pending then finish(self.active,"Capture interrupted: the source closed.") end
@@ -989,6 +1031,7 @@ function ns.CreateLoreTracking(journal,settings,adapter)
             if a.Progress then a.Progress(nil) end
             if a.EndSource then a.EndSource() end
             if event=="PLAYER_LEAVING_WORLD" then self.dialogueToken=nil;self.dialogue=nil;self.mailOpen=false end
+        elseif event=="PLAYER_ENTERING_WORLD" then readerEnd=nil
         elseif event=="MAIL_SHOW" then
             self.mailOpen=true;pendingClick=nil
             if self.active then self.active.click=nil;self.active.delivered=nil end
@@ -1029,7 +1072,7 @@ function ns.CreateLoreTracking(journal,settings,adapter)
     end) end
     if type(CreateFrame)=="function" then
         local frame=CreateFrame("Frame");t.frame=frame
-        for _,event in ipairs({"GLOBAL_MOUSE_DOWN","ITEM_TEXT_BEGIN","ITEM_TEXT_READY","ITEM_TEXT_TRANSLATION","ITEM_TEXT_CLOSED","PLAYER_LEAVING_WORLD",
+        for _,event in ipairs({"GLOBAL_MOUSE_DOWN","ITEM_TEXT_BEGIN","ITEM_TEXT_READY","ITEM_TEXT_TRANSLATION","ITEM_TEXT_CLOSED","PLAYER_LEAVING_WORLD","PLAYER_ENTERING_WORLD",
             "MAIL_SHOW","MAIL_CLOSED","GOSSIP_SHOW","GOSSIP_OPTIONS_REFRESHED","GOSSIP_UPDATE","GOSSIP_CLOSED",
             "QUEST_GREETING","QUEST_DETAIL","QUEST_PROGRESS","QUEST_COMPLETE","QUEST_FINISHED"}) do pcall(frame.RegisterEvent,frame,event) end
         frame:SetScript("OnEvent",function(_,event,...) t:Event(event,...) end)

@@ -239,19 +239,40 @@ The production adapter feature-tests public globals and guards calls/results:
   `hooksecurefunc` and `C_Timer.After`. Secure post-hooks observe takeover;
   existing handlers are never replaced. No hidden-page fetch API was established.
 
-After READY, two consistent snapshots stabilize text and terminal evidence.
-New sessions bind their source metadata at READY because BEGIN may still expose
-the previous source. A READY without an active session can recover capture after
-native event handlers show the reader; a closed/hidden reader or world departure
-prevents that recovery. Opening the Fieldbook alone never captures cached text.
+With the stock reader, two consistent samples after READY stabilize the text
+and final-page signal. A new session binds its source metadata at READY because
+BEGIN can still expose the previous book. If Fieldbook misses BEGIN, it can
+recover after the native event handlers show the stock reader.
 
-DialogueUI takes over the stock reader's events and can fetch the next page
-before a delayed sample. During a tracked interaction with the stock events
-unregistered, the Chronicle copies usable text at READY. The default saves the
-opening page. Whole-book mode also saves pages fetched by DialogueUI and marks
-them as automatically retrieved. Fieldbook sends no page requests in this mode.
-The regression fixture covers fast forward and return page turns, closure and
-reopening, and both capture settings. Live testing with both addons is pending.
+Dialogue UI unregisters the stock reader's book events and can fetch another
+page on the next frame. The Chronicle copies eligible text during READY, even
+when the interact key opened the book and Fieldbook missed BEGIN. After a close,
+recovery in a hidden reader requires a fresh click or a live item or object
+opener. A new BEGIN also starts a visit. A late READY during world departure
+cannot restart capture. [Dialogue UI 1.0.7-d book reader](https://github.com/Peterodox/YUI-Dialogue/blob/v1.0.7-d/Code/Book/BookUI.lua)
+
+The default saves the opening page. Whole-book mode also saves each additional
+page Dialogue UI fetches and labels it automatically retrieved. A loading page
+numbered zero can settle to page one. When the client supplies no usable page
+number, the Chronicle preserves the opening text as unnumbered. A verified
+click on a catalogued English world-object name can identify the source even
+if the tooltip disappears and the reader heading differs.
+
+When switching books, a click on the next book can precede two close events for
+the previous book. The next opening retains that click. An outstanding page
+from the previous book cannot claim it. If the primary tooltip stays visible,
+Fieldbook asks WoW to refresh it when the Chronicle hint changes.
+
+On 2026-12-09, the released Dialogue UI 1.0.7-d event listener and page cache
+ran alongside Fieldbook in the Lua 5.1 test harness. Fieldbook 0.52.0 missed
+the second book following the duplicate close in all four combinations of
+addon event order and capture mode. The corrected tracker preserved the
+appropriate pages in all four. Dialogue UI issued all page turns. Returning
+events to the stock reader also preserved manually opened pages in a fresh
+archive. The harness supplied WoW events and getters and skipped visual layout.
+Regression coverage in
+`test_lore_replacement_reader.py` also checks the stored text, tooltip and
+archive after reload.
 
 Traversal first moves backward to page 1, then forward one ready page at a
 time. A known beginning, stable terminal indication, and every required captured
@@ -622,6 +643,15 @@ do not prove that Forever exposes the reference semantics. Existing unrelated
 operator confirmations remain recorded in VERIFICATION.md.
 
 ## Outstanding in-game acceptance
+
+At Stoutlager Inn, hover an **Unread** world book and note its title. With
+Dialogue UI’s book reader enabled, open it, close it and hover it again.
+The opening text should be in the Chronicle. A one-page book should lose the
+hint. A multi-page book with **Only archive pages I open** enabled should show
+the next known missing page. Turn that option off, reopen the same book, then
+check the final page and tooltip after `/reload`. Repeat with the stock reader
+on the same character and archive setting. The reported book title, client
+event sequence and outcome at the inn still need live confirmation.
 
 1. Open a single-page world readable with both options ON. Verify one captured
    page, original title, truthful location and saved text after leaving and
