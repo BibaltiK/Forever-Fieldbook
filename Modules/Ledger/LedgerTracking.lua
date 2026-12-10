@@ -198,7 +198,7 @@ function ns.CreateLedgerTracking(journal)
     end
     -- Repair the existing latest run identified as loot before icon-format
     -- detection was fixed. New histories never infer loot from income alone.
-    local personal=AzerothFieldbookLedgerDB
+    local personal=ForeverFieldbookLedgerDB
     local existing=type(personal)=="table" and personal.cashFlow
     if not paused() and not journal.readOnly and type(existing)=="table"
         and not existing.lootGroupingMigration and (personal.schema or 0)<=L.SCHEMA then
@@ -220,8 +220,8 @@ function ns.CreateLedgerTracking(journal)
         local pocket=self.pendingLootContext
         local priorRun=self.lootRun
         local function apply()
-            if paused() or journal.readOnly or not AzerothFieldbookLedgerDB
-                or AzerothFieldbookLedgerDB.cashFlow~=cash then return end
+            if paused() or journal.readOnly or not ForeverFieldbookLedgerDB
+                or ForeverFieldbookLedgerDB.cashFlow~=cash then return end
             -- Match actual loot income to a successful pick even when coin-only
             -- autoloot exposes no slots. A cast alone never creates a transaction.
             local confirmed=pocket and pocket.confirmed and not pocket.invalid
@@ -270,7 +270,7 @@ function ns.CreateLedgerTracking(journal)
         self.pendingLoot=amount>0 and amount or true
         self:Money()
         local candidate=self.moneyCandidate
-        local cash=AzerothFieldbookLedgerDB and AzerothFieldbookLedgerDB.cashFlow
+        local cash=ForeverFieldbookLedgerDB and ForeverFieldbookLedgerDB.cashFlow
         if candidate and cash and (amount==0 or candidate.amount==amount) and cash.entries[1]==candidate then
             self.lootRun=self.candidateRun
             self:ConsolidateLoot(cash,candidate);self.pendingLoot=nil;self.moneyCandidate=nil;self.moneyCandidateContext=nil
@@ -281,7 +281,7 @@ function ns.CreateLedgerTracking(journal)
     end
     function t:ConfirmFlightFare(entry,quiet)
         if paused() or journal.readOnly or self.flightFare~=entry then return end
-        local cash=AzerothFieldbookLedgerDB and AzerothFieldbookLedgerDB.cashFlow
+        local cash=ForeverFieldbookLedgerDB and ForeverFieldbookLedgerDB.cashFlow
         if L.Now()-entry.at>3 or not cash or cash.entries[1]~=entry or entry.source
             or self.visits.merchant or self.visits.trainer
             or (self.moneyActivity and self.moneyActivity~="Flight transport") then self.flightFare=nil;return end
@@ -296,7 +296,7 @@ function ns.CreateLedgerTracking(journal)
         if paused() or journal.readOnly then return end
         local balance=L.Read(GetMoney)
         if not L.Integer(balance,0,9007199254740991) then return end
-        local saved=AzerothFieldbookLedgerDB
+        local saved=ForeverFieldbookLedgerDB
         if type(saved)~="table" or (type(saved.schema)=="number" and saved.schema>L.SCHEMA) then return end
         if type(saved.cashFlow)~="table" then saved.cashFlow={income=0,expense=0,entries={},started=L.Now(),lootGroupingMigration=1} end
         local cash=saved.cashFlow
@@ -500,7 +500,7 @@ function ns.CreateLedgerTracking(journal)
         elseif event=="PLAYER_ENTERING_WORLD" then self:Money(true)
         elseif event=="PLAYER_LOGOUT" then
             self:Money()
-            local cash=AzerothFieldbookLedgerDB and AzerothFieldbookLedgerDB.cashFlow
+            local cash=ForeverFieldbookLedgerDB and ForeverFieldbookLedgerDB.cashFlow
             if not journal.readOnly and cash and self.moneyBalance~=nil then cash.logoutBalance=self.moneyBalance;cash.logoutAt=L.Now() end
         elseif event=="QUEST_TURNED_IN" then
             local questID,_,reward=...

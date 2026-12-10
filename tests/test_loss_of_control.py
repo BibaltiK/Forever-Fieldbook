@@ -14,7 +14,7 @@ TYPES = ['STUN', 'STUN_MECHANIC', 'FEAR', 'FEAR_MECHANIC', 'ROOT', 'CHARM',
 def client(account=False):
     lua = new_client(tracking=account, initialize=False)
     for name in ['SharingReport.lua', 'BestiaryBackups.lua', 'BestiaryBuffs.lua', 'LossOfControl.lua']:
-        lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
     lua.execute('''
         local create=ns.CreateBestiaryJournal
         ns.CreateBestiaryJournal=function(...) journal=create(...);return journal end
@@ -61,7 +61,7 @@ def client(account=False):
             if type(v)=='table' then for k,x in pairs(v) do publicTree(k);publicTree(x) end end
         end
         auras[10]={auraInstanceID=10,sourceUnit='nameplate1',spellId=12345}
-        fire('ADDON_LOADED','AzerothFieldbook');messages={}
+        fire('ADDON_LOADED','ForeverFieldbook');messages={}
     ''')
     return lua
 
@@ -134,7 +134,7 @@ class LossOfControlTests(unittest.TestCase):
             fire('LOSS_OF_CONTROL_UPDATE','player');fire('LOSS_OF_CONTROL_ADDED','player',1)
             fire('UNIT_AURA','player',{addedAuras={auras[10]}})
             assert(journal.revision==rev and #messages==count and #displayed==1)
-            assert(abilityCount(42)==1);publicTree(AzerothFieldbookDB)
+            assert(abilityCount(42)==1);publicTree(ForeverFieldbookDB)
             units.target=nil;units.nameplate1=nil
             local opened
             candidate.open(function(id) opened=id;return true end)
@@ -233,7 +233,7 @@ class LossOfControlTests(unittest.TestCase):
                     fire('LOSS_OF_CONTROL_ADDED','player',1)
                     fire('LOSS_OF_CONTROL_UPDATE','player')
                     assert(not ability() and not ability(43));assert(fallbackCount()<=1)
-                    publicTree(AzerothFieldbookDB)
+                    publicTree(ForeverFieldbookDB)
                     SlashCmdList.AZEROTHFIELDBOOK('debug')
                 ''')
 
@@ -293,20 +293,20 @@ class LossOfControlTests(unittest.TestCase):
         lua=client(account=True)
         lua.execute('''
             active={effect('DISARM',12345,10)};fire('PLAYER_ENTERING_WORLD')
-            assert(ability() and AzerothFieldbookAccountDB.bestiary.entries[42]==journal.entries[42])
-            assert(not AzerothFieldbookDB.bestiary.entries[42])
+            assert(ability() and ForeverFieldbookAccountDB.bestiary.entries[42]==journal.entries[42])
+            assert(not ForeverFieldbookDB.bestiary.entries[42])
             combat=false
             local backup=assert(ns.BestiaryBackups.Decode(assert(ns.BestiaryBackups.Encode(assert(journal:CaptureBackup())))))
             assert(journal:RestoreBackup(backup));assert(ability().playerLossOfControl)
             local messageCount=#messages
-            fire('ADDON_LOADED','AzerothFieldbook');fire('PLAYER_LOGIN')
+            fire('ADDON_LOADED','ForeverFieldbook');fire('PLAYER_LOGIN')
             assert(ability().playerLossOfControl and #messages==messageCount)
             local report,claims=ns.SharingReport.Capture(journal,42)
             report.rumours=claims;report.transaction='1-1-1';report.created=1790400000;report.recipient='Recipient'
             local receiver=ns.CreateBestiaryJournal({},function() end)
             assert(receiver:ImportReport(report,'Sender',1790400001))
             assert(not next(receiver.entries[42].abilities) and #receiver:GetRumours(42)==1)
-            publicTree(AzerothFieldbookAccountDB)
+            publicTree(ForeverFieldbookAccountDB)
         ''')
 
     def test_option_wipe_hold_and_nonplayer_events(self):
@@ -358,7 +358,7 @@ class LossOfControlTests(unittest.TestCase):
                     origin='Automatic player Loss of Control observation',playerLossOfControl=true}}}}}}
             ns.CreateBestiaryJournal(other,function() end)
             ns.InitializeTracking(other)
-            local a=AzerothFieldbookAccountDB.bestiary.entries[42].abilities['Disarming Smash']
+            local a=ForeverFieldbookAccountDB.bestiary.entries[42].abilities['Disarming Smash']
             assert(a.playerLossOfControl and a.origin=='Your note')
         ''')
 
@@ -402,7 +402,7 @@ class LossOfControlTests(unittest.TestCase):
             controller=ns.CreateBestiaryBook(journal);controller:OpenAtUnit('target')
             journal.entries[42].abilities['Disarming Smash']={state='confirmed',spellID=12345,origin='Automatic cast observation'}
             assert(journal:RecordPlayerLossOfControl(42,12345));controller:Refresh()
-            local row=AzerothFieldbookBestiarySection.abilities[1]
+            local row=ForeverFieldbookBestiarySection.abilities[1]
             assert(row.text:GetText()=='Disarming Smash  |cff80d0ff[A]|r')
             GameTooltip={lines={},SetOwner=function() end,SetSpellByID=function() end,Show=function() end,
                 AddLine=function(self,text) self.lines[#self.lines+1]=text end}

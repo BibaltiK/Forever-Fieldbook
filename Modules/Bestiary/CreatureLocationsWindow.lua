@@ -283,7 +283,7 @@ function ns.CreateCreatureLocationsWindow(journal,getBook)
     local function build()
         if frame then return end
         local book=getBook and getBook() or UIParent
-        frame=CreateFrame("Frame","AzerothFieldbookCreatureLocations",book,"BackdropTemplate")
+        frame=CreateFrame("Frame","ForeverFieldbookCreatureLocations",book,"BackdropTemplate")
         -- Keep 24px between the panel and either the divider edge (309) or book edge (960).
         -- Start at the Beast Lore/Loot row and keep the bottom at 714.
         -- The Bestiary supplies its detail frame so wrapped summary rows move this panel too.
@@ -292,7 +292,7 @@ function ns.CreateCreatureLocationsWindow(journal,getBook)
         frame:SetBackdrop({edgeFile="Interface\\DialogFrame\\UI-DialogBox-Border",edgeSize=20})
         frame.paper=frame:CreateTexture(nil,"BACKGROUND")
         frame.paper:SetPoint("TOPLEFT",6,-6);frame.paper:SetPoint("BOTTOMRIGHT",-6,6)
-        frame.paper:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
+        frame.paper:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
         frame.paper:SetDesaturated(true)
         label(frame,"Locations",18,-16,520,"GameFontNormalLarge")
         frame.creature=label(frame,"",18,-40,558,"GameFontNormal")
@@ -354,7 +354,7 @@ function ns.CreateCreatureLocationsWindow(journal,getBook)
         frame.menu:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12})
         frame.menu.paper=frame.menu:CreateTexture(nil,"BACKGROUND")
         frame.menu.paper:SetPoint("TOPLEFT",3,-3);frame.menu.paper:SetPoint("BOTTOMRIGHT",-3,3)
-        frame.menu.paper:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
+        frame.menu.paper:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
         frame.menu.paper:SetDesaturated(true)
         frame.menu.rows={}
         for i=1,8 do
@@ -385,7 +385,7 @@ function ns.CreateCreatureLocationsWindow(journal,getBook)
         frame:RegisterEvent("MAP_EXPLORATION_UPDATED")
         frame:SetScript("OnEvent",function() render(true) end)
         book:HookScript("OnHide",function() frame:Hide() end)
-        if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="AzerothFieldbookCreatureLocations" end
+        if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="ForeverFieldbookCreatureLocations" end
         frame:Hide()
     end
     local function defaultTrackingMode(id)

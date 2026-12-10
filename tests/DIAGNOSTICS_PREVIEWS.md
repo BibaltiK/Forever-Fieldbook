@@ -80,7 +80,7 @@ commit, push, tag, packaging or publication was performed.
 
 ## Validation commands
 
-Run from the AzerothFieldbook repository root. The workspace Python executable
+Run from the ForeverFieldbook repository root. The workspace Python executable
 was used because `python` is not on this host's PATH. The repository's existing
 `.codex-test-deps` provides the pinned Lupa 2.8 dependency.
 

@@ -87,7 +87,7 @@ native visual/layout verification remains a live-client check.
 | `AtlasBook.lua` | Registration, lazy page construction, map/index synchronization, layers, selectors and browsing lifetime |
 | `AtlasEditors.lua` | Places/entrances, routes/waypoints, expeditions and connection pickers |
 | `AtlasReportUI.lua` | Persistent report selections, private-note opt-ins, expedition excerpts and preview |
-| `Azeroth-Fieldbook-rework.toc` | Load Atlas modules; register `AzerothFieldbookAtlasDB`; version 0.12.1 |
+| `Forever-Fieldbook.toc` | Load Atlas modules; register `ForeverFieldbookAtlasDB`; version 0.12.1 |
 | `AzerothFieldbook.lua` | One additive initialization call after gathering and before future sections |
 | `FieldbookSections.lua` | Remove only Atlas's placeholder; retain the other four definitions verbatim |
 | `README.md`, `CHANGELOG.md`, `AGENTS.md`, `tests/ARCHITECTURE.md` | Current-version, feature, integration and ownership documentation |
@@ -145,7 +145,7 @@ depending solely on colour. Hidden pins are hidden frames with no active hits.
 
 ## Persistence and references
 
-`AzerothFieldbookAtlasDB` schema 1 holds `records`, `expeditions`, `settings`,
+`ForeverFieldbookAtlasDB` schema 1 holds `records`, `expeditions`, `settings`,
 an ID counter and an optional `reportDraft`. Schema 0/unversioned initialization
 is additive and idempotent; unknown fields and invalid individual records are
 retained. Unsupported future schemas are preserved and exposed read-only, with
@@ -739,7 +739,7 @@ when switched on during an in-flight legacy cleanup. Legacy cleanup remains
 available and can remove evidence relevant to a later return to traced fill.
 
 The native Filters menu gains Points, Labels, Zones, Merchants and Nodes under
-Azeroth Fieldbook Rework. Integration extends `MENU_WORLD_MAP_TRACKING` through
+Forever Fieldbook. Integration extends `MENU_WORLD_MAP_TRACKING` through
 `Menu.ModifyMenu`; the target client's [Blizzard menu source](https://github.com/Gethe/wow-ui-source/blob/bd2470aed543f72697a044e989285b6c83e63f73/Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMapTemplates.lua#L212)
 declares that tag. Registration handles delayed menu loading without replacing
 Blizzard's menu generator. Main-map survey filters become independent of Atlas
@@ -795,7 +795,7 @@ Legacy Fill uses a 20-unit checkbox in the Sub-zones header where Brightness
 previously sat. Map Layers keeps its own unobstructed button. Every Fieldbook
 map has a compact terrain brightness slider below its player-coordinate footer with no surrounding background,
 including the Bestiary and gathering Locations windows. The per-character
-`AzerothFieldbookDB.mapBrightness` preference applies across journals and storage
+`ForeverFieldbookDB.mapBrightness` preference applies across journals and storage
 scopes. Upgrade first preserves the active Atlas brightness, then falls back to
 Bestiary/gathering legacy settings and finally 80%. Existing legacy settings are
 retained. Changing brightness updates already-created maps and their sliders,

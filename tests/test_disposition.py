@@ -38,7 +38,7 @@ class DispositionTests(unittest.TestCase):
             reaction=2;tick()
             assert(e.disposition=='Hostile' and e.confirmed and e.lockedBasic==snapshot)
             assert(#journal:GetEventLog().entries==n and #messages==notices)
-            fire('ADDON_LOADED','AzerothFieldbook');tick()
+            fire('ADDON_LOADED','ForeverFieldbook');tick()
             assert(journal.entries[42].disposition=='Hostile' and #journal:GetEventLog().entries==n)
         ''')
 
@@ -65,7 +65,7 @@ class DispositionTests(unittest.TestCase):
             reaction=4;function UnitReaction() return reaction end
             FACTION_BAR_COLORS={[2]={r=0.8,g=0.13,b=0.13},[4]={r=0.9,g=0.7,b=0}}
             local book=ns.CreateBestiaryBook(j);book:OpenAtUnit('target')
-            local section=AzerothFieldbookBestiarySection
+            local section=ForeverFieldbookBestiarySection
             for _,c in ipairs(section.behaviourPicker.controls) do
                 assert(c.behaviourName~='Neutral' and c.behaviourName~='Hostile')
             end
@@ -105,7 +105,7 @@ class DispositionTests(unittest.TestCase):
             e.ignoredBehaviours={Hostile=true}
             e.rumours={{kind='behaviour',value='Hostile'},{kind='behaviour',value='Patrols'}}
             local n=#journal:GetEventLog().entries
-            fire('ADDON_LOADED','AzerothFieldbook');e=journal.entries[42]
+            fire('ADDON_LOADED','ForeverFieldbook');e=journal.entries[42]
             assert(e.disposition=='Neutral' and not e.behaviours.Neutral and not e.behaviourSources.Neutral)
             assert(not e.ignoredBehaviours.Hostile and #e.rumours==1 and e.rumours[1].value=='Patrols')
             assert(e.behaviours['Flees at low health'] and e.behaviourSources['Flees at low health']=='monsterEmote')

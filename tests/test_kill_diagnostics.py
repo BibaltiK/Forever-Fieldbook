@@ -116,7 +116,7 @@ class KillDiagnostics(unittest.TestCase):
         self.assertNotIn('PRIVATE_REGISTRATION_ERROR', lua.eval('copiedReport'))
         self.assertEqual(lua.eval('#frames'), 2, 'reuse diagnostic frame')
         self.assertLess(lua.eval('#ns.KillDiagnostics.rows'), 10)
-        self.assertIsNone(lua.eval('AzerothFieldbookDB.killDiagnostics'), 'recorder is not saved')
+        self.assertIsNone(lua.eval('ForeverFieldbookDB.killDiagnostics'), 'recorder is not saved')
 
     def test_loot_returns_classified_independently_without_credit_inference(self):
         lua = new_client(diagnostics=True)

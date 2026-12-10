@@ -27,8 +27,8 @@ db = {bestiary={creatures={[42]={spells={[123]={name='Test Trap'}},names={}}},en
 function check(v,msg) assert(v,msg) end
 ''')
 root = Path(__file__).resolve().parents[1]
-lua.execute(lua_path('BestiarySpellIDs.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
-lua.execute(lua_path('BestiaryJournal.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
+lua.execute(lua_path('BestiarySpellIDs.lua').read_text(), 'ForeverFieldbook', lua.globals().ns)
+lua.execute(lua_path('BestiaryJournal.lua').read_text(), 'ForeverFieldbook', lua.globals().ns)
 lua.execute(r'''
 journal = ns.CreateBestiaryJournal(db,identify)
 check(not journal.entries[42],'migration waits for a usable creature name')
@@ -271,9 +271,9 @@ UIParent=CreateFrame('Frame'); UIParent:SetSize(1920,1080)
 UISpecialFrames={}
 ''')
 for name in ['Scrollbars.lua','ActionButtons.lua','FieldbookShell.lua','BestiaryPages.lua']:
-    lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
-lua.execute(lua_path('CreatureNotes.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
-lua.execute(lua_path('BestiaryBook.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
+lua.execute(lua_path('CreatureNotes.lua').read_text(), 'ForeverFieldbook', lua.globals().ns)
+lua.execute(lua_path('BestiaryBook.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
 lua.execute(r'''
 -- Property grouping measures rendered text, preserving school color markup.
 do
@@ -293,7 +293,7 @@ do
 end
 controller=ns.CreateBestiaryBook(journal)
 controller:Toggle()
-check(AzerothFieldbookBestiarySection:IsShown(),'book opens')
+check(ForeverFieldbookBestiarySection:IsShown(),'book opens')
 check(#UISpecialFrames==9 and BINDING_NAME_CLASSICBESTIARY_BOOK and BINDING_NAME_CLASSICBESTIARY_MOUSEOVER_BOOK,'escape and keybinding registration; embedded delete panel and filter submenus follow their parents')
 check(controller:OpenAtUnit('mouseover'),'mouseover binding opens the observed NPC page')
 for _,o in ipairs(objects) do check(o.text~='Your note','empty manual field note stays visually empty') end
@@ -304,7 +304,7 @@ local function click(text)
     return false
 end
 do
-    local book=AzerothFieldbookBestiarySection
+    local book=ForeverFieldbookBestiarySection
     local priorItemAPI=C_Item
     local function itemInfo(id) return 'Test drop','|cffffffff[Test drop]|r',1,nil,nil,nil,nil,nil,nil,123 end
     C_Item={GetItemInfo=itemInfo}
@@ -340,17 +340,17 @@ end
 check(click('Record damage taken'),'damage form opens')
 check(click('Cancel'),'damage form closes')
 check(click('All'),'category selection')
-local indexBook=AzerothFieldbookBestiarySection
+local indexBook=ForeverFieldbookBestiarySection
 do
     local control=indexBook.typeButtons['All creatures']
     for _,control in ipairs({indexBook.locationsButton,indexBook.ranksButton}) do
         control:SetSelected(false)
-        check(control.normalFont=='AzerothFieldbookFilterGameFontNormal','window-opening buttons retain yellow text')
+        check(control.normalFont=='ForeverFieldbookFilterGameFontNormal','window-opening buttons retain yellow text')
     end
 end
 local function checkIndex(open)
     check(indexBook.indexButton.enabled,'Index always remains clickable')
-    check(indexBook.indexButton.normalFont==(open and 'AzerothFieldbookFilterGameFontNormal' or 'AzerothFieldbookFilterGameFontDisable'),'Index highlights only while open')
+    check(indexBook.indexButton.normalFont==(open and 'ForeverFieldbookFilterGameFontNormal' or 'ForeverFieldbookFilterGameFontDisable'),'Index highlights only while open')
     check(rawget(indexBook.indexButton,'selectionOutline')==nil,'selection has no extra border overlay')
     check(#indexBook.letterButtons==26,'Index contains all letters')
     for _,tab in ipairs(indexBook.letterButtons) do
@@ -374,28 +374,28 @@ check(click('D') and click('Index'),'close Index after a matching filter')
 checkIndex(false)
 check(click('Next') and click('Previous'),'entry navigation buttons')
 check(click('Pending'),'review filter')
-check(indexBook.review.afbSelected and indexBook.review.normalFont=='AzerothFieldbookFilterGameFontNormal','pending filter visibly selected')
+check(indexBook.review.afbSelected and indexBook.review.normalFont=='ForeverFieldbookFilterGameFontNormal','pending filter visibly selected')
 check(click('Pending'),'review filter clears using the same label')
-check(not indexBook.review.afbSelected and indexBook.review.normalFont=='AzerothFieldbookFilterGameFontDisable','pending filter returns to grey text')
-check(click('Locations') and AzerothFieldbookBestiarySection.locationFrame:IsShown(),'location filter window opens')
-for _,control in ipairs({AzerothFieldbookBestiarySection.offenseButton,AzerothFieldbookBestiarySection.defenseButton,
-    AzerothFieldbookBestiarySection.behaviourButton,AzerothFieldbookBestiarySection.effectButton,
-    AzerothFieldbookBestiarySection.confirmAbilityButton,AzerothFieldbookBestiarySection.manualName}) do
+check(not indexBook.review.afbSelected and indexBook.review.normalFont=='ForeverFieldbookFilterGameFontDisable','pending filter returns to grey text')
+check(click('Locations') and ForeverFieldbookBestiarySection.locationFrame:IsShown(),'location filter window opens')
+for _,control in ipairs({ForeverFieldbookBestiarySection.offenseButton,ForeverFieldbookBestiarySection.defenseButton,
+    ForeverFieldbookBestiarySection.behaviourButton,ForeverFieldbookBestiarySection.effectButton,
+    ForeverFieldbookBestiarySection.confirmAbilityButton,ForeverFieldbookBestiarySection.manualName}) do
     check(not control.enabled,'locked editor disabled')
 end
-check(AzerothFieldbookBestiarySection.creatureNotesButton.enabled,'notes button stays enabled')
+check(ForeverFieldbookBestiarySection.creatureNotesButton.enabled,'notes button stays enabled')
 check(click('Unlock this entry'),'confirmed entry unlocks')
 check(not journal.entries[42].confirmed,'unlock state saved')
-check(AzerothFieldbookBestiarySection.offenseButton.enabled and AzerothFieldbookBestiarySection.confirmAbilityButton.enabled,'unlock restores editing')
-check(click('Offenses') and AzerothFieldbookBestiaryOffenses:IsShown(),'offenses window opens')
-check(click('Defenses') and AzerothFieldbookBestiaryDefenses:IsShown(),'defenses window opens')
-check(click('Behaviour') and AzerothFieldbookBestiaryBehaviour:IsShown(),'behaviour window opens')
-local offense=AzerothFieldbookBestiaryOffenses
-local defense=AzerothFieldbookBestiaryDefenses
-local behaviour=AzerothFieldbookBestiaryBehaviour
-local abilities=AzerothFieldbookBestiarySection.abilityPanel
+check(ForeverFieldbookBestiarySection.offenseButton.enabled and ForeverFieldbookBestiarySection.confirmAbilityButton.enabled,'unlock restores editing')
+check(click('Offenses') and ForeverFieldbookBestiaryOffenses:IsShown(),'offenses window opens')
+check(click('Defenses') and ForeverFieldbookBestiaryDefenses:IsShown(),'defenses window opens')
+check(click('Behaviour') and ForeverFieldbookBestiaryBehaviour:IsShown(),'behaviour window opens')
+local offense=ForeverFieldbookBestiaryOffenses
+local defense=ForeverFieldbookBestiaryDefenses
+local behaviour=ForeverFieldbookBestiaryBehaviour
+local abilities=ForeverFieldbookBestiarySection.abilityPanel
 for _,panel in ipairs({offense,defense,behaviour}) do
-    check(panel.parent==AzerothFieldbookBestiarySection.detail,'observation view belongs to the main page')
+    check(panel.parent==ForeverFieldbookBestiarySection.detail,'observation view belongs to the main page')
     check(not panel.scripts.OnDragStart and not panel.scripts.OnDragStop,'native view cannot detach')
 end
 offense:Show(); offense.scripts.OnShow(offense)
@@ -409,11 +409,11 @@ journal:SetSingleObservationWindow(false)
 behaviour:Show(); behaviour.scripts.OnShow(behaviour)
 defense:Show(); defense.scripts.OnShow(defense)
 check(defense:IsShown() and not behaviour:IsShown(),'legacy multiple-window setting cannot stack native views')
-check(not AzerothFieldbookOptions.singleObservationWindow,'obsolete window option is removed')
+check(not ForeverFieldbookOptions.singleObservationWindow,'obsolete window option is removed')
 -- The buttons toggle closed as well as open. Native OnShow drives sibling exclusion.
 for _,item in ipairs({{'Offenses',offense},
     {'Defenses',defense},{'Behaviour',behaviour},
-    {'Choose effects',AzerothFieldbookBestiarySection.effectPicker}}) do
+    {'Choose effects',ForeverFieldbookBestiarySection.effectPicker}}) do
     item[2]:Hide()
     check(click(item[1]) and item[2]:IsShown(),'button opens '..item[1])
     check(click(item[1]) and not item[2]:IsShown(),'button closes '..item[1])
@@ -425,7 +425,7 @@ check(not offense:IsShown() and defense:IsShown(),'toggle buttons preserve singl
 click('Defenses'); check(not defense:IsShown(),'active single window can be toggled off')
 check(abilities:IsShown(),'toggling the active panel off restores the default view')
 check(click('Lock this entry'),'entry can be locked again')
-local options=AzerothFieldbookOptions
+local options=ForeverFieldbookOptions
 options.scripts.OnShow(options)
 check(journal:GetBehaviourTooltips(),'behaviour tooltip setting defaults on')
 options.behaviourTooltips.GetChecked=function() return true end
@@ -469,16 +469,16 @@ check(db.spellIDWindowAlpha==0.7,'opacity control saves setting')
 options.spellIDWindowLocked.GetChecked=function() return true end
 options.spellIDWindowLocked.scripts.OnClick(options.spellIDWindowLocked)
 check(db.spellIDWindowLocked,'lock checkbox saves setting')
-controller:Toggle(); check(not AzerothFieldbookBestiarySection:IsShown(),'book closes')
-controller:Toggle(); check(AzerothFieldbookBestiarySection:IsShown(),'book reopens')
+controller:Toggle(); check(not ForeverFieldbookBestiarySection:IsShown(),'book closes')
+controller:Toggle(); check(ForeverFieldbookBestiarySection:IsShown(),'book reopens')
 controller:OpenNotes()
-local notes=AzerothFieldbookCreatureNotes
+local notes=ForeverFieldbookCreatureNotes
 check(notes:IsShown() and notes.creature.text==journal.entries[42].name..' |cff999999[#42]|r','notes opens for selected creature with grey ID')
 notes.spellInput:SetText('6268'); notes.spellInput.scripts.OnEnterPressed(notes.spellInput)
 notes.notes:SetText('Boar field notes')
 journal:Ensure(43,false,'Other creature'); controller:Refresh()
 local function selectEntry(id)
-    for _,row in ipairs(AzerothFieldbookBestiarySection.rows) do
+    for _,row in ipairs(ForeverFieldbookBestiarySection.rows) do
         if row.id==id then row.scripts.OnClick(row); return end
     end
     error('entry not visible')
@@ -488,7 +488,7 @@ check(notes.creature.text=='Other creature |cff999999[#43]|r' and notes.count.te
 selectEntry(42)
 check(notes.count.text=='1/10' and notes.notes.text=='Boar field notes','book selection restores notes')
 check(click('Notes'),'creature notes button opens window')
-local abilityBook=AzerothFieldbookBestiarySection
+local abilityBook=ForeverFieldbookBestiarySection
 local savedAbilities=journal.entries[42].abilities
 local savedLock=journal.entries[42].confirmed
 journal:SetEntryConfirmed(42,false)
@@ -675,7 +675,7 @@ for _,sample in ipairs({{24,false,false},{25,true,false},{50,true,false},{100,tr
     end
 end
 journal.entries[42].kills=savedKills; controller:Refresh()
-local damageBook=AzerothFieldbookBestiarySection
+local damageBook=ForeverFieldbookBestiarySection
 local savedDamage=journal.entries[42].damage
 journal.entries[42].damage={}
 damageBook.damageScrollBar=CreateFrame('Frame')
@@ -697,7 +697,7 @@ check(not damageBook.damageScrollBar:IsShown(),'scrollbar hides again when conte
 journal.entries[42].damage=savedDamage; controller:Refresh()
 
 check(click('Delete'),'delete button opens confirmation')
-local deletion=AzerothFieldbookBestiarySection.deleteForm
+local deletion=ForeverFieldbookBestiarySection.deleteForm
 check(deletion:IsShown() and deletion.id==42,'confirmation identifies selected creature')
 deletion.input:SetText('DELETE'); deletion.input.scripts.OnEnterPressed(deletion.input)
 check(journal.entries[42],'incorrect confirmation preserves entry')
@@ -711,7 +711,7 @@ check(journal.entries[42] and not deletion:IsShown(),'escape cancels deletion')
 db.bestiary.creatures[42]={spells={}}
 click('Delete'); deletion.input:SetText('delete'); deletion.input.scripts.OnEnterPressed(deletion.input)
 check(not journal.entries[42] and not db.bestiary.creatures[42],'confirmed deletion removes locked entry and legacy data')
-check(journal.entries[43] and not AzerothFieldbookBestiarySection.deleteButton.enabled,'other entries survive; no selection disables delete')
+check(journal.entries[43] and not ForeverFieldbookBestiarySection.deleteButton.enabled,'other entries survive; no selection disables delete')
 check(notes.count.text=='0/10','deleted creature notes cleared from window')
 local reloaded=ns.CreateBestiaryJournal(db,function() return nil end)
 check(not reloaded.entries[42],'deleted entry does not return through legacy migration')
@@ -817,7 +817,7 @@ check(not savedAwards:GetPointAnnouncements(),'notification option persists')
 savedAwards:SetPointsAwardedCallback(function() error('existing credit must not be reannounced') end)
 savedAwards:SetPointAnnouncements(true); savedAwards:GetTotals(); savedAwards:Observe('target')
 UnitIsDead,UnitGUID,UnitExists,UnitPlayerControlled,UnitIsTapDenied,GetTime=oldDead,oldGUID,oldExists,oldControlled,oldTap,oldTime
-check(click('Ranks') and AzerothFieldbookBestiarySection.rankFrame:IsShown(),'rank picker opens')
+check(click('Ranks') and ForeverFieldbookBestiarySection.rankFrame:IsShown(),'rank picker opens')
 journal:Reset(); controller:Refresh()
 check(#journal:List(nil,'',false)==0,'reset clears book')
 ''')

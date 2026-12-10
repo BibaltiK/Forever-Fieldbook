@@ -240,7 +240,7 @@ function ns.FieldbookUI.IllustrationCornerFade(parent,shell,bottom)
                 local x,y=6+column*size,bottom+row*size
                 tile:SetPoint("BOTTOMLEFT",parent,"BOTTOMLEFT",x,y)
                 tile:SetSize(size,size)
-                tile:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
+                tile:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
                 tile:SetAlpha(alpha)
                 shell:AddBackgroundLayer(tile,0.504,0.504,0.48888)
                 tiles[#tiles+1]={texture=tile,x=x,y=y}
@@ -281,7 +281,7 @@ function ns.FieldbookUI.DeletePanel(parent,shell,title,typed)
     p:SetFrameLevel(parent:GetFrameLevel()+30);p:EnableMouse(true)
     p:SetBackdrop({edgeFile="Interface\\DialogFrame\\UI-DialogBox-Border",edgeSize=20})
     local paper=p:CreateTexture(nil,"BACKGROUND");paper:SetPoint("TOPLEFT",5,-5);paper:SetPoint("BOTTOMRIGHT",-5,5)
-    paper:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png");paper:SetDesaturated(true)
+    paper:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png");paper:SetDesaturated(true)
     shell:AddBackgroundLayer(paper,0.17,0.17,0.17,true)
     p.paper=paper
     p.title=label(p,title,14,-18,232,"GameFontNormalSmall")
@@ -441,7 +441,7 @@ function ns.CreateFieldbookShell(settings)
         if UIParent.GetWidth and UIParent.GetHeight then
             baseScale=math.min(1,(UIParent:GetWidth()-30)/960,(UIParent:GetHeight()-30)/740)
         end
-        book = CreateFrame("Frame", "AzerothFieldbookBestiary", UIParent, "BackdropTemplate")
+        book = CreateFrame("Frame", "ForeverFieldbookBestiary", UIParent, "BackdropTemplate")
         book:SetSize(960, 740)
         book:SetPoint("CENTER")
         book:SetFrameStrata("MEDIUM")
@@ -518,7 +518,7 @@ function ns.CreateFieldbookShell(settings)
         page:SetTexture("Interface\\QuestFrame\\QuestBG")
         -- This high-resolution sheet matches the book's aspect closely and is
         -- downscaled slightly, avoiding both tiled seams and enlarged pixels.
-        page:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
+        page:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
         page:SetHorizTile(false)
         page:SetVertTile(false)
         page:SetTexCoord(0, 1, 0, 1)
@@ -630,7 +630,7 @@ function ns.CreateFieldbookShell(settings)
         book.windowTitle:SetWidth(700)
         book.windowTitle:SetWordWrap(false)
         book.windowTitle:SetJustifyH("CENTER"); book.windowTitle:SetTextColor(1.00,0.82,0.14)
-        book.windowTitle:SetText("Azeroth Fieldbook Rework - v" .. addonVersion())
+        book.windowTitle:SetText("Forever Fieldbook - v" .. addonVersion())
         book.reloadButton=CreateFrame("Button",nil,book.titleBar,"UIPanelButtonTemplate")
         if ns.TextSize then ns.TextSize:StyleControl(book.reloadButton) end
         book.reloadButton:SetSize(82,24)
@@ -766,7 +766,7 @@ function ns.CreateFieldbookShell(settings)
         page:SetScript("OnHide",stopBookPageDrag)
         local paper=page:CreateTexture(nil,"BACKGROUND",nil,1)
         paper:SetPoint("TOPLEFT",6,-6); paper:SetPoint("BOTTOMRIGHT",-6,6)
-        paper:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
+        paper:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
         paper:SetTexCoord(0,1,0,1); addBackgroundLayer(paper,0.504,0.504,0.48888)
         page.titleBar=CreateFrame("Frame",nil,page,"BackdropTemplate")
         page.titleBar:SetPoint("TOPLEFT",6,-3);page.titleBar:SetPoint("TOPRIGHT",-5,-3)
@@ -808,7 +808,7 @@ function ns.CreateFieldbookShell(settings)
                 local strip=edge:CreateTexture(nil,"ARTWORK")
                 strip:SetPoint(top and "TOPLEFT" or "BOTTOMLEFT",0,(top and -1 or 1)*(i-1)*fadeHeight/steps)
                 strip:SetSize(page:GetWidth()-38,fadeHeight/steps)
-                strip:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
+                strip:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
                 strip:SetAlpha(1-(i-1)/(steps-1))
                 addBackgroundLayer(strip,0.504,0.504,0.48888)
                 edge.strips[i]=strip
@@ -932,7 +932,7 @@ function ns.CreateFieldbookShell(settings)
         section.frame=content
         section.definition.build(content,self)
         if section.definition.help and not (section.pages and section.pages.help) then
-            local help,body=self:CreatePage("AzerothFieldbookHelp_"..id,section.definition.title.." - HELP",24)
+            local help,body=self:CreatePage("ForeverFieldbookHelp_"..id,section.definition.title.." - HELP",24)
             help.instructions=label(body,section.definition.help,35,0,535)
             help.instructions:SetWordWrap(true);help.instructions:SetNonSpaceWrap(false)
             help:SetScript("OnShow",function(page)
@@ -981,7 +981,7 @@ function ns.CreateFieldbookShell(settings)
         self.active=id
         if shared and shared.options and shared.options.RefreshStorageScope then shared.options:RefreshStorageScope() end
         book:SetSize(section.width,section.height)
-        book.windowTitle:SetText("Azeroth Fieldbook Rework - "..section.definition.title.." - v"..addonVersion())
+        book.windowTitle:SetText("Forever Fieldbook - "..section.definition.title.." - v"..addonVersion())
         for _,key in ipairs({"help","options","eventLog"}) do
             local available=section.pages~=nil and section.pages[key]~=nil
             if self.sections.bestiary and (key=="options" or (key=="eventLog" and section.definition.sharedEventLog)) then available=true end
@@ -1006,7 +1006,7 @@ function ns.CreateFieldbookShell(settings)
         end
         self.active=nil
         book:SetSize(960,740)
-        book.windowTitle:SetText("Azeroth Fieldbook Rework - v"..addonVersion())
+        book.windowTitle:SetText("Forever Fieldbook - v"..addonVersion())
         book.helpButton:Hide();book.eventLogButton:Hide()
         book.optionsButton:SetEnabled(self.sections.bestiary~=nil)
         book.optionsButton:SetShown(self.sections.bestiary~=nil)

@@ -53,8 +53,8 @@ function CreateFrame(kind,name,parent)
 end
 function methods:CreateFontString() return CreateFrame('FontString',nil,self) end
 ''')
-lua.execute(lua_path('Scrollbars.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
-lua.execute(lua_path('DebugReport.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
+lua.execute(lua_path('Scrollbars.lua').read_text(), 'ForeverFieldbook', lua.globals().ns)
+lua.execute(lua_path('DebugReport.lua').read_text(), 'ForeverFieldbook', lua.globals().ns)
 lua.execute(r'''
 local report=string.rep('A long diagnostic line\n',500)
 ns.ShowDebugReport(report)

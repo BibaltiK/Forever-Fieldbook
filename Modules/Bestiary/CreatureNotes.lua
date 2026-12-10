@@ -76,7 +76,7 @@ function ns.CreateCreatureNotesWindow(journal,shell)
     end
     local function build()
         if frame then return end
-        frame=CreateFrame("Frame","AzerothFieldbookCreatureNotes",UIParent,"BackdropTemplate")
+        frame=CreateFrame("Frame","ForeverFieldbookCreatureNotes",UIParent,"BackdropTemplate")
         frame.afbPreferBookEdge=true
         frame:SetSize(400,198)
         local book=shell:GetFrame()
@@ -91,7 +91,7 @@ function ns.CreateCreatureNotesWindow(journal,shell)
         frame:SetBackdrop({edgeFile="Interface\\DialogFrame\\UI-DialogBox-Border",edgeSize=20})
         frame.paper=frame:CreateTexture(nil,"BACKGROUND")
         frame.paper:SetPoint("TOPLEFT",6,-6); frame.paper:SetPoint("BOTTOMRIGHT",-6,6)
-        frame.paper:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
+        frame.paper:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
         shell:AddBackgroundLayer(frame.paper,0.504,0.504,0.48888)
         label(frame,"Notes",18,-18,280,"GameFontNormalLarge")
         frame.creature=label(frame,"",18,-43,360,"GameFontNormal")
@@ -135,9 +135,9 @@ function ns.CreateCreatureNotesWindow(journal,shell)
             close:SetEnabled(not pinned); close:SetAlpha(pinned and 0.4 or 1)
             if UISpecialFrames then
                 for i=#UISpecialFrames,1,-1 do
-                    if UISpecialFrames[i]=="AzerothFieldbookCreatureNotes" then table.remove(UISpecialFrames,i) end
+                    if UISpecialFrames[i]=="ForeverFieldbookCreatureNotes" then table.remove(UISpecialFrames,i) end
                 end
-                if not pinned then UISpecialFrames[#UISpecialFrames+1]="AzerothFieldbookCreatureNotes" end
+                if not pinned then UISpecialFrames[#UISpecialFrames+1]="ForeverFieldbookCreatureNotes" end
             end
         end)
         frame.inputLabel=label(frame,"Spell ID — press Enter to record",18,-99,300)
@@ -218,8 +218,8 @@ function ns.CreateCreatureNotesWindow(journal,shell)
         end)
         frame:HookScript("OnShow",function() if controller.visibilityCallback then controller.visibilityCallback(true) end end)
         frame:HookScript("OnHide",function() if controller.visibilityCallback then controller.visibilityCallback(false) end end)
-        if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="AzerothFieldbookCreatureNotes" end
-        if ns.UIScale then ns.UIScale:Register(frame,"AzerothFieldbookCreatureNotes") end
+        if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="ForeverFieldbookCreatureNotes" end
+        if ns.UIScale then ns.UIScale:Register(frame,"ForeverFieldbookCreatureNotes") end
         frame:Hide()
     end
     function controller:SetCreature(id)

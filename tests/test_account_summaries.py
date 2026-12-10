@@ -9,7 +9,7 @@ def client(root='{version=1}', setup=''):
         messages={}
         DEFAULT_CHAT_FRAME={AddMessage=function(_,text) messages[#messages+1]=text end}
         function boot()
-            messages={};mainEvent(main,'ADDON_LOADED','AzerothFieldbook')
+            messages={};mainEvent(main,'ADDON_LOADED','ForeverFieldbook')
         end
         function summary()
             local result
@@ -36,16 +36,16 @@ class AccountSummaryTests(unittest.TestCase):
         lua = client('{version=1,accountWideTracking=false}')
         lua.execute('''
             boot();assert(not summary())
-            local j=ns.CreateBestiaryJournal(AzerothFieldbookDB,function() end)
+            local j=ns.CreateBestiaryJournal(ForeverFieldbookDB,function() end)
             j:Ensure(42,false,'Original creature')
-            local personal=literal(AzerothFieldbookDB.bestiary)
+            local personal=literal(ForeverFieldbookDB.bestiary)
             j:SetAccountWideTracking(true);assert(not summary(),'option is pending until reload')
             boot();local text=assert(summary())
             assert(text:find("One-time import completed for: Bestiary, Gatherer's Compendium, Traveller’s Atlas, Angler’s Almanac, Merchant’s Ledger, Treasure Journal, Lorekeeper's Chronicle.",1,true),text)
             assert(text:find('Original character journals retained separately.',1,true))
             assert(text:find('not continuously synchronized',1,true))
-            assert(literal(AzerothFieldbookDB.bestiary)==personal)
-            assert(AzerothFieldbookAccountDB.bestiary.entries[42])
+            assert(literal(ForeverFieldbookDB.bestiary)==personal)
+            assert(ForeverFieldbookAccountDB.bestiary.entries[42])
             boot();assert(not summary(),'ordinary login must not repeat summary')
         ''')
         # A fresh Lua namespace with actual serialized SavedVariables proves the
@@ -59,7 +59,7 @@ class AccountSummaryTests(unittest.TestCase):
         lua = client()
         lua.execute('''
             boot();assert(summary():find('One-time import',1,true))
-            local db=AzerothFieldbookDB;local account=AzerothFieldbookAccountDB
+            local db=ForeverFieldbookDB;local account=ForeverFieldbookAccountDB
             local j=ns.CreateBestiaryJournal(db,function() end,account)
             j:Ensure(42,false,'Account-only creature')
             j:SetAccountWideTracking(false);boot()
@@ -81,19 +81,19 @@ class AccountSummaryTests(unittest.TestCase):
     def test_deferred_future_and_malformed_sections_are_preserved_and_named_truthfully(self):
         for unsupported in ("{schema=2,marker='Future original'}", "{schema=1,entries='Malformed original'}"):
             with self.subTest(unsupported=unsupported):
-                lua = client(setup='AzerothFieldbookLoreDB=' + unsupported)
+                lua = client(setup='ForeverFieldbookLoreDB=' + unsupported)
                 lua.execute(r'''
-                    local original=AzerothFieldbookLoreDB;local before=literal(original)
+                    local original=ForeverFieldbookLoreDB;local before=literal(original)
                     boot();local text=assert(summary())
                     assert(text:find("One-time import completed for: Bestiary, Gatherer's Compendium, Traveller’s Atlas, Angler’s Almanac, Merchant’s Ledger, Treasure Journal.",1,true))
                     assert(text:find("Migration deferred for: Lorekeeper's Chronicle; saved data preserved.",1,true))
-                    assert(AzerothFieldbookLoreDB==original and literal(original)==before)
-                    assert(not AzerothFieldbookAccountDB.sections.lore)
-                    assert(not AzerothFieldbookAccountDB.sectionImports.lore)
+                    assert(ForeverFieldbookLoreDB==original and literal(original)==before)
+                    assert(not ForeverFieldbookAccountDB.sections.lore)
+                    assert(not ForeverFieldbookAccountDB.sectionImports.lore)
                     assert(table.concat(messages,'\n'):find('account migration deferred',1,true),'keep existing detailed warning')
                     boot();assert(not summary(),'unchanged deferral must not repeat grouped success')
                     assert(literal(original)==before)
-                    AzerothFieldbookLoreDB={};boot();text=assert(summary())
+                    ForeverFieldbookLoreDB={};boot();text=assert(summary())
                     assert(text:find("One-time import completed for: Lorekeeper's Chronicle.",1,true),text)
                     boot();assert(not summary())
                 ''')
@@ -101,32 +101,32 @@ class AccountSummaryTests(unittest.TestCase):
     def test_existing_markers_on_upgrade_do_not_announce_an_import(self):
         lua = client()
         lua.execute('''
-            boot();assert(summary());AzerothFieldbookDB.accountTrackingActive=nil
+            boot();assert(summary());ForeverFieldbookDB.accountTrackingActive=nil
             boot();assert(not summary(),'legacy saves with completed imports remain quiet')
-            AzerothFieldbookAccountDB.sectionImports.lore[AzerothFieldbookDB.accountTrackingKey]=nil
+            ForeverFieldbookAccountDB.sectionImports.lore[ForeverFieldbookDB.accountTrackingKey]=nil
             boot();local text=assert(summary())
             assert(text:find("One-time import completed for: Lorekeeper's Chronicle.",1,true))
             assert(not text:find('for: Bestiary',1,true))
         ''')
 
     def test_newer_schema_deferral_and_existing_account_future_data_keep_warnings(self):
-        lua = client(setup="AzerothFieldbookGatheringDB={schema=2,marker='Retained'}")
+        lua = client(setup="ForeverFieldbookGatheringDB={schema=2,marker='Retained'}")
         lua.execute(r'''
-            local before=literal(AzerothFieldbookGatheringDB)
+            local before=literal(ForeverFieldbookGatheringDB)
             boot();local text=assert(summary())
             assert(text:find("Migration deferred for: Gatherer's Compendium;",1,true),text)
             assert(not text:find("for: Bestiary, Gatherer's Compendium",1,true))
             assert(table.concat(messages,'\n'):find('newer data schema; account migration deferred',1,true))
-            assert(literal(AzerothFieldbookGatheringDB)==before)
+            assert(literal(ForeverFieldbookGatheringDB)==before)
             local future={schema=2,marker='Future shared Lore'}
-            AzerothFieldbookAccountDB.sections.lore=future
-            AzerothFieldbookDB.accountWideTracking=false;boot()
-            local personal=literal(AzerothFieldbookLoreDB)
-            AzerothFieldbookDB.accountWideTracking=true;boot();text=assert(summary())
+            ForeverFieldbookAccountDB.sections.lore=future
+            ForeverFieldbookDB.accountWideTracking=false;boot()
+            local personal=literal(ForeverFieldbookLoreDB)
+            ForeverFieldbookDB.accountWideTracking=true;boot();text=assert(summary())
             assert(text:find('Resumed existing account journals',1,true))
             assert(text:find("Migration deferred for: Gatherer's Compendium, Lorekeeper's Chronicle;",1,true),text)
-            assert(AzerothFieldbookAccountDB.sections.lore==future and literal(future)==literal({schema=2,marker='Future shared Lore'}))
-            assert(literal(AzerothFieldbookLoreDB)==personal)
+            assert(ForeverFieldbookAccountDB.sections.lore==future and literal(future)==literal({schema=2,marker='Future shared Lore'}))
+            assert(literal(ForeverFieldbookLoreDB)==personal)
         ''')
 
     def test_interrupted_bestiary_import_does_not_record_success(self):
@@ -135,7 +135,7 @@ class AccountSummaryTests(unittest.TestCase):
             local real=ns.CreateBestiaryJournal
             ns.CreateBestiaryJournal=function() error('interrupted before commit') end
             assert(not pcall(boot) and not summary())
-            assert(not AzerothFieldbookAccountDB.importedCharacters[AzerothFieldbookDB.accountTrackingKey])
+            assert(not ForeverFieldbookAccountDB.importedCharacters[ForeverFieldbookDB.accountTrackingKey])
             ns.CreateBestiaryJournal=real;boot()
             assert(summary():find('One-time import completed',1,true))
             boot();assert(not summary())

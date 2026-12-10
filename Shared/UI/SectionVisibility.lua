@@ -4,7 +4,7 @@ local _,ns=...
 -- preferences keep every section enabled, including on existing installations.
 local listeners,generations={},{}
 function ns.IsFieldbookSectionEnabled(id)
-    local db=AzerothFieldbookDB
+    local db=ForeverFieldbookDB
     local visibility=type(db)=="table" and db.sectionVisibility
     return type(visibility)~="table" or visibility[id]~=false
 end
@@ -20,10 +20,10 @@ function ns.GuardSectionCallback(id,callback)
     end
 end
 function ns.SetFieldbookSectionEnabled(id,enabled)
-    if ns.InitializationBlocked or type(AzerothFieldbookDB)~="table" then return false end
+    if ns.InitializationBlocked or type(ForeverFieldbookDB)~="table" then return false end
     enabled=enabled==true
     if ns.IsFieldbookSectionEnabled(id)==enabled then return true end
-    local db=AzerothFieldbookDB
+    local db=ForeverFieldbookDB
     if type(db.sectionVisibility)~="table" then db.sectionVisibility={} end
     db.sectionVisibility[id]=enabled
     generations[id]=(generations[id] or 0)+1

@@ -2,7 +2,7 @@
 from ledger_test_harness import new_ledger
 lua=new_ledger(True)
 lua.execute("""
-    AzerothFieldbookLedgerDB={};balance=1000
+    ForeverFieldbookLedgerDB={};balance=1000
     function GetMoney() return balance end
     t:Money();c:CashFlow();read=c.panels.cashFlow.read
     for _,count in ipairs({100,1000,5001}) do
@@ -32,7 +32,7 @@ lua.execute("""
     function read:SetTransactions(...) renders=renders+1;return render(self,...) end
     shell:ShowSection('other');local before=#objects
     balance=balance+5;t:Money()
-    assert(#AzerothFieldbookLedgerDB.cashFlow.entries==1)
+    assert(#ForeverFieldbookLedgerDB.cashFlow.entries==1)
     assert(renders==0 and #objects==before)
     shell:ShowSection('merchants')
     assert(renders>0 and #read.transactions==1)

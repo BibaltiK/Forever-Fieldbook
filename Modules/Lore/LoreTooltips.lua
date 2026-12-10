@@ -419,7 +419,7 @@ local function paused()
 end
 
 function ns.CreateLoreTooltips(journal,settings)
-    settings=settings or AzerothFieldbookDB or {}
+    settings=settings or ForeverFieldbookDB or {}
     local t={}
     local revision,index,byIdentity
     local function archive()

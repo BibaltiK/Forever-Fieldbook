@@ -21,7 +21,7 @@ base=CreateFont('GameFontHighlight')
 heading=CreateFont('GameFontNormalLarge');heading.size=16
 ''')
 source = lua_path('TextSize.lua').read_text(encoding='utf-8')
-lua.execute(source, 'AzerothFieldbook', lua.globals().ns)
+lua.execute(source, 'ForeverFieldbook', lua.globals().ns)
 lua.execute('''
 local t=ns.TextSize
 assert(t:Get()==0 and t:Font('GameFontHighlight')=='GameFontHighlight')
@@ -42,7 +42,7 @@ t:Set(0/0);assert(t:Get()==0)
 t:Set(2)
 ''')
 # A new module instance simulates the UI reload, retaining SavedVariables.
-lua.execute(source, 'AzerothFieldbook', lua.globals().ns)
+lua.execute(source, 'ForeverFieldbook', lua.globals().ns)
 lua.execute('''
 local t=ns.TextSize
 local name=t:Font('GameFontHighlight')
@@ -81,7 +81,7 @@ assert(edit.size==14 and edit.writes==1, 'Resize directly without compounding or
 t:Set(-3);assert(font.size==14 and t:NeedsReload())
 local late=editBox();t:StyleControl(late);assert(late.size==14)
 ''')
-lua.execute(source, 'AzerothFieldbook', lua.globals().ns)
+lua.execute(source, 'ForeverFieldbook', lua.globals().ns)
 lua.execute('''
 assert(_G[ns.TextSize:Font('GameFontHighlight')].size==9)
 local edit=editBox();ns.TextSize:StyleControl(edit);assert(edit.size==9)

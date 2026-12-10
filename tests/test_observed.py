@@ -9,20 +9,20 @@ from lupa.lua51 import LuaRuntime
 source = lua_path('AzerothFieldbook.lua').read_text()
 lua = LuaRuntime(unpack_returned_tuples=True)
 validation = lua.table()
-lua.execute(lua_path('BestiaryJournal.lua').read_text(), 'AzerothFieldbook', validation)
+lua.execute(lua_path('BestiaryJournal.lua').read_text(), 'ForeverFieldbook', validation)
 def execute_source(namespace=None):
     if namespace is None:
         namespace = lua.table()
     namespace.ValidTrackingSections = validation.ValidTrackingSections
-    lua.execute(lua_path('Modules.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', namespace)
-    lua.execute(lua_path('Secrets.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', namespace)
-    lua.execute(lua_path('BestiaryTargets.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', namespace)
-    lua.execute(lua_path('BestiaryObserver.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', namespace)
-    lua.execute(lua_path('BestiaryTooltips.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', namespace)
-    lua.execute(lua_path('BestiaryJournalSetup.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', namespace)
-    lua.execute(lua_path('BestiaryEvents.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', namespace)
-    lua.execute(lua_path('BestiaryStartup.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', namespace)
-    lua.execute(source, 'AzerothFieldbook', namespace)
+    lua.execute(lua_path('Modules.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', namespace)
+    lua.execute(lua_path('Secrets.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', namespace)
+    lua.execute(lua_path('BestiaryTargets.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', namespace)
+    lua.execute(lua_path('BestiaryObserver.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', namespace)
+    lua.execute(lua_path('BestiaryTooltips.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', namespace)
+    lua.execute(lua_path('BestiaryJournalSetup.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', namespace)
+    lua.execute(lua_path('BestiaryEvents.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', namespace)
+    lua.execute(lua_path('BestiaryStartup.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', namespace)
+    lua.execute(source, 'ForeverFieldbook', namespace)
 
 lua.execute(r'''
 clock = 0
@@ -73,7 +73,7 @@ TooltipDataProcessor = {AddTooltipPostCall = function(_, fn) tooltipHook = fn en
 Enum = {TooltipDataType = {Unit = 1}}
 function count()
     local n = 0
-    for _, c in pairs(AzerothFieldbookDB.bestiary.creatures) do
+    for _, c in pairs(ForeverFieldbookDB.bestiary.creatures) do
         for _ in pairs(c.spells) do n=n+1 end
         for _ in pairs(c.names or {}) do n=n+1 end
     end
@@ -87,8 +87,8 @@ lua.execute(r'''
 -- Preloaded original data must never affect the new database.
 ClassicBestiary = {map = {[42] = {999}}, tip = {}, st = {}}
 fire('ADDON_LOADED', 'OtherAddon')
-check(AzerothFieldbookDB == nil, 'unrelated load')
-fire('ADDON_LOADED', 'AzerothFieldbook')
+check(ForeverFieldbookDB == nil, 'unrelated load')
+fire('ADDON_LOADED', 'ForeverFieldbook')
 check(count() == 0, 'empty start')
 check(tooltipIDs and tooltipWrites==1, 'standalone observer enables tooltip IDs by default')
 tooltipHook(GameTooltip)
@@ -177,17 +177,17 @@ cast('target', 101)
 check(count() == 7, 'same spell needs independent creature evidence')
 check(#messages == 0, 'alerts default off')
 SlashCmdList.AZEROTHFIELDBOOK('alerts')
-AzerothFieldbookDB.spellFeedback=true
+ForeverFieldbookDB.spellFeedback=true
 cast('target', 107)
 check(messages[#messages]:find('107'), 'optional spell feedback')
-saved = AzerothFieldbookDB
+saved = ForeverFieldbookDB
 saved.showSpellIDs=false;saved.spellIDTooltipInitialized=false
 ''')
 # Reload through the current SavedVariables database.
 execute_source()
 lua.execute(r'''
-frames[2].handler(frames[2], 'ADDON_LOADED', 'AzerothFieldbook')
-check(AzerothFieldbookDB == saved and count() == 8, 'current database reloads without data loss')
+frames[2].handler(frames[2], 'ADDON_LOADED', 'ForeverFieldbook')
+check(ForeverFieldbookDB == saved and count() == 8, 'current database reloads without data loss')
 check(not tooltipIDs and tooltipWrites==2 and saved.showSpellIDs==false, 'standalone reload respects explicit opt-out despite stale marker')
 SlashCmdList.AZEROTHFIELDBOOK('reset')
 check(count() == 8, 'reset requires explicit command')
@@ -206,10 +206,10 @@ SlashCmdList.AZEROTHFIELDBOOK('  WIPE   CONFIRM  ')
 check(messages[#messages]:find('has been wiped', 1, true), 'second command completes wipe with extra spaces')
 check(count() == 0, 'reset clears')
 check(tooltipIDs and tooltipWrites==3, 'standalone settings wipe restores tooltip default')
-AzerothFieldbookDB = nil
+ForeverFieldbookDB = nil
 ''')
 execute_source()
-lua.execute("frames[3].handler(frames[3], 'ADDON_LOADED', 'AzerothFieldbook'); check(count() == 0, 'new character empty')")
+lua.execute("frames[3].handler(frames[3], 'ADDON_LOADED', 'ForeverFieldbook'); check(count() == 0, 'new character empty')")
 lua.execute(r'''
 alias = 'nameplate7'
 frames[3].handler(frames[3], 'UNIT_SPELLCAST_SUCCEEDED', alias, 'cast', 201)
@@ -316,11 +316,11 @@ check(count() == 4, 'diagnostic failures cannot add abilities')
 ''')
 # Exercise real TOC order and encounter -> SavedVariables -> tooltip integration.
 namespace = lua.table()
-lua.execute(lua_path('BestiaryEncounterReader.lua').read_text(), 'AzerothFieldbook', namespace)
+lua.execute(lua_path('BestiaryEncounterReader.lua').read_text(), 'ForeverFieldbook', namespace)
 execute_source(namespace)
 lua.execute(r'''
-AzerothFieldbookDB = nil
-frames[4].handler(frames[4], 'ADDON_LOADED', 'AzerothFieldbook')
+ForeverFieldbookDB = nil
+frames[4].handler(frames[4], 'ADDON_LOADED', 'ForeverFieldbook')
 function InCombatLockdown() return false end
 function UnitAffectingCombat() return false end
 Enum.DamageMeterType = {DamageDone=0, HealingDone=2, DamageTaken=7, EnemyDamageTaken=10}
@@ -340,7 +340,7 @@ C_DamageMeter = {
 castName, castID = nil, nil
 frames[4].handler(frames[4], 'PLAYER_REGEN_ENABLED')
 frames[4].OnUpdate(frames[4], 1.1)
-check(not AzerothFieldbookDB.bestiary.creatures[42], 'historical encounter results cannot create Bestiary entries')
+check(not ForeverFieldbookDB.bestiary.creatures[42], 'historical encounter results cannot create Bestiary entries')
 guid = 'Creature-0-1-2-3-42-000001'
 GameTooltip.lines = {}
 tooltipHook(GameTooltip)
@@ -350,26 +350,26 @@ SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
 frames[4].OnUpdate(frames[4], 4)
 check(count() == 0, 'main reset stops queued reimport')
 ''')
-toc = Path(__file__).resolve().parents[1].joinpath('Azeroth-Fieldbook-rework.toc').read_text()
+toc = Path(__file__).resolve().parents[1].joinpath('Forever-Fieldbook.toc').read_text()
 assert 'db.lua' not in toc
-assert '## Title: Azeroth Fieldbook Rework' in toc
-assert '## SavedVariablesPerCharacter: AzerothFieldbookDB' in toc
+assert '## Title: Forever Fieldbook' in toc
+assert '## SavedVariablesPerCharacter: ForeverFieldbookDB' in toc
 assert 'ClassicBestiaryObservedDB' not in toc
 assert 'COMBAT_LOG_EVENT_UNFILTERED' not in source
 assert 'Disabled: Forever marks combat aura payloads as secret' in source
 book_namespace = lua.table()
-lua.execute(lua_path('BestiaryJournal.lua').read_text(), 'AzerothFieldbook', book_namespace)
+lua.execute(lua_path('BestiaryJournal.lua').read_text(), 'ForeverFieldbook', book_namespace)
 execute_source(book_namespace)
 lua.execute(r'''
-AzerothFieldbookDB = nil
+ForeverFieldbookDB = nil
 function UnitName() return 'Test humanoid' end
 function UnitCreatureType() return 'Humanoid' end
 function UnitLevel() return 9 end
 function UnitIsTapDenied() return false end
-frames[5].handler(frames[5], 'ADDON_LOADED', 'AzerothFieldbook')
+frames[5].handler(frames[5], 'ADDON_LOADED', 'ForeverFieldbook')
 castName, castID = 'Observed trap', nil
 frames[5].handler(frames[5], 'PLAYER_TARGET_CHANGED')
-local entry=AzerothFieldbookDB.bestiary.entries[42]
+local entry=ForeverFieldbookDB.bestiary.entries[42]
 check(entry.category=='Humanoid' and entry.levelMin==9,'main records creature metadata')
 frames[5].handler(frames[5], 'PARTY_KILL', playerGUID, guid)
 dead=true; frames[5].handler(frames[5], 'UNIT_HEALTH', 'target'); frames[5].handler(frames[5], 'UNIT_HEALTH', 'target')
@@ -381,30 +381,30 @@ entry.kills=1
 dead=false
 GameTooltip.lines={}; tooltipHook(GameTooltip)
 check(#GameTooltip.lines==1 and GameTooltip.lines[1]=='Kills: 1','kill count is shown by default without exposing unconfirmed abilities')
-AzerothFieldbookDB.showKillCountTooltips=false
+ForeverFieldbookDB.showKillCountTooltips=false
 GameTooltip.lines={}; tooltipHook(GameTooltip)
 check(#GameTooltip.lines==0,'disabling kill counts restores the ability-only tooltip')
-AzerothFieldbookDB.showKillCountTooltips=true
+ForeverFieldbookDB.showKillCountTooltips=true
 entry.confirmed=true; entry.abilities['Observed trap'].state='confirmed'
-AzerothFieldbookDB.bestiary.creatures={}
+ForeverFieldbookDB.bestiary.creatures={}
 GameTooltip.lines={}; tooltipHook(GameTooltip)
 check(GameTooltip.lines[1]=='Observed trap','manual journal abilities work without automatic DB')
 check(GameTooltip.lines[2]=='Kills: 1','locked entries include the same kill count')
-AzerothFieldbookDB.showKillCountTooltips=false
+ForeverFieldbookDB.showKillCountTooltips=false
 GameTooltip.lines={};tooltipHook(GameTooltip)
 check(#GameTooltip.lines==1 and GameTooltip.lines[1]=='Observed trap','kill toggle leaves confirmed abilities visible')
-AzerothFieldbookDB.showKillCountTooltips=true
+ForeverFieldbookDB.showKillCountTooltips=true
 
 -- Behaviour tooltip opt-in is independent of abilities, kills and disposition.
 entry.behaviours={Melee=true,Patrols=true,['Flees at low health']=true,Heals=false,
     Hostile=true,Neutral=true,Tameable=true,Unknown=true}
 entry.disposition='Hostile'
 entry.rumours={{kind='behaviour',value='Summons'}}
-AzerothFieldbookDB.showKillCountTooltips=false
+ForeverFieldbookDB.showKillCountTooltips=false
 entry.abilities['Observed trap'].showInTooltip=false
 GameTooltip.lines={};tooltipHook(GameTooltip)
 check(#GameTooltip.lines==1 and GameTooltip.lines[1]=='Flees at low health, Melee, Patrols','behaviour tooltip option defaults on')
-AzerothFieldbookDB.showBehaviourTooltips=true
+ForeverFieldbookDB.showBehaviourTooltips=true
 GameTooltip.lines={};tooltipHook(GameTooltip)
 check(#GameTooltip.lines==1 and GameTooltip.lines[1]=='Flees at low health, Melee, Patrols',
     'checked traits display alone on locked entries; dispositions, unchecked marks and rumours stay excluded')
@@ -412,24 +412,24 @@ entry.behaviours.Melee=false;entry.disposition='Neutral'
 GameTooltip.lines={};tooltipHook(GameTooltip)
 check(GameTooltip.lines[1]=='Flees at low health, Patrols','unchecked traits disappear without exposing disposition')
 entry.abilities['Observed trap'].showInTooltip=true
-AzerothFieldbookDB.showKillCountTooltips=true
+ForeverFieldbookDB.showKillCountTooltips=true
 GameTooltip.lines={};tooltipHook(GameTooltip)
 check(#GameTooltip.lines==3 and GameTooltip.lines[1]=='Observed trap'
     and GameTooltip.lines[2]=='Flees at low health, Patrols' and GameTooltip.lines[3]=='Kills: 1',
     'behaviour traits coexist with selected abilities and kill count')
-AzerothFieldbookDB.showBehaviourTooltips=false
+ForeverFieldbookDB.showBehaviourTooltips=false
 GameTooltip.lines={};tooltipHook(GameTooltip)
 check(#GameTooltip.lines==2 and entry.behaviours.Patrols,'turning off display preserves knowledge and other tooltip facts')
 entry.behaviours={};entry.rumours={};entry.disposition=nil
-AzerothFieldbookDB.showBehaviourTooltips=true
+ForeverFieldbookDB.showBehaviourTooltips=true
 GameTooltip.lines={};tooltipHook(GameTooltip)
 check(#GameTooltip.lines==2,'no empty behaviour line')
-AzerothFieldbookDB.showBehaviourTooltips=false
+ForeverFieldbookDB.showBehaviourTooltips=false
 
 -- Known defenses stay compact and visible without abilities or kill counts.
-AzerothFieldbookDB.showKillCountTooltips=false
+ForeverFieldbookDB.showKillCountTooltips=false
 entry.abilities['Observed trap'].showInTooltip=false
-entry.category='Mechanical';AzerothFieldbookDB.showExpectedImmunities=true
+entry.category='Mechanical';ForeverFieldbookDB.showExpectedImmunities=true
 entry.rumours={{kind='resistance',value='Nature'},{kind='immunity',value='Polymorph'}}
 GameTooltip.lines={};tooltipHook(GameTooltip)
 check(#GameTooltip.lines==0,'expected type immunities and unverified defense rumours add no lines')
@@ -441,17 +441,17 @@ for _,locked in ipairs({false,true}) do
         and GameTooltip.lines[2]=='Immune: Fear, Shadow, Stun',
         'locked and unlocked entries show only checked, recognised defenses in sorted compact lists')
 end
-AzerothFieldbookDB.showTooltips=false
+ForeverFieldbookDB.showTooltips=false
 GameTooltip.lines={};tooltipHook(GameTooltip)
 check(#GameTooltip.lines==0 and entry.resistances.Fire and entry.immunities.Fear,'master toggle hides defenses without changing knowledge')
-AzerothFieldbookDB.showTooltips=true
+ForeverFieldbookDB.showTooltips=true
 entry.resistances=nil;GameTooltip.lines={};tooltipHook(GameTooltip)
 check(#GameTooltip.lines==1 and GameTooltip.lines[1]=='Immune: Fear, Shadow, Stun','immunities alone need no resistance heading')
 entry.resistances={Frost=true};entry.immunities=nil
 GameTooltip.lines={};tooltipHook(GameTooltip)
 check(#GameTooltip.lines==1 and GameTooltip.lines[1]=='Resists: Frost','resistances alone need no immunity heading')
 entry.immunities={Fear=true};entry.behaviours={Patrols=true}
-AzerothFieldbookDB.showBehaviourTooltips=true;AzerothFieldbookDB.showKillCountTooltips=true
+ForeverFieldbookDB.showBehaviourTooltips=true;ForeverFieldbookDB.showKillCountTooltips=true
 entry.abilities['Observed trap'].showInTooltip=true
 GameTooltip.lines={};tooltipHook(GameTooltip)
 check(#GameTooltip.lines==5 and GameTooltip.lines[1]=='Observed trap'
@@ -459,7 +459,7 @@ check(#GameTooltip.lines==5 and GameTooltip.lines[1]=='Observed trap'
     and GameTooltip.lines[4]=='Patrols' and GameTooltip.lines[5]=='Kills: 1',
     'defenses coexist with abilities, behaviours and kill counts without spacer or header clutter')
 entry.resistances={};entry.immunities={};entry.behaviours={};entry.rumours={};entry.category='Humanoid'
-AzerothFieldbookDB.showExpectedImmunities=false;AzerothFieldbookDB.showBehaviourTooltips=false
+ForeverFieldbookDB.showExpectedImmunities=false;ForeverFieldbookDB.showBehaviourTooltips=false
 GameTooltip.lines={};tooltipHook(GameTooltip)
 check(#GameTooltip.lines==2,'empty defenses leave the existing tooltip unchanged')
 
@@ -522,7 +522,7 @@ ctrl=false;entry.confirmed=true
 guid='Creature-0-1-2-3-42-locked'
 castName,castID='Locked new ability',888
 frames[5].handler(frames[5], 'UNIT_SPELLCAST_SUCCEEDED', 'target', nil, 888)
-check(not entry.abilities['Locked new ability'] and next(AzerothFieldbookDB.bestiary.creatures)==nil,'locked casts cannot alter either saved knowledge store')
+check(not entry.abilities['Locked new ability'] and next(ForeverFieldbookDB.bestiary.creatures)==nil,'locked casts cannot alter either saved knowledge store')
 frames[5].handler(frames[5], 'PARTY_KILL', playerGUID, guid)
 dead=true; frames[5].handler(frames[5], 'UNIT_HEALTH', 'target')
 check(entry.kills==2,'locked creature kill progress continues')
@@ -580,7 +580,7 @@ check(#GameTooltip.lines == 0, 'the owner must be a hunter')
 playerClass, petName = 'HUNTER', 'buck'
 GameTooltip:SetUnit('mouseover')
 check(#GameTooltip.lines == 0, 'the pet name must match exactly')
-petName, AzerothFieldbookDB.showTooltips = 'Buck', false
+petName, ForeverFieldbookDB.showTooltips = 'Buck', false
 GameTooltip:SetUnit('mouseover')
 check(#GameTooltip.lines == 0, 'the diet respects the master tooltip setting')
 ''')

@@ -71,7 +71,7 @@ native secret rendering or tooltip behavior.
    further casts must preserve all four. Right-click removes a pin and makes
    space; pinned rows survive two minutes, unpinned rows follow the timeout or
    indefinite setting. Buff, debuff and LOC rows remain independent.
-7. Assign both enemy-cast actions in Key Bindings > Azeroth Fieldbook Rework. Pin latest
+7. Assign both enemy-cast actions in Key Bindings > Forever Fieldbook. Pin latest
    enemy cast pins the live row; Unpin last pinned enemy cast removes the latest
    pin while preserving any live row. Check empty/full states, reuse of cleared
    slots, combat, a locked window, and reload/hiding the window clearing pins.

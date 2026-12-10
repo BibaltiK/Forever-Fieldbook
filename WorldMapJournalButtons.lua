@@ -57,8 +57,8 @@ function ns.InitializeWorldMapJournalButtons(journal,shell)
     local map,viewport,layout,zone
     local ownButtons,active={},{}
     local shortcuts={
-        {section="bestiary",name="AzerothFieldbookWorldMapBestiaryButton",subjects="creatures",setting=journal.GetWorldMapBestiaryButton},
-        {section="merchants",name="AzerothFieldbookWorldMapMerchantButton",subjects="merchants and services",setting=journal.GetWorldMapMerchantButton},
+        {section="bestiary",name="ForeverFieldbookWorldMapBestiaryButton",subjects="creatures",setting=journal.GetWorldMapBestiaryButton},
+        {section="merchants",name="ForeverFieldbookWorldMapMerchantButton",subjects="merchants and services",setting=journal.GetWorldMapMerchantButton},
     }
     local function enabled(shortcut)
         return not ns.InitializationBlocked and shell:IsSectionEnabled(shortcut.section) and shortcut.setting(journal)
@@ -76,9 +76,9 @@ function ns.InitializeWorldMapJournalButtons(journal,shell)
         local shortcut=ownButtons[button]
         if not zone or not shortcut then return end
         GameTooltip:SetOwner(button,"ANCHOR_RIGHT")
-        GameTooltip:SetText("Azeroth Fieldbook Rework • "..shell.sections[shortcut.section].definition.title)
+        GameTooltip:SetText("Forever Fieldbook • "..shell.sections[shortcut.section].definition.title)
         if showingZone(shortcut,zone) then
-            GameTooltip:AddLine("Already showing "..zone..". Click to close Azeroth Fieldbook Rework.",1,1,1,true)
+            GameTooltip:AddLine("Already showing "..zone..". Click to close Forever Fieldbook.",1,1,1,true)
         else
             GameTooltip:AddLine("Click to see "..shortcut.subjects.." recorded in "..zone..".",1,1,1,true)
         end

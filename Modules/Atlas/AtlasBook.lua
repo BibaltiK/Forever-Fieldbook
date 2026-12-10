@@ -332,7 +332,7 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
     local function build(content)
         c.frame=content
         local compass=content:CreateTexture(nil,"BACKGROUND",nil,0)
-        compass:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\AtlasCompassSketch.png")
+        compass:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\AtlasCompassSketch.png")
         compass:SetSize(296,296)
         compass:SetTexCoord(24/320,1,0,296/320)
         compass:SetPoint("BOTTOMLEFT",content,"BOTTOMLEFT",6,21)
@@ -344,7 +344,7 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
             local strip=content:CreateTexture(nil,"BACKGROUND",nil,4)
             strip:SetPoint("BOTTOMLEFT",content,"BOTTOMLEFT",x,y)
             strip:SetSize(width,height)
-            strip:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
+            strip:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
             strip:SetAlpha(alpha)
             shell:AddBackgroundLayer(strip,0.504,0.504,0.48888)
             fades[#fades+1]={texture=strip,x=x,y=y,width=width,height=height}
@@ -670,7 +670,7 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
         m.notesPaper=m.notesOverlay:CreateTexture(nil,"BACKGROUND")
         m.notesPaper:SetPoint("TOPLEFT",m.notesOverlay,"TOPLEFT",-10,4)
         m.notesPaper:SetPoint("BOTTOMRIGHT",m.notesOverlay,"BOTTOMRIGHT",10,-6)
-        m.notesPaper:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png");m.notesPaper:SetDesaturated(true)
+        m.notesPaper:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png");m.notesPaper:SetDesaturated(true)
         shell:AddBackgroundLayer(m.notesPaper,0.17,0.17,0.17,true)
         for _,edge in ipairs({{"TOPLEFT","TOPRIGHT",true},{"BOTTOMLEFT","BOTTOMRIGHT",true},{"TOPLEFT","BOTTOMLEFT",false},{"TOPRIGHT","BOTTOMRIGHT",false}}) do
             local border=m.notesOverlay:CreateTexture(nil,"OVERLAY")
@@ -767,7 +767,7 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
             "|cffffd1007. Self-discovered sub-zones|r\nAutomatic mapping starts on and records area crossings and survey points as you travel, even with the Atlas closed. Toggle Automatic Mapping pauses it. Automatic recording pauses in The Great Sea, on flight paths, while flying, and while dead or a ghost. Loading screens, map changes and large coordinate jumps wait for stable readings; interior samples also wait for new area labels to settle.\n\nBind Record Atlas survey point in the game's keybinding settings to add a point where you stand, including with automatic mapping off. You must be alive, with a readable position and enough distance from existing samples. Clean Redundant Points simplifies automatic survey points, including edge points, within a 5-yard outline tolerance while recording stays at 25 yards. It protects narrow passages, shared borders, crossings and manual points. Compact coverage prevents repeat sampling at cleaned locations; new observations beyond the simplified boundary or in another area remain eligible. Repeated cleanup uses the original remembered positions so its tolerance does not accumulate. Cleanup checks each separated group independently. Interior points and crossings can continue accumulating as you explore. Legacy Fill in Options defaults off; it uses less CPU at the expense of outline detail. Survey points no longer store timestamps.\n\nShading, Points and Labels control the Atlas display. Use the world map Filters dropdown to enable Points, Labels and Zones independently on the main map, alongside Merchants and Nodes. Shading estimates an area from your samples; it is not an exact border survey. Separated observation groups shade independently, keeping distant portal dots from stretching an area across the map. Hover the map to inspect the evidence. Ctrl+Alt+Right Click an observation in the Atlas to delete it. Automatic mapping can record new observations there later. Alt-right-click an observation in the Atlas to exclude it from mapping without deleting it. Enable Points to see excluded observations in grey, and use the same gesture to restore them. Sub-zone samples do not add discovery entries or enter field reports.\n\n"..
             "|cffffd1008. Entrance discovery|r\nAuto-discover entrances starts off and learns from physical indoor / outdoor crossings. Generic Entrances starts hidden in Map Layers; recording and visibility are independent. Grey category ticks are suggestions; explicitly choose a category and Save for a gold player-confirmed tick. Entrance evidence stays separate from deliberate records and field reports.\n\n"..
             "|cffffd1009. Your journal|r\nAtlas records and browsing settings follow Account-wide tracking in Options. It starts on; turn it off to use this character's separate journal after /reload. Bestiary resets, backups and sharing do not include Atlas records.",
-        frameName="AzerothFieldbookAtlasSection",build=build,onOpen=function()
+        frameName="ForeverFieldbookAtlasSection",build=build,onOpen=function()
             if c.main then c.main.map:Invalidate() end;c:Refresh()
         end})
     if ns.AtlasEntranceTracking then
@@ -778,8 +778,8 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
     return c
 end
 function ns.InitializeAtlas(shell,bestiary)
-    if type(AzerothFieldbookAtlasDB)~="table" then AzerothFieldbookAtlasDB={} end
-    local storage=ns.SelectSectionStorage and ns.SelectSectionStorage("atlas",AzerothFieldbookAtlasDB) or AzerothFieldbookAtlasDB
+    if type(ForeverFieldbookAtlasDB)~="table" then ForeverFieldbookAtlasDB={} end
+    local storage=ns.SelectSectionStorage and ns.SelectSectionStorage("atlas",ForeverFieldbookAtlasDB) or ForeverFieldbookAtlasDB
     local journal=ns.CreateAtlasJournal(storage)
     if journal.entrances then journal.entrances.onRecorded=function(entry)
         local name=entry.name:gsub("[\r\n]+"," ")
@@ -792,11 +792,11 @@ function ns.InitializeAtlas(shell,bestiary)
         end
         if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffAFB:|r "..message) end
     end end
-    function AzerothFieldbookRecordAtlasPoint()
+    function ForeverFieldbookRecordAtlasPoint()
         local added,message=journal.subzones:RecordPoint()
         if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffAFB:|r |cff80d0ff"..shell.sections.atlas.definition.title..":|r "..message) end
         return added
     end
-    local adapters=ns.CreateAtlasReferences(bestiary,function() return ns.ActiveSectionStores and ns.ActiveSectionStores.gathering or AzerothFieldbookGatheringDB end,shell)
+    local adapters=ns.CreateAtlasReferences(bestiary,function() return ns.ActiveSectionStores and ns.ActiveSectionStores.gathering or ForeverFieldbookGatheringDB end,shell)
     return ns.CreateAtlasBook(journal,shell,adapters,bestiary)
 end

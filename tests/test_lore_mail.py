@@ -8,7 +8,7 @@ def mail_client():
     lua = new_ui_client(['AtlasJournal.lua', 'SectionVisibility.lua', 'LoreJournal.lua',
                          'LoreSettings.lua', 'LoreMail.lua'])
     lua.execute(r'''
-        L=ns.Lore;settings={};AzerothFieldbookDB=settings
+        L=ns.Lore;settings={};ForeverFieldbookDB=settings
         saved={};j=ns.CreateLoreJournal(saved)
         ns.LoreSettings.Initialize(settings)
         messages={};UIErrorsFrame={AddMessage=function(_,msg) messages[#messages+1]=msg end}
@@ -35,14 +35,14 @@ def mail_client():
             frame[method]=function(...) original(...);callback(...) end
         end
         ns.LoreSettings.refreshMail=ns.InitializeLoreMail(j,settings)
-        assert(loadMail and not AzerothFieldbookCopyMailButton)
+        assert(loadMail and not ForeverFieldbookCopyMailButton)
         OpenMailFrame=CreateFrame('Frame',nil,UIParent);OpenMailFrame:Hide()
         function OpenMailFrame:Update() end
         InboxFrame={openMailID=0}
         OpenMailReplyButton=CreateFrame('Button',nil,OpenMailFrame)
         OpenMailReplyButton:SetSize(82,22)
         loadMail()
-        button=AzerothFieldbookCopyMailButton
+        button=ForeverFieldbookCopyMailButton
         function button.icon:SetDesaturated(value) self.grey=value end
         function open(index)
             InboxFrame.openMailID=index

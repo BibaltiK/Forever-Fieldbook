@@ -22,8 +22,8 @@ Options, shared shell and resets before implementation.
 
 | Existing storage | State protected by the new backup |
 | --- | --- |
-| `AzerothFieldbookDB`, version 1 | Retained Bestiary, private notes, settings, Event log, source classes and account tracking identity/preference |
-| `AzerothFieldbookAccountDB`, version 1/additive container | Shared Bestiary; all six `.sections` stores, import markers, next character key, Atlas reference mappings/issues/repair markers, Angling repair markers, shared appearance preferences |
+| `ForeverFieldbookDB`, version 1 | Retained Bestiary, private notes, settings, Event log, source classes and account tracking identity/preference |
+| `ForeverFieldbookAccountDB`, version 1/additive container | Shared Bestiary; all six `.sections` stores, import markers, next character key, Atlas reference mappings/issues/repair markers, Angling repair markers, shared appearance preferences |
 | Gathering, schema 1 | Entries, counters, loot observations, zones, coordinate samples, field notes, favourites and display preferences |
 | Atlas, schema 1 | Discoveries, routes/stops, expeditions, private notes, weather, subzone mapping evidence, preferences, durable references and legacy aliases |
 | Angling, schema 1 | Waters/pools/items/spots, merged identities, aggregates and contributor partitions, bounded history/sessions/replay guards, notes, reports, claims, receipts, origin indexes, Event log and state |
@@ -31,9 +31,9 @@ Options, shared shell and resets before implementation.
 | Treasure, schema 1 | Kinds, all retained encounters/contents, historical origins, reports/receipts, annotations/bookmarks, browsing state and preserved invalid records |
 | Lore, schema 1 | All writings/pages/passages, mysteries/people/landmarks, private annotations, tags, variants, internal and cross-section links, reader state, merge aliases and original report identities, revisions/receipts and preserved invalid records |
 
-The six additional per-character globals are `AzerothFieldbookGatheringDB`,
-`AzerothFieldbookAtlasDB`, `AzerothFieldbookAnglingDB`, `AzerothFieldbookLedgerDB`,
-`AzerothFieldbookTreasureDB`, and `AzerothFieldbookLoreDB`. The TOC declares all
+The six additional per-character globals are `ForeverFieldbookGatheringDB`,
+`ForeverFieldbookAtlasDB`, `ForeverFieldbookAnglingDB`, `ForeverFieldbookLedgerDB`,
+`ForeverFieldbookTreasureDB`, and `ForeverFieldbookLoreDB`. The TOC declares all
 seven character roots separately from the account root. AccountSections selects
 active stores, but retains character copies for opt-out. A whole backup therefore
 captures **all eight loaded roots**, regardless of the pending/active scope option.
@@ -73,7 +73,7 @@ they are not portable as part of the new format. Export an old Bestiary copy
 separately if its historical contents are needed. Transient unsaved UI drafts,
 live capture sessions and not-yet-observed facts are not persisted knowledge.
 
-The new account-wide `AzerothFieldbookBackupDB` has version 1, two saved encoded
+The new account-wide `ForeverFieldbookBackupDB` has version 1, two saved encoded
 copies, one encoded `recovery` and an optional encoded `pending` restore. It is
 outside the existing reset roots. Reads do not default a missing archive;
 unsupported/malformed archives are never overwritten. A failed save does not
@@ -188,8 +188,8 @@ For a large archive, use a file copy rather than hundreds of clipboard actions:
 2. Copy the client's entire `WTF` folder to another location (ideally another
    device). This is the simplest way to retain every character and account mapping.
 3. Focused copies must include both
-   `WTF/Account/<account>/SavedVariables/Azeroth-Fieldbook-rework.lua` and each
-   `WTF/Account/<account>/<realm>/<character>/SavedVariables/Azeroth-Fieldbook-rework.lua`,
+   `WTF/Account/<account>/SavedVariables/Forever-Fieldbook.lua` and each
+   `WTF/Account/<account>/<realm>/<character>/SavedVariables/Forever-Fieldbook.lua`,
    together with available `.lua.bak` files. Use one consistent backup set.
 4. To recover, close WoW, first keep the current/damaged files separately, then
    replace the matching files from that set. Reopen and inspect both tracking
@@ -307,7 +307,7 @@ package or publication is authorized or performed here.
 
 ## Annals prototype extension
 
-Whole backups now include a ninth root, per-character `AzerothFieldbookAnnalsDB`,
+Whole backups now include a ninth root, per-character `ForeverFieldbookAnnalsDB`,
 containing durable events, capture-state indexes, settings and compact trail chunks.
 It never enters AccountSections imports. A pre-Annals AFBWB1 archive with no ninth
 presence slot retains the currently loaded Annals during restore. A new archive

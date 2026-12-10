@@ -318,7 +318,7 @@ local function updateFade(delta)
 end
 local function setup()
     if panel then return end
-    panel = CreateFrame("Frame", "AzerothFieldbookSpellIDWindow", UIParent)
+    panel = CreateFrame("Frame", "ForeverFieldbookSpellIDWindow", UIParent)
         if ns.UIScale then ns.UIScale:Register(panel) end
     panel:SetSize(330, 44); panel:SetFrameStrata("LOW")
     panel:SetClampedToScreen(true); panel:SetMovable(true)
@@ -474,8 +474,8 @@ function window:UnpinLastCast()
     clear(latest);updateFade(0)
     return true
 end
-function AzerothFieldbookPinLatestCast() return window:PinLatestCast() end
-function AzerothFieldbookUnpinLastCast() return window:UnpinLastCast() end
+function ForeverFieldbookPinLatestCast() return window:PinLatestCast() end
+function ForeverFieldbookUnpinLastCast() return window:UnpinLastCast() end
 local function candidateFor(unit, spellID, kind, expectedGUID, description, label)
     if not captureAssignment or not public(unit) or type(unit) ~= "string" or unit == "" then return end
     if not public(expectedGUID) then return end
@@ -1064,7 +1064,7 @@ function window:Initialize(settings)
         customPosition = true
     else
         panel:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 30, 100)
-        self:AnchorToBook(AzerothFieldbookBestiary)
+        self:AnchorToBook(ForeverFieldbookBestiary)
     end
     if ns.AuraTooltipSnapshot then
         ns.AuraTooltipSnapshot:Initialize(db, panel, function(unit, kind)

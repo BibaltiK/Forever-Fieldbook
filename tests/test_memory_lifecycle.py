@@ -16,7 +16,7 @@ class MemoryLifecycleTests(unittest.TestCase):
     def test_player_class_cache_plateaus_and_preserves_report_sources(self):
         lua = player_names_client()
         lua.execute('''
-            AzerothFieldbookDB={}
+            ForeverFieldbookDB={}
             function observePlayers(first,last)
                 for i=first,last do
                     local suffix=string.format('%08d',i):gsub('%d',function(n) return string.char(97+tonumber(n)) end)
@@ -33,7 +33,7 @@ class MemoryLifecycleTests(unittest.TestCase):
             classGrowth=collectgarbage('count')-baseline
             assert(classGrowth<64,'Player class cache keeps growing: '..classGrowth..' KiB')
             assert(ns.PlayerNames:Format('Player aaaaaaab')=='|cff40c7ebPlayer aaaaaaab|r')
-            local count=0;for _ in pairs(AzerothFieldbookDB.sourceClasses) do count=count+1 end
+            local count=0;for _ in pairs(ForeverFieldbookDB.sourceClasses) do count=count+1 end
             assert(count==1,'Passing players must not all become saved report sources')
             local revision=ns.PlayerNames.revision
             fire('UPDATE_MOUSEOVER_UNIT');assert(ns.PlayerNames.revision==revision)
@@ -58,7 +58,7 @@ class MemoryLifecycleTests(unittest.TestCase):
             collectgarbage('collect');collectgarbage('collect')
             sightingGrowth=collectgarbage('count')-baseline
             assert(sightingGrowth<64,'Sighting cache keeps growing: '..sightingGrowth..' KiB')
-            local entry=AzerothFieldbookDB.bestiary.entries[42]
+            local entry=ForeverFieldbookDB.bestiary.entries[42]
             local sightings=entry.sightings
             for _=1,100 do fire('UPDATE_MOUSEOVER_UNIT') end
             assert(entry.sightings==sightings,'Current instance must remain deduplicated')

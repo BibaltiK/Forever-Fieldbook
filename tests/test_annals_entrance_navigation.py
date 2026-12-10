@@ -4,9 +4,9 @@ from ui_test_harness import ROOT
 
 lua = new_atlas(ui=True)
 for name in ['AnnalsJournal.lua', 'AnnalsTrail.lua', 'AnnalsTracking.lua', 'AnnalsMap.lua', 'AnnalsBook.lua', 'AnnalsIntegration.lua']:
-    lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
 lua.execute('''
-    AzerothFieldbookAnnalsDB={}
+    ForeverFieldbookAnnalsDB={}
     local annals=ns.InitializeAnnals(shell,{atlas=c})
     j.state.autoEntrances=true
     local id=assert(j.entrances:Record({

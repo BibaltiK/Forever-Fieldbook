@@ -38,7 +38,7 @@ The meter has no category for gaining or refreshing a haste aura. Melee swings, 
 ## September 2026 target-aura tests
 
 Observed in game on 2026-09-24: both GetAuraSlots and GetAuraDataByIndex
-throw "Auras cannot be accessed when secret while tainted by 'AzerothFieldbook'".
+throw "Auras cannot be accessed when secret while tainted by 'ForeverFieldbook'".
 No aura table or spell ID reaches the display. This differs from cast APIs
 returning a secret ID that FontString:SetText accepts.
 

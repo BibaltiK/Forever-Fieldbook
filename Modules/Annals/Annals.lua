@@ -5,7 +5,7 @@ local module=ns.RegisterModule("annals",{
     order=40,
     initOrder=70,
     section="annals",
-    savedVariables={"AzerothFieldbookAnnalsDB"},
+    savedVariables={"ForeverFieldbookAnnalsDB"},
 })
 
 function module.initialize(ctx)

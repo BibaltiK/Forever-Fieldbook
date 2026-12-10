@@ -85,7 +85,7 @@ function ns.InitializeLoreMail(journal, settings)
         local frame = OpenMailFrame
         reply = frame and (OpenMailReplyButton or frame.ReplyButton)
         if not reply or button then return end
-        button = CreateFrame("Button", "AzerothFieldbookCopyMailButton", frame, "UIPanelButtonTemplate")
+        button = CreateFrame("Button", "ForeverFieldbookCopyMailButton", frame, "UIPanelButtonTemplate")
         button:SetPoint("RIGHT", reply, "LEFT", 0, 0)
         button:SetSize(reply:GetWidth(), reply:GetHeight())
         button:SetText("Copy")

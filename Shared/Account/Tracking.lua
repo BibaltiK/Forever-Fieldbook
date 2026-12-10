@@ -230,8 +230,8 @@ function ns.InitializeTracking(settings)
     local any=false
     for _,section in ipairs(ns.TrackingSections) do if ns.GetSectionAccountTracking(settings,section[1]) then any=true end end
     if not any then return settings end
-    if type(AzerothFieldbookAccountDB) ~= "table" then AzerothFieldbookAccountDB = {} end
-    local account = AzerothFieldbookAccountDB
+    if type(ForeverFieldbookAccountDB) ~= "table" then ForeverFieldbookAccountDB = {} end
+    local account = ForeverFieldbookAccountDB
     account.version = 1
     account.importedCharacters = account.importedCharacters or {}
     account.nextCharacter = tonumber(account.nextCharacter) or 0

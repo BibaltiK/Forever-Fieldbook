@@ -15,7 +15,7 @@ to Entry. It uses a separate `CreateAtlasMap` instance at the exact Atlas anchor
 `(632, -205)`.
 
 The shared Options page contains three character settings in
-`AzerothFieldbookDB`, initialized only when missing:
+`ForeverFieldbookDB`, initialized only when missing:
 
 | Option | Default | Behaviour |
 | --- | --- | --- |
@@ -507,8 +507,8 @@ known label for manual navigation rather than changing that section's API.
 
 ## Persistence, provenance and limits
 
-Schema 1 uses `AzerothFieldbookLoreDB` in character mode or
-`AzerothFieldbookAccountDB.sections.lore` with Account-wide tracking enabled.
+Schema 1 uses `ForeverFieldbookLoreDB` in character mode or
+`ForeverFieldbookAccountDB.sections.lore` with Account-wide tracking enabled.
 Other sections' resets/backups remain independent. Existing entries import once
 per character with collision-safe IDs and alias destinations. Compatible captured
 writings may then consolidate in the selected store; original export keys,
@@ -614,7 +614,7 @@ Implementation ownership:
 | `LoreSettings.lua`, `LoreIntegration.lua` | Character option defaults, background startup and read-only references to known other-section records. |
 | `LoreBook.lua`, `LoreEditors.lua`, `LoreMap.lua`, `LoreReferences.lua` | Catalogue, stored reader, four-kind editing, relationships and independent Atlas-style location view. |
 | `LoreReports.lua`, `LoreReportUI.lua` | Selected-source reports, exact previews, bounded literal validation and atomic import. |
-| `AzerothFieldbook.lua`, `Azeroth-Fieldbook-rework.toc`, `FieldbookSections.lua` | Additive loading, SavedVariables, initialization and replacement of the existing Lore placeholder. |
+| `AzerothFieldbook.lua`, `Forever-Fieldbook.toc`, `FieldbookSections.lua` | Additive loading, SavedVariables, initialization and replacement of the existing Lore placeholder. |
 | `BestiaryPages.lua`, `BestiaryJournal.lua` | Add the required shared Options group and preserve only the two new Lore preferences through Bestiary reset. Existing Bestiary behaviour/data are otherwise unchanged. |
 | `tests/test_lore_*.py`, `tests/test_fieldbook_tabs.py` | Focused model/capture/report/widget checks plus real section order, Options and integration regressions. |
 | `AGENTS.md`, `README.md`, `CHANGELOG.md`, architecture/navigation/verification notes and this guide | Version 0.16.0, current feature boundaries and honest verification status. |

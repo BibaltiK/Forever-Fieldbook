@@ -34,7 +34,7 @@ def client():
         function grey(name) return '|cff8c9494'..name..'|r' end
     ''')
     for name in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'PlayerNames.lua']:
-        lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
     return lua
 
 
@@ -42,21 +42,21 @@ class PlayerNameTests(unittest.TestCase):
     def test_shared_class_survives_reload_and_unknown_source_is_backfilled(self):
         lua = client()
         lua.execute('''
-            AzerothFieldbookDB={version=1}
+            ForeverFieldbookDB={version=1}
             units.party1={player=true,first='Erna',surname='Lionguard',class='MAGE'}
             ns.PlayerNames:Remember('Erna Lionguard')
             ns.PlayerNames:Remember('Later Player')
-            assert(AzerothFieldbookDB.sourceClasses['erna lionguard']=='MAGE')
-            assert(AzerothFieldbookDB.sourceClasses['later player']==false)
+            assert(ForeverFieldbookDB.sourceClasses['erna lionguard']=='MAGE')
+            assert(ForeverFieldbookDB.sourceClasses['later player']==false)
             units.party1=nil
         ''')
-        lua.execute(lua_path('PlayerNames.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('PlayerNames.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         lua.execute('''
             assert(ns.PlayerNames:Format('Erna Lionguard')=='|cff40c7ebErna Lionguard|r')
             assert(ns.PlayerNames:Format('Later Player')==grey('Later Player'))
             units.target={player=true,first='Later',surname='Player',class='WARRIOR'}
             fire('PLAYER_TARGET_CHANGED')
-            assert(AzerothFieldbookDB.sourceClasses['later player']=='WARRIOR')
+            assert(ForeverFieldbookDB.sourceClasses['later player']=='WARRIOR')
             assert(ns.PlayerNames:Format('Later Player')=='|cffc79c6eLater Player|r')
         ''')
 
@@ -81,7 +81,7 @@ class PlayerNameTests(unittest.TestCase):
             units.target.player=true;fire('PLAYER_TARGET_CHANGED')
             assert(names:Format('Peww Pewz')=='|cffc79c6ePeww Pewz|r')
         ''')
-        lua.execute(lua_path('PlayerNames.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('PlayerNames.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         lua.execute("assert(ns.PlayerNames:Format('Erna Lionguard')==grey('Erna Lionguard'),'a new session has no saved class guesses')")
 
     def test_restricted_missing_and_erroring_api_values_stay_grey(self):

@@ -21,7 +21,7 @@ local function attach()
         for _,name in ipairs(order) do
             local layer=layers[name]
             if layer then
-                if not heading then root:CreateDivider();root:CreateTitle("Azeroth Fieldbook Rework");heading=true end
+                if not heading then root:CreateDivider();root:CreateTitle("Forever Fieldbook");heading=true end
                 local check=root:CreateCheckbox(name,layer.selected,function()
                     if layers[name]~=layer or (layer.enabled and not layer.enabled()) then return end
                     layer.set(not layer.selected())
@@ -49,7 +49,7 @@ attach()
 -- The account flag is written only after the native gold HelpTip is displayed.
 local tutorial=CreateFrame("Frame");tutorial:Hide()
 local tutorialMap
-local tutorialText="Click the drop down list for Azeroth Fieldbook Rework filters"
+local tutorialText="Click the drop down list for Forever Fieldbook filters"
 local function hideTutorial()
     if HelpTip and tutorialMap then HelpTip:Hide(tutorialMap,tutorialText) end
 end
@@ -64,7 +64,7 @@ local function attachTutorial()
 end
 tutorial:SetScript("OnUpdate",function(self)
     self:Hide()
-    local account=AzerothFieldbookAccountDB
+    local account=ForeverFieldbookAccountDB
     if ns.InitializationBlocked or not registered or not next(layers) or type(account)~="table" or account.worldMapFiltersTutorialSeen
         or not tutorialMap or not tutorialMap:IsShown() or not HelpTip then return end
     -- Blizzard stores the unnamed tracking dropdown among its overlay frames.

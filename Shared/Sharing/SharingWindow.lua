@@ -45,7 +45,7 @@ function ns.CreateSharingWindow(journal,engine,getBook)
         frame:SetBackdrop({edgeFile="Interface\\DialogFrame\\UI-DialogBox-Border",edgeSize=24})
         frame.paper=frame:CreateTexture(nil,"BACKGROUND")
         frame.paper:SetPoint("TOPLEFT",6,-6); frame.paper:SetPoint("BOTTOMRIGHT",-6,6)
-        frame.paper:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
+        frame.paper:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
         applyAppearance(frame)
         label(frame,title,22,-22,width-70,"GameFontNormalLarge")
         frame.close=CreateFrame("Button",nil,frame,"UIPanelCloseButton")
@@ -126,7 +126,7 @@ function ns.CreateSharingWindow(journal,engine,getBook)
     end
     local function buildComposer()
         if composer then return end
-        composer=window("AzerothFieldbookShare","Share one creature",650,460)
+        composer=window("ForeverFieldbookShare","Share one creature",650,460)
         composer.afbPreferBookEdge=true
         local book=getBook and getBook()
         if book then
@@ -221,11 +221,11 @@ function ns.CreateSharingWindow(journal,engine,getBook)
             composer.notice=nil
             controller:Refresh()
         end)
-        if ns.WindowPositions then ns.WindowPositions:Register(composer,"AzerothFieldbookShare") end
+        if ns.WindowPositions then ns.WindowPositions:Register(composer,"ForeverFieldbookShare") end
     end
     local function buildDirectory()
         if names then return end
-        names=window("AzerothFieldbookRecipients","Names & sent history",460,460)
+        names=window("ForeverFieldbookRecipients","Names & sent history",460,460)
         names:ClearAllPoints();names:SetPoint("TOPRIGHT",composer,"TOPLEFT",-6,0)
         names.tab="saved";names.rows={};names.tabs={}
         for i,spec in ipairs({{"saved","Saved names"},{"recent","Recent names"},{"history","Sent history"}}) do
@@ -239,7 +239,7 @@ function ns.CreateSharingWindow(journal,engine,getBook)
         names.status=label(names,"",24,-374,410)
         names.done=button(names,"Done",324,-416,112,function() names:Hide() end)
         names:SetScript("OnHide",function() names:StopMovingOrSizing() end)
-        if ns.WindowPositions then ns.WindowPositions:Register(names,"AzerothFieldbookRecipients") end
+        if ns.WindowPositions then ns.WindowPositions:Register(names,"ForeverFieldbookRecipients") end
     end
     local function refreshDirectory()
         if not names or not names:IsShown() then return end
@@ -294,7 +294,7 @@ function ns.CreateSharingWindow(journal,engine,getBook)
     end
     local function buildReceiver()
         if receiver then return end
-        receiver=window("AzerothFieldbookReceive","Creature report offered",570)
+        receiver=window("ForeverFieldbookReceive","Creature report offered",570)
         receiver.from=label(receiver,"",24,-62,465,"GameFontNormal")
         receiver.area,receiver.body=scroll(receiver,24,-96,450,305)
         receiver.preview=label(receiver.body,"",0,0,436)
@@ -312,7 +312,7 @@ function ns.CreateSharingWindow(journal,engine,getBook)
             receiver:StopMovingOrSizing()
             if incoming and incoming.state=="pending" then engine:Decline(incoming) end
         end)
-        if ns.WindowPositions then ns.WindowPositions:Register(receiver,"AzerothFieldbookReceive") end
+        if ns.WindowPositions then ns.WindowPositions:Register(receiver,"ForeverFieldbookReceive") end
     end
     function controller:Refresh()
         if refreshing then return end

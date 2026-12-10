@@ -239,7 +239,7 @@ An item ID with a missing name remains `Item #ID`, with an item-data request and
 event-based name refresh. No loot-window clicks, autoloot settings, channels,
 cast commands or other sections are intercepted or modified.
 
-`AzerothFieldbookAnglingDB`, schema 1, contains:
+`ForeverFieldbookAnglingDB`, schema 1, contains:
 
 - canonical waters (map plus exact zone/subzone), pool identities (readable
   observed object ID where supplied, otherwise exact name and locale), and item

@@ -113,7 +113,7 @@ function snapshot:Initialize(settings, anchor, eligibility)
     db, eligible = settings, eligibility
     db.displayHoveredAuraSnapshots = db.displayHoveredAuraSnapshots == true
     if not panel then
-        panel = CreateFrame("Frame", "AzerothFieldbookAuraSnapshot", UIParent, "BackdropTemplate")
+        panel = CreateFrame("Frame", "ForeverFieldbookAuraSnapshot", UIParent, "BackdropTemplate")
         if ns.UIScale then ns.UIScale:Register(panel) end
         panel:SetSize(455,340); panel:SetClampedToScreen(true); panel:SetFrameStrata("MEDIUM")
         panel:SetPoint("TOPLEFT",anchor,"TOPRIGHT",8,0)

@@ -46,11 +46,11 @@ class TreasureJournalTests(unittest.TestCase):
     def test_empty_per_character_store_and_background_isolation(self):
         self.lua.execute('''
             assert(next(j.kinds)==nil and next(j.encounters)==nil and shell:GetFrame()==nil)
-            AzerothFieldbookDB={points=999};AzerothFieldbookAtlasDB={records={x={note='private'}}}
-            AzerothFieldbookAccountDB={sections={ledger={contacts={}}}}
-            local before=snapshot({AzerothFieldbookDB,AzerothFieldbookAtlasDB,AzerothFieldbookAccountDB})
+            ForeverFieldbookDB={points=999};ForeverFieldbookAtlasDB={records={x={note='private'}}}
+            ForeverFieldbookAccountDB={sections={ledger={contacts={}}}}
+            local before=snapshot({ForeverFieldbookDB,ForeverFieldbookAtlasDB,ForeverFieldbookAccountDB})
             local e=carried();assert(e and shell:GetFrame()==nil)
-            assert(snapshot({AzerothFieldbookDB,AzerothFieldbookAtlasDB,AzerothFieldbookAccountDB})==before)
+            assert(snapshot({ForeverFieldbookDB,ForeverFieldbookAtlasDB,ForeverFieldbookAccountDB})==before)
             assert(j:History(e.id)[1].context=='carried' and #j:Markers(e.id)==0)
         ''')
 
@@ -844,12 +844,12 @@ class TreasureReportTests(unittest.TestCase):
         self.lua.execute('''
             local e,v=record();local _,a=inspect(e.id,{{itemID=22,quantity=4,recovered=3}})
             local original=v.origin.at;local report=assert(R.Build(j,e.id));now=now+1000
-            AzerothFieldbookDB={knowledge=321};local other=ns.CreateTreasureJournal({})
+            ForeverFieldbookDB={knowledge=321};local other=ns.CreateTreasureJournal({})
             local out,n=assert(import(other,report));assert(n==2)
             local s=other:Summary(out);assert(s.personal==0 and s.inspections==0 and s.recoveries==0 and s.reported==2 and s.last==original)
             local first=other:History(out.id)[1];assert(first.received==now and first.origin.at==original)
             now=now+100;local same,n=import(other,report);assert(same==out and n==0 and #other:History(out.id)==2)
-            assert(first.received==now-100 and AzerothFieldbookDB.knowledge==321)
+            assert(first.received==now-100 and ForeverFieldbookDB.knowledge==321)
             local forwarded=assert(R.Forward(other,first.id));assert(forwarded.encounters[1].origin.at==original)
             local third=ns.CreateTreasureJournal({});local accepted=assert(import(third,forwarded))
             assert(third:History(accepted.id)[1].origin.source==v.origin.source and #third:History(accepted.id)==2)

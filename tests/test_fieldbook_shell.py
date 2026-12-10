@@ -12,7 +12,7 @@ class FieldbookShellTests(unittest.TestCase):
         ])
         self.lua.execute('''
             settings={uiScale=1.25,windowPositions={
-                AzerothFieldbookBestiary={left=300,top=900}
+                ForeverFieldbookBestiary={left=300,top=900}
             }}
             ns.UIScale:Initialize(settings)
             shell=ns.CreateFieldbookShell({getBrightness=function() return 0.8 end})
@@ -44,11 +44,11 @@ class FieldbookShellTests(unittest.TestCase):
             assert(shell:ShowSection('one','context'))
             local root=shell:GetFrame()
             local content=shell.sections.one.frame
-            assert(root==AzerothFieldbookBestiary and content.parent==root)
+            assert(root==ForeverFieldbookBestiary and content.parent==root)
             assert(root.point[2]==UIParent and root.point[4]==300/1.25,
                 'existing saved position is restored onto the shell')
             assert(builds==1 and opens==1 and lastContext=='context')
-            assert(root.windowTitle:GetText()=='Azeroth Fieldbook Rework - First - v'..buildVersion)
+            assert(root.windowTitle:GetText()=='Forever Fieldbook - First - v'..buildVersion)
             local escape=0
             for _,name in ipairs(UISpecialFrames) do if name==root:GetName() then escape=escape+1 end end
             assert(escape==1,'Escape closes the shared root exactly once')
@@ -117,7 +117,7 @@ class FieldbookShellTests(unittest.TestCase):
         for name in ['ActionButtons.lua', 'SharingReport.lua', 'BestiaryJournal.lua',
                      'BestiaryPages.lua', 'BestiaryBook.lua']:
             self.lua.execute(lua_path(name).read_text(encoding='utf-8'),
-                             'AzerothFieldbook', self.lua.globals().ns)
+                             'ForeverFieldbook', self.lua.globals().ns)
         self.lua.execute('''
             local journal=ns.CreateBestiaryJournal(settings,function() return 42 end)
             local controller=ns.CreateBestiaryBook(journal,shell)
@@ -125,7 +125,7 @@ class FieldbookShellTests(unittest.TestCase):
             local root=shell:GetFrame()
             assert(controller:OpenAtUnit('target') and shell:IsSectionShown('bestiary'))
             assert(shell:GetFrame()==root and controller:GetShell()==shell)
-            local content=AzerothFieldbookBestiarySection
+            local content=ForeverFieldbookBestiarySection
             local entry=journal.entries[42]
             content.search:SetText('Creature')
             shell:ShowSection('two')
@@ -133,8 +133,8 @@ class FieldbookShellTests(unittest.TestCase):
             controller:Toggle()
             assert(shell:IsSectionShown('bestiary') and content.search:GetText()=='Creature')
             assert(journal.entries[42]==entry and shell:GetFrame()==root)
-            AzerothFieldbookSortMenu.scripts.OnShow(AzerothFieldbookSortMenu)
-            assert(AzerothFieldbookSortMenu:GetScale()==root:GetScale(),
+            ForeverFieldbookSortMenu.scripts.OnShow(ForeverFieldbookSortMenu)
+            assert(ForeverFieldbookSortMenu:GetScale()==root:GetScale(),
                 'independent Sort popup uses the shell scale, not the child content scale')
             controller:Toggle();assert(not root:IsShown() and not content:IsShown())
             shell:Toggle();assert(shell:IsSectionShown('bestiary'))

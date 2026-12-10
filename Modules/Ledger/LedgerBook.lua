@@ -712,7 +712,7 @@ function ns.CreateLedgerBook(journal,tracking,shell,eventJournal)
                 return "|c"..colours[unit]..unit.."|r"..(amountColour and "|c"..amountColour or "")
             end))
         end
-        local cash=AzerothFieldbookLedgerDB and AzerothFieldbookLedgerDB.cashFlow or {}
+        local cash=ForeverFieldbookLedgerDB and ForeverFieldbookLedgerDB.cashFlow or {}
         local income,expense=cash.income or 0,cash.expense or 0
         local net=income-expense
         p.character:SetText(L.Safe(L.Player()))
@@ -1219,7 +1219,7 @@ function ns.CreateLedgerBook(journal,tracking,shell,eventJournal)
         c.frame=content
         -- Match the Bestiary's lower-left parchment illustration treatment.
         local mill=content:CreateTexture(nil,"BACKGROUND",nil,3)
-        mill:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\LedgerCoinSketch.png")
+        mill:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\LedgerCoinSketch.png")
         mill:SetSize(296,296)
         mill:SetPoint("BOTTOMLEFT",content,"BOTTOMLEFT",6,31)
         mill:SetTexCoord(24/320,1,0,296/320)
@@ -1232,7 +1232,7 @@ function ns.CreateLedgerBook(journal,tracking,shell,eventJournal)
             local strip=content:CreateTexture(nil,"BACKGROUND",nil,4)
             strip:SetPoint("BOTTOMLEFT",content,"BOTTOMLEFT",x,y)
             strip:SetSize(width,height)
-            strip:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
+            strip:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
             strip:SetAlpha(alpha)
             shell:AddBackgroundLayer(strip,0.504,0.504,0.48888)
             fades[#fades+1]={texture=strip,x=x,y=y,width=width,height=height}
@@ -1444,7 +1444,7 @@ function ns.CreateLedgerBook(journal,tracking,shell,eventJournal)
         c:Refresh();m.details:SetVerticalScroll(state.detailScroll or 0)
         if journal.readOnly then c:Message("Newer Ledger schema: read-only; saved data is untouched.") end
     end
-    shell:RegisterSection("merchants",{title="Merchant’s Ledger",icon="Interface\\Icons\\INV_Misc_Coin_01",frameName="AzerothFieldbookLedgerSection",build=build,
+    shell:RegisterSection("merchants",{title="Merchant’s Ledger",icon="Interface\\Icons\\INV_Misc_Coin_01",frameName="ForeverFieldbookLedgerSection",build=build,
         getFilteredZone=function() return journal:GetLocationFilter(state) end,
         help=L.VISION.."\n\n|cffffd100Directory|r\nFind remembered merchants, trainers and services by name, goods, training, zone or notes. Use role, location and recipe filters to narrow the directory. Tick Current Zone to combine searches such as repair with sightings in your current zone; it follows zone changes. Choosing a fixed zone or Filters > Clear turns it off. Record contact adds a contact manually. Known Goods and Observed Training sit below Search, above the contact list; both always share the row equally and are greyed out when no offerings are recorded. Link identity sits in the contact header.\n\n"..
             "|cffffd100Observation|r\nOpen a merchant or trainer to record readable offerings without buying. Supported service interactions also record contacts; recognizable class-trainer titles can reveal a trainer before you open its services.\n\nGoods, prices and stock describe past inspections, not live availability. A partial or filtered view may miss offerings. Something absent from the latest inspection is not proof it is no longer sold.\n\n"..
@@ -1478,8 +1478,8 @@ function ns.CreateLedgerBook(journal,tracking,shell,eventJournal)
     return c
 end
 function ns.InitializeLedger(shell,eventJournal)
-    if type(AzerothFieldbookLedgerDB)~="table" then AzerothFieldbookLedgerDB={} end
-    local storage=ns.SelectSectionStorage and ns.SelectSectionStorage("ledger",AzerothFieldbookLedgerDB) or AzerothFieldbookLedgerDB
+    if type(ForeverFieldbookLedgerDB)~="table" then ForeverFieldbookLedgerDB={} end
+    local storage=ns.SelectSectionStorage and ns.SelectSectionStorage("ledger",ForeverFieldbookLedgerDB) or ForeverFieldbookLedgerDB
     local journal=ns.CreateLedgerJournal(storage)
     return ns.CreateLedgerBook(journal,ns.CreateLedgerTracking(journal),shell,eventJournal)
 end

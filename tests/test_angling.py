@@ -958,7 +958,7 @@ class AnglingUITests(unittest.TestCase):
 
     def test_three_views_empty_states_stable_map_no_atlas_initialization(self):
         self.lua.execute('''
-            assert(AzerothFieldbookAtlasDB==nil and m.map and #j:List('waters')==0)
+            assert(ForeverFieldbookAtlasDB==nil and m.map and #j:List('waters')==0)
             local w,h=m.map:GetWidth(),m.map:GetHeight();local point=m.map.point
             local root=shell:GetFrame();assert(root:GetWidth()==960 and root:GetHeight()==740)
             for _,view in ipairs({'waters','pools','catches','waters'}) do
@@ -973,7 +973,7 @@ class AnglingUITests(unittest.TestCase):
     def test_exact_atlas_geometry_aspect_fit_tiles_scales_and_isolated_selection(self):
         for module in ATLAS_MODULES:
             if module not in {'AtlasJournal.lua', 'AtlasUI.lua', 'AtlasMap.lua'}:
-                self.lua.execute(lua_path(module).read_text(encoding='utf-8'),'AzerothFieldbook',self.lua.globals().ns)
+                self.lua.execute(lua_path(module).read_text(encoding='utf-8'),'ForeverFieldbook',self.lua.globals().ns)
         self.lua.execute('''
             local aj=ns.CreateAtlasJournal({});local refs=ns.CreateAtlasReferences(nil,function() return {} end,shell)
             local atlas=ns.CreateAtlasBook(aj,shell,refs);shell:ShowSection('atlas')

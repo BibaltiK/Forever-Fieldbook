@@ -5,18 +5,18 @@ for tracking in (False,True):
                  '{version=1,sectionImports={lore="KEEP"}}','{version=1,importedCharacters="KEEP"}',
                  '{version=1,atlasReferenceMaps={[1]="KEEP"}}','{version=1,sections={lore="KEEP"}}'):
         lua=client(account=tracking,initialize=False)
-        lua.execute('AzerothFieldbookAccountDB='+root)
+        lua.execute('ForeverFieldbookAccountDB='+root)
         lua.execute("""
             local before=capture()
-            mainEvent(main,'ADDON_LOADED','AzerothFieldbook')
+            mainEvent(main,'ADDON_LOADED','ForeverFieldbook')
             assert(ns.InitializationBlocked);unchanged(before,'account preflight')
-            ns.UIScale:Initialize(AzerothFieldbookDB);ns.UIScale:Set(1.2)
-            ns.TextSize:Set(2);ns.InitializeTracking(AzerothFieldbookDB)
+            ns.UIScale:Initialize(ForeverFieldbookDB);ns.UIScale:Set(1.2)
+            ns.TextSize:Set(2);ns.InitializeTracking(ForeverFieldbookDB)
             mainEvent(main,'PLAYER_ENTERING_WORLD');unchanged(before,'held callbacks')
             local raw=assert(ns.FieldbookBackups.Decode(assert(ns.FieldbookBackups.Capture())))
-            assert(literal(raw.stores.AzerothFieldbookAccountDB)==literal(AzerothFieldbookAccountDB))
+            assert(literal(raw.stores.ForeverFieldbookAccountDB)==literal(ForeverFieldbookAccountDB))
         """)
     for root in ('nil','{}','{uiScale=0.8}','{version=1,sections={},sectionImports={lore={}}}'):
-        lua=client(account=tracking,initialize=False);lua.execute('AzerothFieldbookAccountDB='+root)
-        lua.execute("mainEvent(main,'ADDON_LOADED','AzerothFieldbook');assert(not ns.InitializationBlocked)")
+        lua=client(account=tracking,initialize=False);lua.execute('ForeverFieldbookAccountDB='+root)
+        lua.execute("mainEvent(main,'ADDON_LOADED','ForeverFieldbook');assert(not ns.InitializationBlocked)")
 print('PASS: H1 fresh/legacy compatibility, future/scalar/nested malformed preservation, scope on/off and raw recovery')

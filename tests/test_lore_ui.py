@@ -242,7 +242,7 @@ class LoreUITests(unittest.TestCase):
             local pin=m.map.pins[1];pin.scripts.OnEnter(pin);assert(snapshot(GameTooltip.lines):find('Observation position',1,true))
             c:Location(nil,{meaning='landmark',zone='Synthetic coast',mapID=101,x=6000,y=3000,precision='manual'})
             click(p.save);assert(#e.locations==2 and e.locations[2].meaning=='landmark' and e.locations[2].x==6000)
-            assert(not AzerothFieldbookAtlasDB)
+            assert(not ForeverFieldbookAtlasDB)
             c:SetView('entry');assert(not m.map:IsShown() and m.reader:IsShown())
         ''')
 
@@ -252,7 +252,7 @@ class LoreUITests(unittest.TestCase):
             assert(m.map.available and m.map.subzoneMapID==101 and m.map.emptyShade:IsShown())
             assert(m.map.emptyShade.colorTexture[4]==0.48 and m.map.empty:IsShown())
             assert(m.map.empty.point[1]=='CENTER' and m.map.empty.point[2]==m.map)
-            assert(#e.locations==0 and c.state.mapID==nil and not AzerothFieldbookAtlasDB)
+            assert(#e.locations==0 and c.state.mapID==nil and not ForeverFieldbookAtlasDB)
             local adapter={Get=function() end,List=function() return {} end,Layer=function() return true end,WeatherText=function() return '' end}
             local atlas=ns.CreateAtlasMap(CreateFrame('Frame'),adapter,function() end,function() end);atlas:Render(101)
             assert(atlas:GetWidth()==m.map:GetWidth() and atlas:GetHeight()==m.map:GetHeight())

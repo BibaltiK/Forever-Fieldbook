@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def client():
     lua = new_client()
     for file in ['SharingReport.lua', 'BestiaryEncounterReader.lua']:
-        lua.execute(lua_path(file).read_text(), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path(file).read_text(), 'ForeverFieldbook', lua.globals().ns)
     lua.execute(r'''
         local createJournal=ns.CreateBestiaryJournal
         ns.CreateBestiaryJournal=function(...)
@@ -45,7 +45,7 @@ def client():
             GetCombatSessionSourceFromID=function() return {combatSpells={{spellID=spellID,creatureName=''}}} end,
         }
         function scan() SlashCmdList.AZEROTHFIELDBOOK('scan') end
-        fire('ADDON_LOADED','AzerothFieldbook')
+        fire('ADDON_LOADED','ForeverFieldbook')
         messages={}
     ''')
     return lua
@@ -66,9 +66,9 @@ class CreatureIdentityTests(unittest.TestCase):
                     assert(not next(journal.entries),'hidden live identity must stay excluded')
                     C_DamageMeter.GetCombatSessionSourceFromID=function() return {combatSpells={}} end
                     scan()
-                    assert(not next(journal.entries) and not AzerothFieldbookDB.bestiary.creatures[creatureID])
+                    assert(not next(journal.entries) and not ForeverFieldbookDB.bestiary.creatures[creatureID])
                     assert(points()==0 and #journal:GetEventLog().entries==0)
-                    scan();fire('ADDON_LOADED','AzerothFieldbook');scan()
+                    scan();fire('ADDON_LOADED','ForeverFieldbook');scan()
                     assert(not next(journal.entries) and #journal:GetEventLog().entries==0)
                 ''')
 
@@ -89,7 +89,7 @@ class CreatureIdentityTests(unittest.TestCase):
             SlashCmdList.AZEROTHFIELDBOOK('wipe')
             SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
             scan();assert(not next(journal.entries))
-            fire('ADDON_LOADED','AzerothFieldbook');scan()
+            fire('ADDON_LOADED','ForeverFieldbook');scan()
             assert(not next(journal.entries),'reload cannot reimport wiped roster history')
             C_DamageMeter.GetAvailableCombatSessions=function() return {{sessionID=2}} end
             scan();assert(not journal.entries[creatureID], 'a new retained session still cannot create an entry')
@@ -148,7 +148,7 @@ class CreatureIdentityTests(unittest.TestCase):
         lua.execute(r'''
             assert(not next(units))
             scan()
-            assert(not next(journal.entries) and not AzerothFieldbookDB.bestiary.creatures[1176], 'meter identity alone cannot create an entry')
+            assert(not next(journal.entries) and not ForeverFieldbookDB.bestiary.creatures[1176], 'meter identity alone cannot create an entry')
             assert(not output():find('[Entry observed]',1,true), 'historical data does not announce a new entry')
             scan()
             assert(select(2,journal:GetTotals())==0, 'meter names without levels earn no discovery points')
@@ -180,14 +180,14 @@ class CreatureIdentityTests(unittest.TestCase):
                 units.target.name=badName
                 fire('UNIT_SPELLCAST_SUCCEEDED','target',nil,7365)
                 assert(not journal.entries[42], 'unidentified casts cannot allocate a journal entry')
-                assert(not AzerothFieldbookDB.bestiary.creatures[42], 'unidentified casts cannot create legacy observations')
+                assert(not ForeverFieldbookDB.bestiary.creatures[42], 'unidentified casts cannot create legacy observations')
                 assert(select(2,journal:GetTotals())==0)
             end
             units.target.name='Test creature'
             fire('UNIT_SPELLCAST_SUCCEEDED','target',nil,7365)
             assert(journal.entries[42].name=='Test creature')
             assert(journal.entries[42].abilities['Bottle of Poison'])
-            assert(AzerothFieldbookDB.bestiary.creatures[42].spells[7365])
+            assert(ForeverFieldbookDB.bestiary.creatures[42].spells[7365])
         ''')
 
     def test_unknown_meter_names_fail_closed_and_retry(self):
@@ -198,7 +198,7 @@ class CreatureIdentityTests(unittest.TestCase):
                 creatureName=badName
                 scan()
                 assert(not journal.entries[1176])
-                assert(not AzerothFieldbookDB.bestiary.creatures[1176])
+                assert(not ForeverFieldbookDB.bestiary.creatures[1176])
                 assert(select(2,journal:GetTotals())==0)
             end
             creatureName='Tunnel Rat Forager'
@@ -221,7 +221,7 @@ class CreatureIdentityTests(unittest.TestCase):
             saved.lockedBasic={category='Unclassified',locations={}}
             saved.idNotes={spells={7365},text='Keep these notes'}
             saved.kills=2
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             assert(#journal:List()==0 and select(1,journal:GetTotals())==0, 'unresolved legacy entries stay out of the book')
             assert(select(2,journal:GetTotals())==1, 'earned credit is preserved')
             messages={}
@@ -236,15 +236,15 @@ class CreatureIdentityTests(unittest.TestCase):
             assert(entry.abilities['Bottle of Poison'].note=='Keep my evidence')
             assert(entry.idNotes.text=='Keep these notes' and entry.kills==2)
             assert(select(2,journal:GetTotals())==1 and not output():find('+1 knowledge:',1,true))
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             assert(journal:List()[1].name=='Tunnel Rat Forager', 'repair survives reload')
         ''')
 
     def test_legacy_ability_only_records_wait_for_identity(self):
         lua = client()
         lua.execute(r'''
-            AzerothFieldbookDB.bestiary.creatures[42]={spells={[7365]={name='Bottle of Poison'}},names={}}
-            fire('ADDON_LOADED','AzerothFieldbook')
+            ForeverFieldbookDB.bestiary.creatures[42]={spells={[7365]={name='Bottle of Poison'}},names={}}
+            fire('ADDON_LOADED','ForeverFieldbook')
             assert(not journal.entries[42], 'legacy spell IDs alone cannot create a visible discovery')
             assert(#journal:List()==0 and select(2,journal:GetTotals())==0)
             units.target=spawn('legacy',false)
@@ -253,8 +253,8 @@ class CreatureIdentityTests(unittest.TestCase):
             assert(journal.entries[42].abilities['Bottle of Poison'].state=='pending', 'deferred evidence restores after naming')
             assert(select(2,journal:GetTotals())==0)
             assert(journal:DeleteEntry(42))
-            fire('ADDON_LOADED','AzerothFieldbook')
-            assert(not journal.entries[42] and not AzerothFieldbookDB.bestiary.creatures[42])
+            fire('ADDON_LOADED','ForeverFieldbook')
+            assert(not journal.entries[42] and not ForeverFieldbookDB.bestiary.creatures[42])
         ''')
 
     def test_ability_offers_cannot_create_a_creature_from_only_ids(self):
@@ -272,14 +272,14 @@ class CreatureIdentityTests(unittest.TestCase):
             journal:Ensure(1176,false,'Tunnel Rat Forager',{level=9})
             journal.entries[1176].name=nil
             journal.entries[1176].idNotes={spells={7365},text='Keep account migration notes'}
-            local original=AzerothFieldbookDB.bestiary
+            local original=ForeverFieldbookDB.bestiary
             originalEntry=original.entries[1176]
             originalPoints=select(2,journal:GetTotals())
         ''')
-        lua.execute(lua_path('Tracking.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('Tracking.lua').read_text(), 'ForeverFieldbook', lua.globals().ns)
         lua.execute(r'''
-            fire('ADDON_LOADED','AzerothFieldbook')
-            assert(journal.entries==AzerothFieldbookAccountDB.bestiary.entries)
+            fire('ADDON_LOADED','ForeverFieldbook')
+            assert(journal.entries==ForeverFieldbookAccountDB.bestiary.entries)
             assert(#journal:List()==0 and select(1,journal:GetTotals())==0)
             scan()
             assert(not journal.entries[1176].name, 'historical data cannot repair an unresolved account entry')
@@ -291,7 +291,7 @@ class CreatureIdentityTests(unittest.TestCase):
             assert(journal.entries[1176].abilities['Bottle of Poison'])
             assert(select(2,journal:GetTotals())==originalPoints,'repair cannot award duplicate credit')
             assert(originalEntry.name==nil, 'character backup remains independent')
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             assert(journal:List()[1].name=='Tunnel Rat Forager' and select(2,journal:GetTotals())==0)
         ''')
 

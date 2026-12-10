@@ -285,9 +285,9 @@ class BestiaryComparisonTests(unittest.TestCase):
             function UnitCanCooperate() return true end
             shell=ns.CreateFieldbookShell();book=ns.CreateBestiaryBook(a.j,shell)
             shell:ShowSection('bestiary');local root=shell:GetFrame();local w,h=root:GetWidth(),root:GetHeight()
-            local main=AzerothFieldbookBestiarySection
+            local main=ForeverFieldbookBestiarySection
             eq(main.shareButton:GetWidth(),120);eq(main.shareButton.point[3],-672)
-            main.compareButton.scripts.OnClick();local f=AzerothFieldbookCompare
+            main.compareButton.scripts.OnClick();local f=ForeverFieldbookCompare
             assert(f:IsShown());eq(f.nameBox:GetText(),b.name);eq(f:GetWidth(),458)
             f:Hide()
             local action
@@ -318,7 +318,7 @@ class BestiaryComparisonTests(unittest.TestCase):
         lua = clients()
         lua.execute("""
             UIParent:SetSize(1024,640)
-            AzerothFieldbookAccountDB={textSizeOffset=3,uiScale=1.5}
+            ForeverFieldbookAccountDB={textSizeOffset=3,uiScale=1.5}
             for _,font in ipairs({'GameFontNormal','GameFontNormalLarge','GameFontHighlight','GameFontHighlightSmall'}) do CreateFont(font) end
             ns.TextSize:Initialize();ns.UIScale:Initialize(a.db)
             eq(_G[ns.TextSize:Font('GameFontHighlightSmall')].size,15)
@@ -327,8 +327,8 @@ class BestiaryComparisonTests(unittest.TestCase):
             for i=1,20 do a.j.entries[101].abilities['Long comparison trait '..i..string.rep('x',23)]={state='confirmed'} end
             a.db.bestiary.points.earned=100
             shell=ns.CreateFieldbookShell();book=ns.CreateBestiaryBook(a.j,shell);shell:ShowSection('bestiary')
-            local main=AzerothFieldbookBestiarySection
-            main.compareButton.scripts.OnClick();compare();local f=AzerothFieldbookCompare
+            local main=ForeverFieldbookBestiarySection
+            main.compareButton.scripts.OnClick();compare();local f=ForeverFieldbookCompare
             f.search:SetText('Grey');assert(f.rows[1].record.id==104)
             b.c:Select('take',101,true);assert(b.c:Approve());pump(4)
             eq(a.c.session.stage,'review');eq(f.search:GetText(),'');eq(f.rows[1].record.id,101)

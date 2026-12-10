@@ -12,9 +12,9 @@ class KnowledgeRewards(unittest.TestCase):
                 lua.execute("function UnitClassification() return rank end")
                 for limit, total in zip([1, 25, 50, 100], expected):
                     lua.globals().limit = limit
-                    lua.execute("for i=(AzerothFieldbookDB.bestiary.entries[42] and kills() or 0)+1,limit do beginKill('rank'..i);finishKill() end")
+                    lua.execute("for i=(ForeverFieldbookDB.bestiary.entries[42] and kills() or 0)+1,limit do beginKill('rank'..i);finishKill() end")
                     self.assertEqual(lua.eval('points()'), total)
-                    lua.execute("fire('ADDON_LOADED','AzerothFieldbook')")
+                    lua.execute("fire('ADDON_LOADED','ForeverFieldbook')")
                     self.assertEqual(lua.eval('points()'), total)
                 lua.execute("beginKill('extra');finishKill()")
                 self.assertEqual(lua.eval('points()'), expected[-1])

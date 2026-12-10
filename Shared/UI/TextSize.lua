@@ -13,7 +13,7 @@ end
 function textSize:Get()
     -- The standalone recovery UI can open before a damaged account save has
     -- been initialized. Reading a font preference must not repair that save.
-    return normalize(type(AzerothFieldbookAccountDB)=="table" and AzerothFieldbookAccountDB.textSizeOffset or nil)
+    return normalize(type(ForeverFieldbookAccountDB)=="table" and ForeverFieldbookAccountDB.textSizeOffset or nil)
 end
 
 function textSize:Initialize()
@@ -23,8 +23,8 @@ end
 function textSize:Set(value)
     if ns.InitializationBlocked then return end
     self:Initialize()
-    if type(AzerothFieldbookAccountDB) ~= "table" then AzerothFieldbookAccountDB = {} end
-    AzerothFieldbookAccountDB.textSizeOffset = normalize(value)
+    if type(ForeverFieldbookAccountDB) ~= "table" then ForeverFieldbookAccountDB = {} end
+    ForeverFieldbookAccountDB.textSizeOffset = normalize(value)
 end
 
 function textSize:NeedsReload()
@@ -42,7 +42,7 @@ function textSize:Font(base)
     if not source or type(source.GetFont) ~= "function" then return base end
     local path, size, flags = source:GetFont()
     if not path or type(size) ~= "number" then return base end
-    local name = "AzerothFieldbookTextSize" .. tostring(self.nextFont or 1)
+    local name = "ForeverFieldbookTextSize" .. tostring(self.nextFont or 1)
     local font = CreateFont(name)
     self.nextFont = (self.nextFont or 1) + 1
     font:CopyFontObject(source)

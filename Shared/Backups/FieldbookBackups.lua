@@ -5,29 +5,29 @@ local addonName,ns=...
 local B={VERSION=1,MAX_BYTES=256*1024*1024,MAX_NODES=4000000,MAX_DEPTH=64,
     MAX_SAVED=2,PART_BYTES=256*1024}
 ns.FieldbookBackups=B
-B.roots={"AzerothFieldbookDB","AzerothFieldbookAccountDB","AzerothFieldbookGatheringDB",
-    "AzerothFieldbookAtlasDB","AzerothFieldbookAnglingDB","AzerothFieldbookLedgerDB",
-    "AzerothFieldbookTreasureDB","AzerothFieldbookLoreDB","AzerothFieldbookAnnalsDB"}
+B.roots={"ForeverFieldbookDB","ForeverFieldbookAccountDB","ForeverFieldbookGatheringDB",
+    "ForeverFieldbookAtlasDB","ForeverFieldbookAnglingDB","ForeverFieldbookLedgerDB",
+    "ForeverFieldbookTreasureDB","ForeverFieldbookLoreDB","ForeverFieldbookAnnalsDB"}
 -- Stage deletion; live observers retain old tables until a fresh namespace.
 function B.StageFullReset()
     if ns.InitializationBlocked or not ns.HoldForFieldbookRestore then return false end
     ns.HoldForFieldbookRestore()
-    if type(AzerothFieldbookBackupDB)~="table" then AzerothFieldbookBackupDB={} end
-    AzerothFieldbookBackupDB.fullResetPending=true
+    if type(ForeverFieldbookBackupDB)~="table" then ForeverFieldbookBackupDB={} end
+    ForeverFieldbookBackupDB.fullResetPending=true
     if ReloadUI then ReloadUI() end
     return true
 end
 function B.ApplyFullReset()
     if ns.InitializationBlocked then return false end
-    if type(AzerothFieldbookBackupDB)~="table" or AzerothFieldbookBackupDB.fullResetPending~=true then return false end
+    if type(ForeverFieldbookBackupDB)~="table" or ForeverFieldbookBackupDB.fullResetPending~=true then return false end
     -- Offline characters still own their old keys. Reset journals and replay
     -- markers, but never rewind the account's ownership allocator.
-    local account=AzerothFieldbookAccountDB
+    local account=ForeverFieldbookAccountDB
     local high=type(account)=="table" and account.nextCharacter
     if type(high)~="number" or high<0 or high>2147483647 or high~=math.floor(high) then high=0 end
     for _,name in ipairs(B.roots) do _G[name]=nil end
-    AzerothFieldbookAccountDB={version=1,nextCharacter=high}
-    AzerothFieldbookBackupDB=nil
+    ForeverFieldbookAccountDB={version=1,nextCharacter=high}
+    ForeverFieldbookBackupDB=nil
     return true
 end
 local sections={gathering=3,atlas=4,angling=5,ledger=6,treasure=7,lore=8}
@@ -70,8 +70,8 @@ local function envelope(v)
     fields(v.present,rootSet);fields(v.stores,rootSet)
     for _,name in ipairs(B.roots) do
         -- Pre-Annals AFBWB1 archives have no ninth slot. Absence preserves live Annals.
-        need((name=="AzerothFieldbookAnnalsDB" and v.present[name]==nil) or type(v.present[name])=="boolean","The backup is missing a saved-variable slot.")
-        need((name=="AzerothFieldbookAnnalsDB" and v.present[name]==nil and v.stores[name]==nil) or v.present[name]==(v.stores[name]~=nil),"The backup has an incomplete saved-variable slot.")
+        need((name=="ForeverFieldbookAnnalsDB" and v.present[name]==nil) or type(v.present[name])=="boolean","The backup is missing a saved-variable slot.")
+        need((name=="ForeverFieldbookAnnalsDB" and v.present[name]==nil and v.stores[name]==nil) or v.present[name]==(v.stores[name]~=nil),"The backup has an incomplete saved-variable slot.")
         local root=v.stores[name]
         need(not plain(root) or root.bestiaryBackups==nil,"Nested backup archives are not supported.")
     end
@@ -377,7 +377,7 @@ function B.CanRestore(snapshot)
         for key,index in pairs(sections) do
             local value=snapshot.stores[B.roots[index]];if value~=nil then section(key,value) end
         end
-        local annals=snapshot.stores.AzerothFieldbookAnnalsDB
+        local annals=snapshot.stores.ForeverFieldbookAnnalsDB
         if annals~=nil then
             need(plain(annals) and (annals.schema==nil or annals.schema==1),"Unsupported Annals schema; preserve the raw backup.")
             tables(annals,{"events","segments","quests","pending","settings","seen"})
@@ -387,7 +387,7 @@ function B.CanRestore(snapshot)
 end
 
 local function archive()
-    local a=AzerothFieldbookBackupDB
+    local a=ForeverFieldbookBackupDB
     if a==nil then return {version=1,saved={}} end
     if not plain(a) or a.version~=1 or not plain(a.saved) then return nil,"The backup archive is unsupported; its data was left untouched. Use an external SavedVariables copy." end
     local n=0
@@ -406,7 +406,7 @@ function B.Create()
     if a.pending then return nil,"A restore is awaiting /reload. No new backup was saved." end
     local text,reason=B.Capture();if not text then return nil,reason end
     local saved={text};for i=1,math.min(#a.saved,B.MAX_SAVED-1) do saved[#saved+1]=a.saved[i] end
-    a.saved=saved;AzerothFieldbookBackupDB=a
+    a.saved=saved;ForeverFieldbookBackupDB=a
     return text
 end
 function B.RequestRestore(text)
@@ -420,7 +420,7 @@ function B.RequestRestore(text)
     if not recovery then return nil,"Could not save a recovery copy. "..failure end
     -- No live roots are replaced in this namespace. A fresh load consumes this
     -- request before any migration, journal, UI or capture initialization.
-    a.recovery=recovery;a.pending=text;AzerothFieldbookBackupDB=a
+    a.recovery=recovery;a.pending=text;ForeverFieldbookBackupDB=a
     if ns.HoldForFieldbookRestore then ns.HoldForFieldbookRestore() end
     return true
 end
@@ -478,9 +478,9 @@ prepare=function(snapshot)
     end
     -- Characters created since the backup still own their import keys in
     -- offline files. Never let a later new character reuse those keys.
-    local oldAccount=AzerothFieldbookAccountDB
+    local oldAccount=ForeverFieldbookAccountDB
     local main=snapshot.stores[B.roots[1]]
-    local currentMain=AzerothFieldbookDB
+    local currentMain=ForeverFieldbookDB
     if main.accountTrackingKey==nil and plain(currentMain) and integer(currentMain.accountTrackingKey,1,2147483647) then
         main.accountTrackingKey=currentMain.accountTrackingKey
     end
@@ -545,7 +545,7 @@ function B.ApplyPending()
         prepare(snapshot)
         -- Old archives preserve Annals, but startup must operate on a detached
         -- literal copy so a later failure cannot consume original pending work.
-        local annals="AzerothFieldbookAnnalsDB"
+        local annals="ForeverFieldbookAnnalsDB"
         if snapshot.present[annals]==nil and _G[annals]~=nil then
             snapshot.stores[annals]=decode(encode(_G[annals]))
         end
@@ -621,8 +621,8 @@ function B.Summary(snapshot)
         end
         lines[#lines+1]=spec[2]..": "..shared.." / "..personal
     end
-    local annals=snapshot.stores.AzerothFieldbookAnnalsDB
-    lines[#lines+1]=snapshot.present.AzerothFieldbookAnnalsDB==nil and "Annals: absent from this older backup; existing history will be preserved."
+    local annals=snapshot.stores.ForeverFieldbookAnnalsDB
+    lines[#lines+1]=snapshot.present.ForeverFieldbookAnnalsDB==nil and "Annals: absent from this older backup; existing history will be preserved."
         or ("Adventurer's Annals (character only): "..entries(annals,"events").." events / "..entries(annals,"segments").." trail segments")
     return table.concat(lines,"\n")
 end

@@ -8,7 +8,7 @@ from ui_test_harness import new_ui_client
 
 def client():
     lua = cast_client()
-    lua.execute(lua_path('DetectedAbilities.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path('DetectedAbilities.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
     lua.execute('''
         function date(format) assert(format=='%Y-%m-%d %H:%M:%S');return '2026-09-27 12:00:00' end
         C_Spell.GetSpellName=function(id)
@@ -16,7 +16,7 @@ def client():
             if id==20793 then return 'Fireball' end
             if id==12544 then return 'Frost Armor' end
         end
-        fire('ADDON_LOADED','AzerothFieldbook');fire('PLAYER_TARGET_CHANGED')
+        fire('ADDON_LOADED','ForeverFieldbook');fire('PLAYER_TARGET_CHANGED')
         function hint() return journal:GetDetectedAbility(42) end
         function detected(id,bar) fire('UNIT_SPELLCAST_START','target','guid',id,bar) end
     ''')
@@ -42,8 +42,8 @@ class DetectedAbilityTests(unittest.TestCase):
             assert(hint()==first, 'no timeout or target-change expiry')
             units.target=wizard;fire('PLAYER_TARGET_CHANGED');detected(secret,102)
             assert(hint()~=first and journal:GetDetectedAbilities(42)[1]==first, 'another cast appends for this creature only')
-            publicTree(AzerothFieldbookDB)
-            fire('ADDON_LOADED','AzerothFieldbook');assert(not hint(), 'opaque evidence is session only')
+            publicTree(ForeverFieldbookDB)
+            fire('ADDON_LOADED','ForeverFieldbook');assert(not hint(), 'opaque evidence is session only')
         ''')
 
     def test_polling_relays_secret_name_and_id_and_deduplicates(self):
@@ -59,7 +59,7 @@ class DetectedAbilityTests(unittest.TestCase):
                 end
                 tick();local h=hint();assert(rawequal(h.name,secret))
                 tick();assert(hint()==h)
-                publicTree(AzerothFieldbookDB)
+                publicTree(ForeverFieldbookDB)
             ''')
 
     def test_readable_recorded_ids_are_suppressed_and_preserve_unrelated_hints(self):
@@ -97,7 +97,7 @@ class DetectedAbilityTests(unittest.TestCase):
     def test_exclusions_reset_and_spell_window_independence(self):
         lua=client()
         lua.execute('''
-            AzerothFieldbookDB.displaySpellIDWindow=false
+            ForeverFieldbookDB.displaySpellIDWindow=false
             units.target.controlled=true;detected(secret,100);assert(not hint())
             units.target.controlled=false;units.target.attackable=false;detected(secret,101);assert(not hint())
             units.target.attackable=true
@@ -111,7 +111,7 @@ class DetectedAbilityTests(unittest.TestCase):
             SlashCmdList.AZEROTHFIELDBOOK('wipe');SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
             detected(secret,104);assert(not hint() and not next(journal.entries))
             fire('PLAYER_TARGET_CHANGED');detected(secret,105);assert(hint())
-            publicTree(AzerothFieldbookDB)
+            publicTree(ForeverFieldbookDB)
         ''')
 
     def test_four_casts_roll_over_without_comparing_secrets_or_replaying_old_events(self):
@@ -138,7 +138,7 @@ class DetectedAbilityTests(unittest.TestCase):
             combat=false
             assert(journal:AddManual(42,'','','20793'))
             assert(#list==2, 'a typed ID cannot identify one of multiple secret hints')
-            publicTree(AzerothFieldbookDB)
+            publicTree(ForeverFieldbookDB)
             for bar=105,180 do detected(secret,bar) end
             assert(#list==4 and list[1].key==177 and list[4].key==180)
         ''')
@@ -167,7 +167,7 @@ class DetectedAbilityTests(unittest.TestCase):
             function date() return '2026-09-27 12:00:00' end
             db={};journal=ns.CreateBestiaryJournal(db,function() return 42 end)
             controller=ns.CreateBestiaryBook(journal);controller:OpenAtUnit('target')
-            local book=AzerothFieldbookBestiarySection
+            local book=ForeverFieldbookBestiarySection
             local h=book.detectedAbility
             assert(h and not h:IsShown())
             h:Refresh(nil);assert(not h:IsShown(), 'empty selection is safe')

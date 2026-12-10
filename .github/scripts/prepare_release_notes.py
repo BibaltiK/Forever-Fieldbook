@@ -29,12 +29,15 @@ def release_notes(tag, toc, changelog):
 
 
 def main(tag, destination):
-    if not re.fullmatch(r'v\d+\.\d+\.\d+(?:-(?:alpha|beta)(?:\.(?:0|[1-9]\d*))?)?', tag):
+    if not re.fullmatch(
+        r'v\d+\.\d+\.\d+(?:-\d+\.\d+\.\d+)?(?:-(?:alpha|beta)(?:\.(?:0|[1-9]\d*))?)?',
+        tag,
+    ):
         raise ValueError('Expected a versioned release tag')
     ref = f'refs/tags/{tag}'
     def read_file(name):
         return subprocess.check_output(['git', 'show', f'{ref}:{name}']).decode('utf-8').replace('\r\n', '\n')
-    notes = release_notes(tag, read_file('Azeroth-Fieldbook-rework.toc'), read_file('CHANGELOG.md'))
+    notes = release_notes(tag, read_file('Forever-Fieldbook.toc'), read_file('CHANGELOG.md'))
     Path(destination).write_text(notes, encoding='utf-8', newline='\n')
     print(f'Prepared {tag} release notes: {len(notes)} characters')
 

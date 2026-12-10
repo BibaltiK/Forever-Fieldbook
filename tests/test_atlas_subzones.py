@@ -477,7 +477,7 @@ class SubzoneTests(unittest.TestCase):
             function WorldMapFrame:GetMapID() return 101 end
             C_Timer=nil
             local control=S.CreateWorldOverlay(j)
-            local entries={};local root={CreateDivider=function() end,CreateTitle=function(_,title) assert(title=='Azeroth Fieldbook Rework') end}
+            local entries={};local root={CreateDivider=function() end,CreateTitle=function(_,title) assert(title=='Forever Fieldbook') end}
             local inMenu=false
             local refresh=control.Refresh
             function control:Refresh() assert(not inMenu,'Render outside native menu callbacks');return refresh(self) end

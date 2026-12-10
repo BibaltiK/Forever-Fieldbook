@@ -21,7 +21,7 @@ def client():
         end
         j=ns.CreateBestiaryJournal({},function() return 42 end)
         book=ns.CreateBestiaryBook(j);book:OpenAtUnit('target')
-        section=AzerothFieldbookBestiarySection;e=j.entries[42]
+        section=ForeverFieldbookBestiarySection;e=j.entries[42]
         function summary()
             local text='';for _,row in ipairs(section.summaryBasicRows) do
                 if row:IsShown() then text=text..row.text end

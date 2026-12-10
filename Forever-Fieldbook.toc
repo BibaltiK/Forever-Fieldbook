@@ -1,12 +1,12 @@
 ## Interface: 16001
-## Title: Azeroth Fieldbook Rework
+## Title: Forever Fieldbook
 ## IconTexture: Interface\Icons\INV_Misc_Book_02
 ## Notes: A personal monster journal for World of Warcraft.
 ## Author: Spinkler
-## Version: 0.52.2
+## Version: 1.60.1-0.1.0
 ## OptionalDeps: ShardSource
-## SavedVariablesPerCharacter: AzerothFieldbookDB, AzerothFieldbookGatheringDB, AzerothFieldbookAtlasDB, AzerothFieldbookAnglingDB, AzerothFieldbookLedgerDB, AzerothFieldbookTreasureDB, AzerothFieldbookLoreDB, AzerothFieldbookAnnalsDB
-## SavedVariables: AzerothFieldbookAccountDB, AzerothFieldbookBackupDB
+## SavedVariablesPerCharacter: ForeverFieldbookDB, ForeverFieldbookGatheringDB, ForeverFieldbookAtlasDB, ForeverFieldbookAnglingDB, ForeverFieldbookLedgerDB, ForeverFieldbookTreasureDB, ForeverFieldbookLoreDB, ForeverFieldbookAnnalsDB
+## SavedVariables: ForeverFieldbookAccountDB, ForeverFieldbookBackupDB
 
 Shared\Core\Util.lua
 Shared\Core\Identity.lua

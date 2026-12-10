@@ -11,7 +11,7 @@ from ui_test_harness import new_ui_client
 
 def load_log(lua):
     lua.execute(lua_path('BestiaryCombatLog.lua').read_text(encoding='utf-8'),
-                'AzerothFieldbook', lua.globals().ns)
+                'ForeverFieldbook', lua.globals().ns)
     lua.execute('''
         function date(format) return format == '%Y-%m-%d %H:%M:%S' and '2026-12-01 12:00:01' or 'today' end
         log = ns.BestiaryCombatLog
@@ -51,9 +51,9 @@ class CombatLogTests(unittest.TestCase):
             C_UnitAuras = {GetAuraDataByIndex=function(unit, i, filter)
                 if unit == 'player' and filter == 'HARMFUL' then return auras[i] end
             end}
-            AzerothFieldbookDB.displaySpellIDWindow = false
+            ForeverFieldbookDB.displaySpellIDWindow = false
             ns.SpellIDWindow:ApplySettings()
-            local rows = AzerothFieldbookDB.combatLog
+            local rows = ForeverFieldbookDB.combatLog
             assert(#rows == 2 and rows[1].spellIDRestricted and not rows[1].creatureID)
             assert(rows[2].kind == 'debuff' and rows[2].spellID == 222 and not rows[2].creature)
             target = 44
@@ -70,7 +70,7 @@ class CombatLogTests(unittest.TestCase):
         ''')
         fresh = reload_client(lua)
         fresh.execute('''
-            local rows = AzerothFieldbookDB.combatLog
+            local rows = ForeverFieldbookDB.combatLog
             assert(#rows == 3 and rows[1].creature == 'Forest Spider' and rows[1].spellName == 'Poison')
             assert(rows[1].spellID == 744 and rows[1].target == 'Target 42')
             assert(rows[2].spellName == 'Curse' and rows[2].spellID == 222 and not rows[2].creatureID)
@@ -89,21 +89,21 @@ class CombatLogTests(unittest.TestCase):
             C_UnitAuras = {GetAuraDataByIndex=function(unit, index, filter)
                 if unit == 'target' and filter == 'HELPFUL' and index == 1 then return buff end
             end}
-            AzerothFieldbookDB.displaySpellIDWindow = false
+            ForeverFieldbookDB.displaySpellIDWindow = false
             ns.SpellIDWindow:ApplySettings()
             ns.SpellIDWindow:ApplySettings()
-            assert(#AzerothFieldbookDB.combatLog == 1, 'one observation of the buff recipient')
+            assert(#ForeverFieldbookDB.combatLog == 1, 'one observation of the buff recipient')
         ''')
         fresh = reload_client(lua)
         fresh.execute('''
-            local rows = AzerothFieldbookDB.combatLog
+            local rows = ForeverFieldbookDB.combatLog
             local row = assert(rows[1])
             assert(#rows == 1 and row.kind == 'buff' and row.spellID == 6742 and row.spellName == 'Bloodlust')
             assert(row.creatureID == 5239 and row.creature == 'Gordunni Mage-Lord' and not row.caster)
-            local creature = AzerothFieldbookDB.bestiary.entries[5239]
+            local creature = ForeverFieldbookDB.bestiary.entries[5239]
             assert(not (creature and creature.abilities.Bloodlust), 'observing the buff does not teach a cast')
             SlashCmdList.AZEROTHFIELDBOOK('')
-            local section = AzerothFieldbookBestiarySection
+            local section = ForeverFieldbookBestiarySection
             section.combatLogButton.scripts.OnClick()
             local panel = section.combatLog:GetChildren()
             local visible = {}
@@ -132,19 +132,19 @@ class CombatLogTests(unittest.TestCase):
                     return buff
                 end,
             }
-            AzerothFieldbookDB.displaySpellIDWindow=false
+            ForeverFieldbookDB.displaySpellIDWindow=false
             ns.SpellIDWindow:ApplySettings()
             SlashCmdList.AZEROTHFIELDBOOK('watchbuff Bloodlust')
-            assert(#AzerothFieldbookDB.combatLog==0)
+            assert(#ForeverFieldbookDB.combatLog==0)
             buff={sourceUnit=secret,spellId=70042,name='Bloodlust',auraInstanceID=18}
             ns.SpellIDWindow:ApplySettings()
-            assert(#AzerothFieldbookDB.combatLog==1)
+            assert(#ForeverFieldbookDB.combatLog==1)
             local capture=assert(B.Decode(assert(B.Capture())))
-            assert(B.CanRestore(capture) and capture.stores.AzerothFieldbookDB.combatLog[1].spellID==70042)
+            assert(B.CanRestore(capture) and capture.stores.ForeverFieldbookDB.combatLog[1].spellID==70042)
         ''')
         fresh = reload_client(lua)
         fresh.execute('''
-            local row=AzerothFieldbookDB.combatLog[1]
+            local row=ForeverFieldbookDB.combatLog[1]
             assert(row.kind=='buff' and row.creature=='Gordunni Mage-Lord' and row.creatureID==5239)
             assert(row.spellID==70042 and row.spellName=='Bloodlust' and not row.caster)
         ''')
@@ -156,27 +156,27 @@ class CombatLogTests(unittest.TestCase):
             ns.BestiaryCombatLog:Record('Webspinner',secret,'Web',nil,'Creature-0-1-2-3-43-one')
             local saved=assert(B.Decode(assert(B.Capture())))
             assert(B.CanRestore(saved))
-            local row=saved.stores.AzerothFieldbookDB.combatLog[1]
+            local row=saved.stores.ForeverFieldbookDB.combatLog[1]
             assert(row.spellIDRestricted and row.spellID==nil and row.spellName=='Web')
-            assert(not saved.stores.AzerothFieldbookAccountDB.combatLog)
+            assert(not saved.stores.ForeverFieldbookAccountDB.combatLog)
             row.spellID={}
             assert(not B.CanRestore(saved))
         ''')
         fresh = reload_client(lua)
         fresh.execute('''
-            local row=AzerothFieldbookDB.combatLog[1]
+            local row=ForeverFieldbookDB.combatLog[1]
             assert(row.time=='2026-12-01 23:59:58' and row.creature=='Webspinner' and row.creatureID==43)
             assert(row.spellID==nil and row.spellIDRestricted and row.spellName=='Web')
             function date() return '2026-12-02 00:00:01' end
             ns.BestiaryCombatLog:Record('Webspinner',22,'Bite')
-            assert(#AzerothFieldbookDB.combatLog==2 and AzerothFieldbookDB.combatLog[2].spellID==22)
+            assert(#ForeverFieldbookDB.combatLog==2 and ForeverFieldbookDB.combatLog[2].spellID==22)
         ''')
 
     def test_repeated_casts_enrichment_and_storage(self):
         lua = cast_client()
         load_log(lua)
         lua.execute('''
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             local guid = UnitGUID('target')
             local function castID(id, bar)
                 fire('UNIT_SPELLCAST_SUCCEEDED', 'target', 'cast-guid', id, bar)
@@ -184,8 +184,8 @@ class CombatLogTests(unittest.TestCase):
             castID(secret, 100)
             local first = captured[1]
             assert(first.spellIDRestricted and first.spellID==nil and first.time=='2026-12-01 12:00:01' and first.creatureID==42)
-            assert(AzerothFieldbookDB.combatLog[1]==first)
-            publicTree(AzerothFieldbookDB)
+            assert(ForeverFieldbookDB.combatLog[1]==first)
+            publicTree(ForeverFieldbookDB)
             log:Cast('Target', 12544, 'Frost Armor', guid, log:CastToken(guid,100))
             assert(#captured==1 and first.spellID==12544 and first.spellName=='Frost Armor')
             assert(not first.spellIDRestricted)
@@ -193,14 +193,14 @@ class CombatLogTests(unittest.TestCase):
             assert(#captured==21 and captured[21].creature==units.target.name)
             castID(12544,120);assert(#captured==21)
             assert(entry().abilities['Frost Armor'] and captured[1]==first)
-            publicTree(AzerothFieldbookDB)
+            publicTree(ForeverFieldbookDB)
             journal:ResetDatabase()
-            assert(#AzerothFieldbookDB.combatLog==21)
+            assert(#ForeverFieldbookDB.combatLog==21)
             log:Initialize({})
             log:Record('Another character',42,'Cast')
-            log:Initialize(AzerothFieldbookDB)
+            log:Initialize(ForeverFieldbookDB)
             castID(12544,120)
-            assert(#AzerothFieldbookDB.combatLog==22)
+            assert(#ForeverFieldbookDB.combatLog==22)
         ''')
 
     def test_control_effect_uses_verified_source_and_joins_debuff_instance(self):
@@ -222,7 +222,7 @@ class CombatLogTests(unittest.TestCase):
         lua.execute('''
             journal=ns.CreateBestiaryJournal({},function() return 42 end)
             book=ns.CreateBestiaryBook(journal);book:OpenAtUnit('target')
-            local section=AzerothFieldbookBestiarySection
+            local section=ForeverFieldbookBestiarySection
             local view=section.combatLog
             for id=43,44 do
                 journal:Ensure(id,false,'Forest Spider')
@@ -261,16 +261,16 @@ class CombatLogTests(unittest.TestCase):
                              'FieldbookShell.lua', 'BestiaryPages.lua', 'BestiaryBook.lua'])
         load_log(lua)
         lua.execute('''
-            AzerothFieldbookDB={}
-            log:Initialize(AzerothFieldbookDB)
+            ForeverFieldbookDB={}
+            log:Initialize(ForeverFieldbookDB)
             StaticPopupDialogs={}
             function StaticPopup_Show(key) popup=key end
             function StaticPopup_Hide(key) if popup==key then popup=nil end end
-            journal=ns.CreateBestiaryJournal(AzerothFieldbookDB,function() return 42 end)
+            journal=ns.CreateBestiaryJournal(ForeverFieldbookDB,function() return 42 end)
             book=ns.CreateBestiaryBook(journal)
             local shell=book:GetShell()
             shell:ShowSection('bestiary')
-            local home=AzerothFieldbookBestiarySection
+            local home=ForeverFieldbookBestiarySection
             local homeRow,homeButton=home.abilityEditorToggle,home.combatLogButton
             assert(home.empty:IsVisible() and homeButton:IsVisible() and not homeRow:IsVisible())
             assert(homeButton.point[1]=='LEFT' and homeButton.point[2]==homeRow and homeButton.point[3]=='RIGHT')
@@ -281,7 +281,7 @@ class CombatLogTests(unittest.TestCase):
             local root=shell:GetFrame()
             local ids={'gathering','atlas','annals','merchants','treasure','angling','lore'}
             for _,id in ipairs(ids) do shell:RegisterSection(id,{title=id,build=function() end}) end
-            local section=AzerothFieldbookBestiarySection
+            local section=ForeverFieldbookBestiarySection
             local view=section.combatLog
             local function find(parent, label)
                 for _,object in ipairs(objects) do
@@ -335,8 +335,8 @@ class CombatLogTests(unittest.TestCase):
             end
             log:Record(secret,secret,secret,'cast:restricted')
             click(toggle);step(0.2)
-            assert(find(panel,'* native display') and #AzerothFieldbookDB.combatLog==21)
-            local saved=AzerothFieldbookDB.combatLog[21]
+            assert(find(panel,'* native display') and #ForeverFieldbookDB.combatLog==21)
+            local saved=ForeverFieldbookDB.combatLog[21]
             assert(saved.creatureRestricted and saved.spellIDRestricted and saved.spellNameRestricted)
             assert(not saved.creature and not saved.spellID and not saved.spellName)
             assert(find(panel,'Spell 20'))
@@ -350,7 +350,7 @@ class CombatLogTests(unittest.TestCase):
             end
             hover.scripts.OnEnter(hover)
             assert(tooltipTitle=='Spell ID restricted' and tooltipText:find('WoW restricted',1,true))
-            log:Initialize(AzerothFieldbookDB);step(0.1)
+            log:Initialize(ForeverFieldbookDB);step(0.1)
             assert(hover.restricted and find(panel,'Restricted') and find(panel,'Spell 20'))
             assert(not find(panel,'* native display'))
             local divider=section.abilityEditorToggle
@@ -371,14 +371,14 @@ class CombatLogTests(unittest.TestCase):
             assert(toggle.point[1]=='LEFT' and toggle.point[3]=='RIGHT' and toggle.point[4]==8 and toggle.point[5]==0)
             assert(divider:GetWidth()==collapsedWidth and divider.point[3]==collapsedY)
             local clear=find(panel,'Clear')
-            click(clear);assert(popup and #AzerothFieldbookDB.combatLog==21)
-            StaticPopup_Hide(popup);assert(#AzerothFieldbookDB.combatLog==21)
+            click(clear);assert(popup and #ForeverFieldbookDB.combatLog==21)
+            StaticPopup_Hide(popup);assert(#ForeverFieldbookDB.combatLog==21)
             log:Record('Mage',9,'Frost','cast:next')
             click(clear);StaticPopupDialogs[popup].OnAccept()
-            assert(#AzerothFieldbookDB.combatLog==0 and find(panel,'No abilities recorded.') and not clear:IsEnabled())
-            log:Record('Mage',9,'Frost','cast:next');assert(#AzerothFieldbookDB.combatLog==0)
+            assert(#ForeverFieldbookDB.combatLog==0 and find(panel,'No abilities recorded.') and not clear:IsEnabled())
+            log:Record('Mage',9,'Frost','cast:next');assert(#ForeverFieldbookDB.combatLog==0)
             log:Record('Mage',9,'Frost','cast:new');step(0.1)
-            assert(#AzerothFieldbookDB.combatLog==1 and clear:IsEnabled() and find(panel,'Frost'))
+            assert(#ForeverFieldbookDB.combatLog==1 and clear:IsEnabled() and find(panel,'Frost'))
         ''')
 
 

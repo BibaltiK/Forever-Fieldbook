@@ -85,11 +85,11 @@ end,GetSpellName=function(id) return issecretvalue(id) and secret or 'Spell name
 function fire(event,...) frames[1].scripts.OnEvent(frames[1],event,...) end
 function advance(seconds)
     now=now+seconds
-    local panel=AzerothFieldbookSpellIDWindow
+    local panel=ForeverFieldbookSpellIDWindow
     if panel.shown then panel.scripts.OnUpdate(panel,seconds) end
 end
 ''')
-lua.execute(lua_path('SpellIDWindow.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
+lua.execute(lua_path('SpellIDWindow.lua').read_text(), 'ForeverFieldbook', lua.globals().ns)
 bindings = {node.attrib['name']: node for node in ET.parse(Path(__file__).resolve().parents[1] / 'Bindings.xml').getroot()}
 for action in ('AZEROTHFIELDBOOK_PIN_CAST', 'AZEROTHFIELDBOOK_UNPIN_CAST'):
     assert bindings[action].attrib['category'] == 'BINDING_HEADER_AZEROTHFIELDBOOK'
@@ -99,7 +99,7 @@ lua.execute('function unpinBinding() ' + bindings['AZEROTHFIELDBOOK_UNPIN_CAST']
 lua.execute(r'''
 db={}
 ns.SpellIDWindow:Initialize(db)
-local panel=AzerothFieldbookSpellIDWindow
+local panel=ForeverFieldbookSpellIDWindow
 local cast,instant,debuff,buff=frames[3],frames[4],frames[7],frames[8]
 local function id(row) return row.strings[2].text end
 assert(panel.shown and panel.movable and panel.texture.alpha==0.35)
@@ -292,16 +292,16 @@ assert(panel.alpha==1)
 assert(db.spellId==nil and db.observed==nil)
 ns.SpellIDWindow:Initialize(db)
 assert(panel.point[1]=='BOTTOM' and panel.point[4]==12 and panel.point[5]==12)
-AzerothFieldbookBestiary={}
-ns.SpellIDWindow:AnchorToBook(AzerothFieldbookBestiary)
+ForeverFieldbookBestiary={}
+ns.SpellIDWindow:AnchorToBook(ForeverFieldbookBestiary)
 assert(panel.point[1]=='BOTTOM','saved spell-window positions stay independent')
 db.spellIDWindowPosition=nil
 ns.SpellIDWindow:Initialize(db)
-assert(panel.point[1]=='BOTTOMRIGHT' and panel.point[2]==AzerothFieldbookBestiary and panel.point[3]=='BOTTOMLEFT',
+assert(panel.point[1]=='BOTTOMRIGHT' and panel.point[2]==ForeverFieldbookBestiary and panel.point[3]=='BOTTOMLEFT',
     'untouched spell window defaults beside the main book once it exists')
 ''')
 lua.execute(r'''
-local panel=AzerothFieldbookSpellIDWindow
+local panel=ForeverFieldbookSpellIDWindow
 db.spellIDWindowLocked=false; ns.SpellIDWindow:ApplySettings()
 assert(panel.hint.text=='Cast: click to pin / Right-click: remove')
 assert(panel.hint.color[1]==0.6)
@@ -314,7 +314,7 @@ print('Spell ID window lifecycle checks passed (live rendering still requires Wo
 
 lua.execute(r'''
 local window=ns.SpellIDWindow
-local panel=AzerothFieldbookSpellIDWindow
+local panel=ForeverFieldbookSpellIDWindow
 local cast,instant,debuff,buff=frames[3],frames[4],frames[7],frames[8]
 local function id(row) return row.strings[2].text end
 function IsControlKeyDown() return ctrlDown==true end
@@ -390,7 +390,7 @@ assert(debuff.strings[2].text==6713,'restricted polarity is not classified')
 C_UnitAuras.GetAuraDataByIndex=function(unit,index) return auras[unit][index] end
 auras.player={disarm}
 fire('UNIT_AURA','player',{addedAuras={disarm}})
-local panel=AzerothFieldbookSpellIDWindow
+local panel=ForeverFieldbookSpellIDWindow
 advance(100);fire('UNIT_AURA','player',{});advance(21)
 assert(not debuff.shown,'later scan must not extend the addition lifetime')
 ''')
@@ -679,7 +679,7 @@ end
 now=0
 local settings={spellIDWindowLocked=true}
 window:Initialize(settings)
-assert(not AzerothFieldbookPinLatestCast() and not AzerothFieldbookUnpinLastCast())
+assert(not ForeverFieldbookPinLatestCast() and not ForeverFieldbookUnpinLastCast())
 assert(BINDING_NAME_AZEROTHFIELDBOOK_PIN_CAST=='Pin latest enemy cast')
 assert(BINDING_NAME_AZEROTHFIELDBOOK_UNPIN_CAST=='Unpin last pinned enemy cast')
 local bar=100
@@ -715,10 +715,10 @@ ctrlDown=true;frames[5].scripts.OnMouseUp(frames[5],'LeftButton');ctrlDown=false
 assert(not frames[5].strings[5].text:find('[Pinned]',1,true), 'Ctrl+Click never pins, even without a creature')
 pinBinding()
 fire('UNIT_SPELLCAST_SUCCEEDED','target',nil,123,113)
-pinBinding();assert(count()==4 and not AzerothFieldbookPinLatestCast())
+pinBinding();assert(count()==4 and not ForeverFieldbookPinLatestCast())
 frames[6].scripts.OnEnter()
 assert(table.concat(GameTooltip.lines,' '):find('All four slots are pinned',1,true))
-assert(not table.concat(GameTooltip.lines,' '):find('Key Bindings > Azeroth Fieldbook Rework',1,true))
+assert(not table.concat(GameTooltip.lines,' '):find('Key Bindings > Forever Fieldbook',1,true))
 for token=114,160 do fire('UNIT_SPELLCAST_SUCCEEDED','target',nil,456,token) end
 assert(count()==4 and id(frames[4])==99 and id(frames[6])==123, 'full pinned history cannot be replaced')
 advance(500);assert(count()==4, 'pins survive the normal timeout')
@@ -838,7 +838,7 @@ end)
 window:SetCreatureLockedCheck(function(candidate) return locks[candidate.id]==true end)
 C_UnitAuras={GetAuraDataByIndex=function(unit,index) return auras[unit][index] end}
 window:Initialize({spellIDWindowAutoFade=true})
-local panel=AzerothFieldbookSpellIDWindow
+local panel=ForeverFieldbookSpellIDWindow
 assert(panel.hint.text=='Suppressed target' and panel.hint.color[1]==1 and panel.hint.color[2]==0.15)
 advance(1);assert(panel.alpha==0,'suppression status cannot reveal an empty auto-faded window')
 auras.target={{auraInstanceID=801,spellId=secret,name=secret,sourceUnit='nameplate1'}}
@@ -958,7 +958,7 @@ assert(calls==before and not portrait.shown and not castPortrait.shown)
 print('PASS: empty/failed/restricted portraits, delayed loading, frozen pins, identity races and retry cleanup')
 
 lua.execute(lua_path('BestiaryCombatLog.lua').read_text(encoding='utf-8'),
-            'AzerothFieldbook', lua.globals().ns)
+            'ForeverFieldbook', lua.globals().ns)
 lua.execute(r'''
 function date() return '12:34:56' end
 local log, window = ns.BestiaryCombatLog, ns.SpellIDWindow
@@ -980,7 +980,7 @@ assert(#entries==2 and entries[1].creature=='Debuff source' and entries[2].creat
 assert(entries[1].creatureID==43 and entries[2].creatureID==42)
 assert(entries[2].spellIDRestricted and entries[2].spellNameRestricted and not entries[2].spellID and not entries[2].spellName)
 fire('UNIT_AURA','player',{updatedAuraInstanceIDs={10}})
-assert(#entries==2 and not AzerothFieldbookSpellIDWindow.shown)
+assert(#entries==2 and not ForeverFieldbookSpellIDWindow.shown)
 settings.displaySpellIDWindow=true;window:ApplySettings()
 assert(frames[7].shown and frames[8].shown and #entries==2)
 for bar=101,105 do

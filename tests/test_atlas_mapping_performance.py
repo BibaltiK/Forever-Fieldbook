@@ -193,7 +193,7 @@ class AtlasMappingTests(unittest.TestCase):
             s.records['char2:1']=record('imported',100,true)
             p.loreAliases['x@:100']='mine'
             repair(a,p,s,2,{x='char2:1',y='char2:2'})
-            a.sections={atlas=s};AzerothFieldbookAccountDB=a;scope(2)
+            a.sections={atlas=s};ForeverFieldbookAccountDB=a;scope(2)
             assert(ns.ResolveAtlasLoreReference({saved=s,records=s.records},'mine')=='char2:1')
             s.records['char2:1']=nil
             function savedText(value)
@@ -209,7 +209,7 @@ class AtlasMappingTests(unittest.TestCase):
         account(reloaded)
         reloaded.execute(saved)
         reloaded.execute('''
-            AzerothFieldbookAccountDB=a;scope(2)
+            ForeverFieldbookAccountDB=a;scope(2)
             local s=a.sections.atlas
             -- Same IDs and timestamps now belong to replacement discoveries.
             s.records['char2:1']={id='char2:1',reference='replacement',created=100}

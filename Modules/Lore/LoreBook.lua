@@ -339,7 +339,7 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
         c.frame=content
         -- Original-facing inscription book in the lower-left paper corner.
         local loreBook=content:CreateTexture(nil,"BACKGROUND",nil,0)
-        loreBook:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\LoreInscriptionBookSketch.png")
+        loreBook:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\LoreInscriptionBookSketch.png")
         loreBook:SetSize(296,296)
         loreBook:SetTexCoord(24/320,1,0,296/320)
         loreBook:SetPoint("BOTTOMLEFT",content,"BOTTOMLEFT",6,61)
@@ -351,7 +351,7 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
             local strip=content:CreateTexture(nil,"BACKGROUND",nil,4)
             strip:SetPoint("BOTTOMLEFT",content,"BOTTOMLEFT",x,y)
             strip:SetSize(width,height)
-            strip:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
+            strip:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
             strip:SetAlpha(alpha)
             shell:AddBackgroundLayer(strip,0.504,0.504,0.48888)
             fades[#fades+1]={texture=strip,x=x,y=y,width=width,height=height}
@@ -375,7 +375,7 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
         c.loreBookCornerFade=ns.FieldbookUI.IllustrationCornerFade(content,shell,61)
         -- Taller loose-paper sketch disappears into the lower-right window edge.
         local papers=content:CreateTexture(nil,"BACKGROUND",nil,0)
-        papers:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\LorePaperStackSketch.png")
+        papers:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\LorePaperStackSketch.png")
         papers:SetSize(380,420)
         papers:SetPoint("BOTTOMRIGHT",content,"BOTTOMRIGHT",-6,6)
         papers:SetAlpha(0.23)
@@ -386,7 +386,7 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
             local strip=content:CreateTexture(nil,"BACKGROUND",nil,4)
             strip:SetPoint("BOTTOMRIGHT",content,"BOTTOMRIGHT",-6-offset,y)
             strip:SetSize(width,height)
-            strip:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
+            strip:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
             strip:SetAlpha(alpha)
             shell:AddBackgroundLayer(strip,0.504,0.504,0.48888)
             paperFades[#paperFades+1]={texture=strip,offset=offset,y=y,width=width,height=height}
@@ -637,7 +637,7 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
         end)
         c:Refresh()
     end
-    shell:RegisterSection("lore",{title="Lorekeeper's Chronicle",icon=icons.writing,frameName="AzerothFieldbookLoreSection",build=build,sharedEventLog=true,
+    shell:RegisterSection("lore",{title="Lorekeeper's Chronicle",icon=icons.writing,frameName="ForeverFieldbookLoreSection",build=build,sharedEventLog=true,
         help=L.HELP or "Lorekeeper's Chronicle preserves writings, significant places, people and personal investigations. Use search and Filters to find known entries by kind, location or source.\n\nOpen a supported readable source to archive its text. Automatically archive readable lore and Only archive pages I open both start on in Options. Turn off the second option to request the whole accessible book where supported; keep the reader open while pages are retrieved. An interrupted capture can leave a partial archive. Automatically retrieved pages are labelled separately from pages presented to you; neither proves you read or understood them.\n\nUse Record… > Capture / retry current text for an open supported source, or Record… > Transcribe writing for a manual entry. After saving, Sources / manage > Add passage / transcription lets you enter source text. Edit keeps your description and private notes separate from that text.\n\nFor People, use Record… > Record current Person with a supported NPC selected or in conversation. Save Passage preserves the currently displayed supported gossip or quest text. Manual person and Add passage / transcription let you record other sources yourself.\n\nIn Entry, use the reader selector to choose captured pages, manual passages, received reports or Entry & personal notes. Archived text remains available away from its source and after reload. A partial archive contains only the pages actually preserved.\n\nUse Record… > Record Landmark to create a place entry. Location shows its recorded positions; Place landmark on map lets you place one deliberately. Read here records where text was encountered, not where a carried letter originated. Approximate observation positions are distinct from landmark positions.\n\nCreate Mystery records a question, working theory, next step and status. Related links it to known evidence. Resolved by me is your conclusion and can be reopened. Removing a link does not delete its evidence.\n\nFor a copyable report, select Share > Export report, choose the pages, passages and locations, then Prepare exact preview. Private notes and interpretations start excluded. To receive one, use Share > Import report, paste the text, Preview pasted report, then Accept reported material. Received material retains source attribution and stays separate from your own encounters; accepting it does not verify its claims.\n\nFor a player translation, share the original page with another player. They select it in their reader and use Sources / manage > Add translation of selected text. They can enter readable text or choose their own readable capture, then export Local sources with Passages / translations included. Select your original entry when importing the reply and check Attach to selected entry. Both the translation and its original snapshot remain in the reader, with language labels and translator credit. Translations are player contributions, not automatic decoding.\n\nAccount-wide tracking in Options applies to Lore too. It starts on; turn it off to use this character's separate archive after /reload. Existing character entries import once; later changes in the two scopes stay separate.",
         onOpen=function(context)
             if context and context.entryID then c:Select(context.entryID) end

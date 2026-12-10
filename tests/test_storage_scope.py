@@ -26,14 +26,14 @@ class StorageScopeTests(unittest.TestCase):
                     local scopeFrame
                     for _,id in ipairs(ids) do
                         shell:ShowSection(id)
-                        local frame=AzerothFieldbookOptions
+                        local frame=ForeverFieldbookOptions
                         assert(rawget(shell:GetFrame(),'scopeLabel')==nil,'scope appears only in Options')
                         assert(frame.trackingSections[id=='merchants' and 'ledger' or id].status:GetText()==expected,id..': '..frame.trackingSections[id=='merchants' and 'ledger' or id].status:GetText())
                         assert(not scopeFrame or scopeFrame==frame,'one shared indicator')
                         scopeFrame=frame
                         local before=capture()
                         frame:RefreshStorageScope()
-                        local store=expected=='Account-wide' and AzerothFieldbookAccountDB.bestiary or AzerothFieldbookDB.bestiary
+                        local store=expected=='Account-wide' and ForeverFieldbookAccountDB.bestiary or ForeverFieldbookDB.bestiary
                         assert(ns.GetActiveStorageScope(id,store)==expected)
                         unchanged(before,'scope inspection')
                     end
@@ -42,7 +42,7 @@ class StorageScopeTests(unittest.TestCase):
     def test_shared_options_stays_open_on_section_change(self):
         lua=self.client()
         lua.execute("""
-            local options=AzerothFieldbookOptions
+            local options=ForeverFieldbookOptions
             local root=shell:GetFrame()
             shell:ShowSection('bestiary')
             root.optionsButton.scripts.OnClick()
@@ -62,15 +62,15 @@ class StorageScopeTests(unittest.TestCase):
     def test_pending_option_and_fresh_reload(self):
         lua=self.client()
         lua.execute("""
-            AzerothFieldbookDB.accountWideTracking=false
+            ForeverFieldbookDB.accountWideTracking=false
             for _,id in ipairs(shell.order) do
-                shell:ShowSection(id);if id~='annals' then assert(AzerothFieldbookOptions.trackingSections[id=='merchants' and 'ledger' or id].status:GetText()=='Pending reload') end
+                shell:ShowSection(id);if id~='annals' then assert(ForeverFieldbookOptions.trackingSections[id=='merchants' and 'ledger' or id].status:GetText()=='Pending reload') end
             end
         """)
         # Fresh Lua namespace, copying SavedVariables exactly as a UI reload.
-        names=['AzerothFieldbookDB','AzerothFieldbookAccountDB','AzerothFieldbookGatheringDB',
-               'AzerothFieldbookAtlasDB','AzerothFieldbookAnglingDB','AzerothFieldbookLedgerDB',
-               'AzerothFieldbookTreasureDB','AzerothFieldbookLoreDB','AzerothFieldbookAnnalsDB']
+        names=['ForeverFieldbookDB','ForeverFieldbookAccountDB','ForeverFieldbookGatheringDB',
+               'ForeverFieldbookAtlasDB','ForeverFieldbookAnglingDB','ForeverFieldbookLedgerDB',
+               'ForeverFieldbookTreasureDB','ForeverFieldbookLoreDB','ForeverFieldbookAnnalsDB']
         lua.execute("""
             function serialize(v)
                 if type(v)=='string' then return string.format('%q',v) end
@@ -83,22 +83,22 @@ class StorageScopeTests(unittest.TestCase):
         reloaded=full_client(initialize=False)
         reloaded.execute(saves)
         reloaded.execute("""
-            mainEvent(main,'ADDON_LOADED','AzerothFieldbook')
+            mainEvent(main,'ADDON_LOADED','ForeverFieldbook')
             local book=ns.BestiaryState.book;local shell=book:GetShell()
             for _,id in ipairs(shell.order) do
-                shell:ShowSection(id);if id~='annals' then assert(AzerothFieldbookOptions.trackingSections[id=='merchants' and 'ledger' or id].status:GetText()=='Character-specific') end
+                shell:ShowSection(id);if id~='annals' then assert(ForeverFieldbookOptions.trackingSections[id=='merchants' and 'ledger' or id].status:GetText()=='Character-specific') end
             end
         """)
 
     def test_deferred_migration_uses_character_scope(self):
         lua=full_client(initialize=False)
         lua.execute("""
-            AzerothFieldbookLoreDB={schema=99,entries={preserve='future'}}
-            mainEvent(main,'ADDON_LOADED','AzerothFieldbook')
+            ForeverFieldbookLoreDB={schema=99,entries={preserve='future'}}
+            mainEvent(main,'ADDON_LOADED','ForeverFieldbook')
             local book=ns.BestiaryState.book;local shell=book:GetShell()
             shell:EnsureSection('bestiary')
-            shell:ShowSection('lore');assert(AzerothFieldbookOptions.trackingSections.lore.status:GetText()=='Character-specific')
-            shell:ShowSection('angling');assert(AzerothFieldbookOptions.trackingSections.angling.status:GetText()=='Account-wide')
+            shell:ShowSection('lore');assert(ForeverFieldbookOptions.trackingSections.lore.status:GetText()=='Character-specific')
+            shell:ShowSection('angling');assert(ForeverFieldbookOptions.trackingSections.angling.status:GetText()=='Account-wide')
             ns.InitializationBlocked=true;assert(ns.GetActiveStorageScope('lore')=='Storage unavailable')
         """)
 

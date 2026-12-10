@@ -179,7 +179,7 @@ function ns.CreateRumoursWindow(journal,onChanged,getAnchors,getOverlay)
     local function build()
         if frame then return end
         local overlay=getOverlay and getOverlay()
-        frame=CreateFrame("Frame","AzerothFieldbookRumours",overlay or UIParent,"BackdropTemplate")
+        frame=CreateFrame("Frame","ForeverFieldbookRumours",overlay or UIParent,"BackdropTemplate")
         frame.overlay=overlay
         if overlay then
             frame:SetPoint("TOPLEFT",overlay,"TOPLEFT",0,0);frame:SetSize(overlay:GetWidth(),overlay:GetHeight())
@@ -206,7 +206,7 @@ function ns.CreateRumoursWindow(journal,onChanged,getAnchors,getOverlay)
         frame:SetBackdrop({edgeFile="Interface\\DialogFrame\\UI-DialogBox-Border",edgeSize=20})
         frame.paper=frame:CreateTexture(nil,"BACKGROUND")
         frame.paper:SetPoint("TOPLEFT",6,-6); frame.paper:SetPoint("BOTTOMRIGHT",-6,6)
-        frame.paper:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
+        frame.paper:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
         frame.title=label(frame,"Rumours",18,-18,maxWidth-60,"GameFontNormalLarge")
         frame.measure=frame:CreateFontString(nil,"OVERLAY",textFont("GameFontHighlightSmall"))
         frame.measure:SetWordWrap(false);frame.measure:Hide()
@@ -246,8 +246,8 @@ function ns.CreateRumoursWindow(journal,onChanged,getAnchors,getOverlay)
         end)
         frame:HookScript("OnShow",function() if controller.visibilityCallback then controller.visibilityCallback(true) end end)
         frame:HookScript("OnHide",function() if controller.visibilityCallback then controller.visibilityCallback(false) end end)
-        if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="AzerothFieldbookRumours" end
-        if ns.UIScale and not overlay then ns.UIScale:Register(frame,"AzerothFieldbookRumours") end
+        if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="ForeverFieldbookRumours" end
+        if ns.UIScale and not overlay then ns.UIScale:Register(frame,"ForeverFieldbookRumours") end
         frame:Hide()
     end
     function controller:SetCreature(id)

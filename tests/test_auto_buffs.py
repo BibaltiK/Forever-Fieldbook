@@ -9,7 +9,7 @@ from ui_test_harness import new_ui_client
 def client(account=False):
     lua = new_client(tracking=account)
     for name in ['SharingReport.lua', 'BestiaryBackups.lua', 'BestiaryBuffs.lua']:
-        lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
     lua.execute('''
         local create = ns.CreateBestiaryJournal
         ns.CreateBestiaryJournal = function(...)
@@ -33,8 +33,8 @@ def client(account=False):
         end}
         C_Spell = {GetSpellName=function(id) if id==12544 then return 'Frost Armor' end end}
         -- Visibility of the display-only Spell ID window cannot gate recording.
-        AzerothFieldbookDB.displaySpellIDWindow = false
-        fire('ADDON_LOADED', 'AzerothFieldbook')
+        ForeverFieldbookDB.displaySpellIDWindow = false
+        fire('ADDON_LOADED', 'ForeverFieldbook')
         function entry() return journal.entries[42] end
         function ability() return entry() and entry().abilities['Frost Armor'] end
         function buffEvents()
@@ -100,7 +100,7 @@ class AutomaticBuffTests(unittest.TestCase):
                     local backup=assert(ns.BestiaryBackups.Decode(assert(ns.BestiaryBackups.Encode(snapshot))))
                     assert(backup.bestiary.entries[42].behaviourSources.Enrages==source)
                     assert(journal:RestoreBackup(backup))
-                    fire('ADDON_LOADED','AzerothFieldbook')
+                    fire('ADDON_LOADED','ForeverFieldbook')
                     assert(entry().behaviours.Enrages and entry().behaviourSources.Enrages==source)
                     local events=#journal:GetEventLog().entries
                     observe('cast');observe('emote')
@@ -145,7 +145,7 @@ class AutomaticBuffTests(unittest.TestCase):
             assert(frost.origin=='Automatic buff observation')
             assert(not wizard.ignoredAbilities['Frost Armor'] and wizard.ignoredAbilities.Test)
             assert(journal:RemoveAbility(474,'Frost Armor'))
-            fire('UNIT_AURA','target');fire('ADDON_LOADED','AzerothFieldbook')
+            fire('UNIT_AURA','target');fire('ADDON_LOADED','ForeverFieldbook')
             fire('PLAYER_TARGET_CHANGED')
             assert(journal.entries[474].abilities['Frost Armor'].state=='confirmed', 'verified buffs always return while enabled')
         ''')
@@ -163,7 +163,7 @@ class AutomaticBuffTests(unittest.TestCase):
             fire('PLAYER_TARGET_CHANGED')
             assert(ability() and ability().spellID==12544 and ability().state=='confirmed')
             assert(ability().origin=='Automatic buff observation')
-            publicTree(AzerothFieldbookDB)
+            publicTree(ForeverFieldbookDB)
         ''')
 
     def test_new_automatic_buffs_announce_once_in_chat_and_log(self):
@@ -177,7 +177,7 @@ class AutomaticBuffTests(unittest.TestCase):
             assert(buffEvents()==1)
             fire('UNIT_AURA','target');fire('PLAYER_TARGET_CHANGED')
             for i=1,10 do tick() end
-            fire('ADDON_LOADED','AzerothFieldbook');fire('PLAYER_TARGET_CHANGED')
+            fire('ADDON_LOADED','ForeverFieldbook');fire('PLAYER_TARGET_CHANGED')
             assert(#messages==1 and buffEvents()==1, 'duplicates and reloads must be silent')
             journal:SetAbility(42,'Frost Armor','rejected');fire('UNIT_AURA','target')
             assert(#messages==2 and buffEvents()==2 and ability().state=='confirmed')
@@ -222,10 +222,10 @@ class AutomaticBuffTests(unittest.TestCase):
             assert(#journal:ConfirmedNames(42)==2, 'unlocked entry shows confirmed abilities by default')
             journal:SetEntryConfirmed(42,true)
             assert(#journal:ConfirmedNames(42)==2)
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             assert(ability()==original and ability().origin=='Automatic buff observation')
-            assert(AzerothFieldbookDB.displaySpellIDWindow==false)
-            publicTree(AzerothFieldbookDB)
+            assert(ForeverFieldbookDB.displaySpellIDWindow==false)
+            publicTree(ForeverFieldbookDB)
         ''')
 
     def test_disabled_setting_survives_reload_and_keeps_records(self):
@@ -234,7 +234,7 @@ class AutomaticBuffTests(unittest.TestCase):
             journal:SetAutoRecordBuffs(false)
             auras.target={buff()}
             fire('PLAYER_TARGET_CHANGED')
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             fire('UNIT_AURA','target')
             for i=1,5 do tick() end
             assert(not journal:GetAutoRecordBuffs() and not ability() and auraReads==0)
@@ -331,7 +331,7 @@ class AutomaticBuffTests(unittest.TestCase):
             auras.target[1].duration=secret
             fire('UNIT_AURA','target')
             assert(ability().spellID==12544 and not ability().duration)
-            publicTree(AzerothFieldbookDB)
+            publicTree(ForeverFieldbookDB)
         ''')
 
     def test_slot_pagination_and_index_fallback(self):
@@ -382,7 +382,7 @@ class AutomaticBuffTests(unittest.TestCase):
             assert(ability().state=='confirmed', 'fresh verified evidence restores removed abilities')
             journal:SetAutoRecordBuffs(false)
             journal:RemoveAbility(42,'Frost Armor');fire('UNIT_AURA','target')
-            fire('ADDON_LOADED','AzerothFieldbook');fire('PLAYER_TARGET_CHANGED')
+            fire('ADDON_LOADED','ForeverFieldbook');fire('PLAYER_TARGET_CHANGED')
             assert(not ability(), 'off keeps the removed buff absent across reload')
             assert(journal:AddManual(42,'Frost Armor','Personal record',nil,{Slow=true}))
             journal:SetAutoRecordBuffs(true)
@@ -424,14 +424,14 @@ class AutomaticBuffTests(unittest.TestCase):
         lua = client(account=True)
         lua.execute('''
             auras.target={buff()};fire('PLAYER_TARGET_CHANGED')
-            assert(AzerothFieldbookAccountDB.bestiary.entries[42]==entry())
-            assert(not AzerothFieldbookDB.bestiary.entries[42])
+            assert(ForeverFieldbookAccountDB.bestiary.entries[42]==entry())
+            assert(not ForeverFieldbookDB.bestiary.entries[42])
             local saved=assert(journal:CaptureBackup())
             local decoded=assert(ns.BestiaryBackups.Decode(assert(ns.BestiaryBackups.Encode(saved))))
             journal:RemoveAbility(42,'Frost Armor')
             assert(journal:RestoreBackup(decoded))
             assert(ability().origin=='Automatic buff observation' and ability().spellID==12544)
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             assert(ability().origin=='Automatic buff observation')
             local report,claims=ns.SharingReport.Capture(journal,42)
             report.rumours=claims;report.transaction='1-1-1';report.created=1790400000;report.recipient='Recipient'
@@ -439,7 +439,7 @@ class AutomaticBuffTests(unittest.TestCase):
             assert(receiver:ImportReport(report,'Sender',1790400001))
             assert(not next(receiver.entries[42].abilities))
             assert(#receiver:GetRumours(42)==1 and receiver:GetRumours(42)[1].spellID==12544)
-            publicTree(AzerothFieldbookAccountDB)
+            publicTree(ForeverFieldbookAccountDB)
         ''')
 
     def test_option_marker_tooltip_and_manual_edit(self):
@@ -458,7 +458,7 @@ class AutomaticBuffTests(unittest.TestCase):
             controller:OpenAtUnit('target')
             assert(journal:ObserveBuffs('target'))
             controller:Refresh()
-            local row=AzerothFieldbookBestiarySection.abilities[1]
+            local row=ForeverFieldbookBestiarySection.abilities[1]
             assert(row.text:GetText()=='Frost Armor  |cff80d0ff[A]|r')
             assert(row.note:GetText()=='|cff999999Automatic buff observation|r')
             assert(not row.resolve:IsShown() and not row.accept.enabled)
@@ -475,7 +475,7 @@ class AutomaticBuffTests(unittest.TestCase):
             assert(row.text:GetText()=='Frost Armor  |cff80d0ff[A]|r')
             row.tooltipArea.scripts.OnEnter(row.tooltipArea)
             assert(GameTooltip.lines[1]:find("creature's readable cast spell ID",1,true))
-            local options=AzerothFieldbookOptions
+            local options=ForeverFieldbookOptions
             options.scripts.OnShow(options)
             assert(options.autoRecordBuffs:GetChecked())
             options.autoRecordBuffs:SetChecked(false)

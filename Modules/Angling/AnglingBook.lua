@@ -90,7 +90,7 @@ function ns.CreateAnglingBook(journal,tracking,shell)
         p:SetPoint("TOPLEFT",38,-90);p:SetSize(262,584);p:SetFrameLevel(self.main:GetFrameLevel()+15);p:EnableMouse(true)
         p:SetBackdrop({edgeFile="Interface\\DialogFrame\\UI-DialogBox-Border",edgeSize=20})
         local paper=p:CreateTexture(nil,"BACKGROUND");paper:SetPoint("TOPLEFT",5,-5);paper:SetPoint("BOTTOMRIGHT",-5,5)
-        paper:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png");paper:SetDesaturated(true)
+        paper:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png");paper:SetDesaturated(true)
         shell:AddBackgroundLayer(paper,0.17,0.17,0.17,true)
         p.title=U.Label(p,title,15,-18,184,"GameFontNormal");p.title:SetWordWrap(false)
         p.back=U.Button(p,"Back",204,-12,47,function() c:ClosePanel() end)
@@ -442,7 +442,7 @@ function ns.CreateAnglingBook(journal,tracking,shell)
     local function build(content)
         c.frame=content;local m=CreateFrame("Frame",nil,content);m:SetAllPoints();c.main=m
         local fish=content:CreateTexture(nil,"BACKGROUND",nil,0)
-        fish:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\AnglingFishSketch.png")
+        fish:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\AnglingFishSketch.png")
         fish:SetSize(296,296)
         fish:SetTexCoord(24/320,1,0,296/320)
         fish:SetPoint("BOTTOMLEFT",content,"BOTTOMLEFT",6,16)
@@ -454,7 +454,7 @@ function ns.CreateAnglingBook(journal,tracking,shell)
             local strip=content:CreateTexture(nil,"BACKGROUND",nil,4)
             strip:SetPoint("BOTTOMLEFT",content,"BOTTOMLEFT",x,y)
             strip:SetSize(width,height)
-            strip:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
+            strip:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
             strip:SetAlpha(alpha)
             shell:AddBackgroundLayer(strip,0.504,0.504,0.48888)
             fades[#fades+1]={texture=strip,x=x,y=y,width=width,height=height}
@@ -610,7 +610,7 @@ function ns.CreateAnglingBook(journal,tracking,shell)
         m.notesPaper=m.notesOverlay:CreateTexture(nil,"BACKGROUND")
         m.notesPaper:SetPoint("TOPLEFT",m.notesOverlay,"TOPLEFT",-10,4)
         m.notesPaper:SetPoint("BOTTOMRIGHT",m.notesOverlay,"BOTTOMRIGHT",10,-6)
-        m.notesPaper:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png");m.notesPaper:SetDesaturated(true)
+        m.notesPaper:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png");m.notesPaper:SetDesaturated(true)
         shell:AddBackgroundLayer(m.notesPaper,0.17,0.17,0.17,true)
         for _,edge in ipairs({{"TOPLEFT","TOPRIGHT",true},{"BOTTOMLEFT","BOTTOMRIGHT",true},{"TOPLEFT","BOTTOMLEFT",false},{"TOPRIGHT","BOTTOMRIGHT",false}}) do
             local border=m.notesOverlay:CreateTexture(nil,"OVERLAY")
@@ -670,7 +670,7 @@ function ns.CreateAnglingBook(journal,tracking,shell)
         c:Refresh();m.details:SetVerticalScroll(s.detailScroll or 0)
         if journal.readOnly then c:Message("Newer Almanac schema: read-only; saved data is untouched.") end
     end
-    shell:RegisterSection("angling",{title="Angler’s Almanac",icon="Interface\\Icons\\Trade_Fishing",frameName="AzerothFieldbookAnglingSection",build=build,
+    shell:RegisterSection("angling",{title="Angler’s Almanac",icon="Interface\\Icons\\Trade_Fishing",frameName="ForeverFieldbookAnglingSection",build=build,
         help=A.VISION.."\n\n|cffffd100Waters, Pool Types, Catches|r\nBrowse fishing places under Waters, known pools under Pool Types, or items under Catches. Search names, zones and notes, and use the funnel beside search to narrow the list. Sources / spots shows where a selected catch was recorded; map pins select remembered places.\n\n"..
             "|cffffd100Fishing observations|r\nCollected, readable fishing loot records automatically, even with the Almanac closed. Catches with no assigned source stay unclassified. Assign selected pool and Assign open water label future catches with your chosen session source; that choice is your assertion, not automatic identification. Movement, zone changes, other casts or a long pause clear the assignment.\n\n"..
             "|cffffd100Discovery and deletion|r\nHover a recognizable pool tooltip to record a zone sighting. This adds no coordinates and does not assign catches to that pool. Use Pool sighting if the tooltip is not recognized. Delete beside Share hides the selected entry on the current page. A new observation can rediscover it immediately; deletion never blacklists a record. Choose Filters > Show > Removed, select the entry and use Restore to bring it back manually. Catch history is retained for all deleted entries.\n\n"..
@@ -685,8 +685,8 @@ function ns.CreateAnglingBook(journal,tracking,shell)
     return c
 end
 function ns.InitializeAngling(shell)
-    if type(AzerothFieldbookAnglingDB)~="table" then AzerothFieldbookAnglingDB={} end
-    local storage=ns.SelectSectionStorage and ns.SelectSectionStorage("angling",AzerothFieldbookAnglingDB) or AzerothFieldbookAnglingDB
+    if type(ForeverFieldbookAnglingDB)~="table" then ForeverFieldbookAnglingDB={} end
+    local storage=ns.SelectSectionStorage and ns.SelectSectionStorage("angling",ForeverFieldbookAnglingDB) or ForeverFieldbookAnglingDB
     local journal=ns.CreateAnglingJournal(storage)
     local tracking=ns.CreateAnglingTracking(journal)
     return ns.CreateAnglingBook(journal,tracking,shell)

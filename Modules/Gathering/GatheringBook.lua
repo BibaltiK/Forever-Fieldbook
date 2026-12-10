@@ -131,7 +131,7 @@ end
     local filterFonts={}
     local function filterFont(base)
         if not filterFonts[base] then
-            local name="AzerothFieldbookGatheringFilter"..base
+            local name="ForeverFieldbookGatheringFilter"..base
             local font=CreateFont(name)
             font:CopyFontObject(_G[base])
             local path,size,flags=font:GetFont()
@@ -295,7 +295,7 @@ function ns.CreateGatheringBook(journal,shell)
         end
         book.entryCount:SetCounts(#journal:List(),#rows)
         book.noMatches:SetShown(#rows==0)
-        book.noMatches:SetText(journal.readOnly and "Saved by a newer addon version.\nUpdate Azeroth Fieldbook Rework to view this journal.\nYour data has been left untouched."
+        book.noMatches:SetText(journal.readOnly and "Saved by a newer addon version.\nUpdate Forever Fieldbook to view this journal.\nYour data has been left untouched."
             or next(journal.entries) and "No matching entries.\nTry clearing your filters."
             or "No herbs or minerals recorded yet.")
         local entry=selected and journal.entries[selected]
@@ -411,7 +411,7 @@ function ns.CreateGatheringBook(journal,shell)
         book=content;controller.frame=book
         -- Match the Bestiary's lower-left parchment illustration treatment.
         local mill=content:CreateTexture(nil,"BACKGROUND",nil,3)
-        mill:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\GatheringTwilightJasmine.png")
+        mill:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\GatheringTwilightJasmine.png")
         -- Let the full sprig extend below the page, cropping at the paper inset.
         mill:SetSize(281,284)
         mill:SetPoint("BOTTOMLEFT",content,"BOTTOMLEFT",6,6)
@@ -425,7 +425,7 @@ function ns.CreateGatheringBook(journal,shell)
             local strip=content:CreateTexture(nil,"BACKGROUND",nil,4)
             strip:SetPoint("BOTTOMLEFT",content,"BOTTOMLEFT",x,y)
             strip:SetSize(width,height)
-            strip:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
+            strip:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
             strip:SetAlpha(alpha)
             shell:AddBackgroundLayer(strip,0.504,0.504,0.48888)
             fades[#fades+1]={texture=strip,x=x,y=y,width=width,height=height}
@@ -449,7 +449,7 @@ function ns.CreateGatheringBook(journal,shell)
         book.jasmineCornerFade=ui.IllustrationCornerFade(content,shell,6)
         -- Large mining sketch nestles into the opposite parchment corner.
         local pick=content:CreateTexture(nil,"BACKGROUND",nil,3)
-        pick:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\GatheringMiningPickSketch.png")
+        pick:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\GatheringMiningPickSketch.png")
         pick:SetSize(380,380)
         pick:SetPoint("BOTTOMRIGHT",content,"BOTTOMRIGHT",-6,6)
         pick:SetAlpha(0.33)
@@ -460,7 +460,7 @@ function ns.CreateGatheringBook(journal,shell)
             local strip=content:CreateTexture(nil,"BACKGROUND",nil,4)
             strip:SetPoint("BOTTOMRIGHT",content,"BOTTOMRIGHT",-6-offset,y)
             strip:SetSize(width,height)
-            strip:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
+            strip:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
             strip:SetAlpha(alpha)
             shell:AddBackgroundLayer(strip,0.504,0.504,0.48888)
             pickFades[#pickFades+1]={texture=strip,offset=offset,y=y,width=width,height=height}
@@ -530,7 +530,7 @@ function ns.CreateGatheringBook(journal,shell)
         book.searchClear=book.search.clearButton
         book.searchPlaceholder=book.search.placeholder
         book.search:HookScript("OnTextChanged",function() offset=0;refresh() end)
-        local dismiss=CreateFrame("Button","AzerothFieldbookGatheringSortMenu",UIParent)
+        local dismiss=CreateFrame("Button","ForeverFieldbookGatheringSortMenu",UIParent)
         dismiss:SetAllPoints(UIParent);dismiss:SetFrameStrata("FULLSCREEN_DIALOG");dismiss:SetToplevel(true)
         dismiss:SetScript("OnShow",function(self) self:SetScale(shell:GetFrame():GetScale());self:Raise() end)
         dismiss:EnableMouse(true);dismiss:SetScript("OnClick",function(self) self:Hide() end)
@@ -579,7 +579,7 @@ function ns.CreateGatheringBook(journal,shell)
         end)
         book.sortButton:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
         menu:SetPoint("TOPRIGHT",book.sortButton,"BOTTOMRIGHT",0,-4);dismiss:Hide();book.sortMenu=dismiss
-        if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="AzerothFieldbookGatheringSortMenu" end
+        if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="ForeverFieldbookGatheringSortMenu" end
         book.rows={}
         book.resourceScrollBar=CreateFrame("Slider",nil,book,"UIPanelScrollBarTemplate")
         book.resourceScrollBar:SetPoint("TOPLEFT",282,-156);book.resourceScrollBar:SetSize(14,454)
@@ -829,7 +829,7 @@ function ns.CreateGatheringBook(journal,shell)
             "|cffffd1004. Review locations|r\nClick a zone under Locations to see recorded interaction positions. Green dots mark herbs; gold dots mark minerals. Hover a dot for coordinates. These are approximate player positions, not proof that a node is currently available. Hover-only discoveries have no dots.\n\n"..
             "|cffffd1005. Map display|r\nEnable Show nodes on world map or Show nodes on minimap to see recorded positions while travelling. Both start off. These maps show a selection of recent or nearby positions; use an entry's Locations view to review its stored positions.\n\n"..
             "|cffffd1006. Field notes|r\nWrite a note and click Save notes. Observed loot records readable drops linked to completed gathers; its stack ranges describe past observations, not guaranteed yields.\n\nAccount-wide tracking in Options applies to this journal too. It starts on; turn it off to use this character's separate journal after /reload. Gathering records are separate from Bestiary resets, backups and sharing.",
-        frameName="AzerothFieldbookGatheringSection",build=build,onOpen=function() refresh(true) end})
+        frameName="ForeverFieldbookGatheringSection",build=build,onOpen=function() refresh(true) end})
     function controller:OpenAtMouseover()
         local id=self.tracking and self.tracking:DiscoverAtMouseover()
         if not id or not journal.entries[id] then return false end
@@ -857,8 +857,8 @@ function ns.CreateGatheringBook(journal,shell)
 end
 
 function ns.InitializeGathering(shell,getBrightness)
-    if type(AzerothFieldbookGatheringDB)~="table" then AzerothFieldbookGatheringDB={} end
-    local storage=ns.SelectSectionStorage and ns.SelectSectionStorage("gathering",AzerothFieldbookGatheringDB) or AzerothFieldbookGatheringDB
+    if type(ForeverFieldbookGatheringDB)~="table" then ForeverFieldbookGatheringDB={} end
+    local storage=ns.SelectSectionStorage and ns.SelectSectionStorage("gathering",ForeverFieldbookGatheringDB) or ForeverFieldbookGatheringDB
     local journal=ns.CreateGatheringJournal(storage,getBrightness)
     local controller=ns.CreateGatheringBook(journal,shell)
     controller.tracking=ns.CreateGatheringTracking(journal)

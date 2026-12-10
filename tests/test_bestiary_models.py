@@ -38,7 +38,7 @@ class BestiaryModelTests(unittest.TestCase):
             local entry=j:Ensure(264149,false,'Unstable Mana Rift')
             entry.personalEncountered=false
             local controller=ns.CreateBestiaryBook(j);controller:Toggle()
-            local section=AzerothFieldbookBestiarySection
+            local section=ForeverFieldbookBestiarySection
             local model=section.model
             local calls=0
             function model:SetModel(file)
@@ -72,7 +72,7 @@ class BestiaryModelTests(unittest.TestCase):
             function SetPortraitTextureFromCreatureDisplayID(texture,id) texture.appearance=id;texture:SetTexture(id) end
             j=ns.CreateBestiaryJournal({},function() return npcID end)
             c=ns.CreateBestiaryBook(j);c:OpenAtUnit('target')
-            local section=AzerothFieldbookBestiarySection
+            local section=ForeverFieldbookBestiarySection
             assert(section.portrait:IsShown() and not section.portraitUnknown:IsShown())
             assert(section.indexCount:GetText()=='* Unlocked')
             local rumours=j.GetRumours
@@ -149,7 +149,7 @@ class BestiaryModelTests(unittest.TestCase):
             local normal=j:Ensure(4,false,'D Normal')
             normal.levelMin,normal.levelMax=10,10
             local book=ns.CreateBestiaryBook(j);book:Toggle()
-            local section=AzerothFieldbookBestiarySection
+            local section=ForeverFieldbookBestiarySection
             local row=section.rows[1]
             assert(row.rankIcon:IsShown() and row.rankIcon.atlas=='nameplates-icon-elite-gold')
             assert(row.killReward:IsShown() and row.rankIcon.point[4]==-24)
@@ -181,7 +181,7 @@ class BestiaryModelTests(unittest.TestCase):
             function UnitName(unit) return string.format('%s %02d',npcID<=20 and 'Alpha' or 'Beta',npcID) end
             for i=1,40 do npcID=i;j:Observe('target') end
             controller=ns.CreateBestiaryBook(j);controller:Toggle()
-            local section=AzerothFieldbookBestiarySection
+            local section=ForeverFieldbookBestiarySection
             section.letterButtons[2].scripts.OnClick()
             assert(section.rows[1].id==21)
             assert(section.creatureScrollBar:GetValue()==20)
@@ -209,7 +209,7 @@ class BestiaryModelTests(unittest.TestCase):
             npcID=41;j:Observe('target');npcID=42;j:Observe('target')
             controller=ns.CreateBestiaryBook(j)
             npcID=nil;controller:Toggle()
-            local section=AzerothFieldbookBestiarySection
+            local section=ForeverFieldbookBestiarySection
             assert(section.modelEntryID==nil)
             controller:Toggle();npcID=999;controller:Toggle()
             assert(section.modelEntryID==nil and j.entries[999]==nil)
@@ -228,7 +228,7 @@ class BestiaryModelTests(unittest.TestCase):
         lua.execute('''
             j=ns.CreateBestiaryJournal({},function() return npcID end)
             controller=ns.CreateBestiaryBook(j);controller:OpenAtUnit('target')
-            section=AzerothFieldbookBestiarySection
+            section=ForeverFieldbookBestiarySection
             model=section.model; requests={}; clears=0
             function model:ClearModel()
                 assert(self.alpha==0, 'previous appearance must be concealed before clearing')
@@ -316,7 +316,7 @@ class BestiaryModelTests(unittest.TestCase):
             function SetPortraitTextureFromCreatureDisplayID(texture,id) texture:SetTexture(id) end
             j=ns.CreateBestiaryJournal({},function() return npcID end)
             c=ns.CreateBestiaryBook(j);c:OpenAtUnit('target')
-            local section=AzerothFieldbookBestiarySection
+            local section=ForeverFieldbookBestiarySection
             local model=section.model
             assert(section.portrait:GetTexture()==42 and section.portrait:IsShown())
             silent=true;npcID=43;c:OpenAtUnit('target')
@@ -362,7 +362,7 @@ class BestiaryModelTests(unittest.TestCase):
         lua.execute('''
             j=ns.CreateBestiaryJournal({},function() return npcID end)
             c=ns.CreateBestiaryBook(j);c:OpenAtUnit('target')
-            local section=AzerothFieldbookBestiarySection
+            local section=ForeverFieldbookBestiarySection
             local model=section.model;local requests=0
             function model:SetCreature(id)
                 assert(id==42);requests=requests+1
@@ -386,7 +386,7 @@ class BestiaryModelTests(unittest.TestCase):
         lua.execute('''
             j=ns.CreateBestiaryJournal({},function() return npcID end)
             c=ns.CreateBestiaryBook(j);c:OpenAtUnit('target')
-            local section=AzerothFieldbookBestiarySection
+            local section=ForeverFieldbookBestiarySection
             local model=section.model;local fallback=0
             function model:SetCreature(id) fallback=fallback+1 end
             function model:SetUnit(unit) self:LoadScene(42,0);self.scripts.OnModelLoaded(self) end
@@ -411,7 +411,7 @@ class BestiaryModelTests(unittest.TestCase):
             local ids={target=42,mouseover=42}
             j=ns.CreateBestiaryJournal({},function(unit) return ids[unit] end)
             c=ns.CreateBestiaryBook(j);c:OpenAtUnit('target')
-            local section=AzerothFieldbookBestiarySection
+            local section=ForeverFieldbookBestiarySection
             local model=section.model;local units={};local fallback=0
             function model:SetUnit(unit)
                 units[#units+1]=unit

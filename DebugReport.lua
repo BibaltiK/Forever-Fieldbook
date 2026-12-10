@@ -142,8 +142,8 @@ end
 
 function ns.ShowDebugReport(report)
     if not panel then
-        panel = CreateFrame("Frame", "AzerothFieldbookDebugReport", UIParent, "BackdropTemplate")
-        panel:SetSize(740, 540); panel:SetPoint("CENTER", AzerothFieldbookBestiary or UIParent, "CENTER")
+        panel = CreateFrame("Frame", "ForeverFieldbookDebugReport", UIParent, "BackdropTemplate")
+        panel:SetSize(740, 540); panel:SetPoint("CENTER", ForeverFieldbookBestiary or UIParent, "CENTER")
         panel:SetFrameStrata("MEDIUM"); panel:SetToplevel(true); panel:SetClampedToScreen(true)
         panel:SetMovable(true); panel:EnableMouse(true); panel:RegisterForDrag("LeftButton")
         panel:SetScript("OnDragStart", panel.StartMoving)
@@ -151,7 +151,7 @@ function ns.ShowDebugReport(report)
         panel:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8", edgeFile="Interface\\Tooltips\\UI-Tooltip-Border", edgeSize=16})
         panel:SetBackdropColor(0.04, 0.04, 0.04, 0.97)
         local title = panel:CreateFontString(nil, "OVERLAY", textFont("GameFontNormalLarge"))
-        title:SetPoint("TOPLEFT", 18, -18); title:SetText("Azeroth Fieldbook Rework — Debug report")
+        title:SetPoint("TOPLEFT", 18, -18); title:SetText("Forever Fieldbook — Debug report")
         local hint = panel:CreateFontString(nil, "OVERLAY", textFont("GameFontHighlightSmall"))
         hint:SetPoint("TOPLEFT", 18, -43)
         hint:SetText("Press Ctrl+C to copy the selected report. Run /fieldbook debug again to refresh.")
@@ -179,13 +179,13 @@ function ns.ShowDebugReport(report)
         close:SetSize(100, 24); close:SetPoint("BOTTOMRIGHT", -18, 17); close:SetText("Close")
         close:SetScript("OnClick", function() panel:Hide() end)
         panel:SetScript("OnHide", function() edit:ClearFocus(); panel:StopMovingOrSizing() end)
-        if UISpecialFrames then UISpecialFrames[#UISpecialFrames + 1] = "AzerothFieldbookDebugReport" end
+        if UISpecialFrames then UISpecialFrames[#UISpecialFrames + 1] = "ForeverFieldbookDebugReport" end
         if UIParent.GetWidth and UIParent.GetHeight then
             panel:SetScale(math.min(1, (UIParent:GetWidth()-30)/740, (UIParent:GetHeight()-30)/540))
         end
         if ns.WindowFocus then ns.WindowFocus:Register(panel) end
     end
-    if ns.UIScale then ns.UIScale:Register(panel,"AzerothFieldbookDebugReport") end
+    if ns.UIScale then ns.UIScale:Register(panel,"ForeverFieldbookDebugReport") end
     panel:Show()
     panel:Raise()
     edit:SetText(report); edit:SetCursorPosition(0)

@@ -9,9 +9,9 @@ from ledger_test_harness import new_ledger
 
 
 def account(lua):
-    lua.execute(lua_path('AccountSections.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+    lua.execute(lua_path('AccountSections.lua').read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
     lua.execute('''
-        AzerothFieldbookAccountDB={}
+        ForeverFieldbookAccountDB={}
         function scope(key,on)
             ns.InitializeSectionTracking({accountTrackingKey=key,accountWideTracking=on~=false})
         end
@@ -27,10 +27,10 @@ class AccountSectionTests(unittest.TestCase):
             with self.subTest(section=name):
                 lua=factory();account(lua)
                 lua.execute(f'''
-                    AzerothFieldbook{name}DB={{}}
+                    ForeverFieldbook{name}DB={{}}
                     local controller=ns.Initialize{name}(ns.CreateFieldbookShell())
-                    local shared=AzerothFieldbookAccountDB.sections.{name.lower()}
-                    assert(shared and shared~=AzerothFieldbook{name}DB)
+                    local shared=ForeverFieldbookAccountDB.sections.{name.lower()}
+                    assert(shared and shared~=ForeverFieldbook{name}DB)
                     assert(ns.ActiveSectionStores.{name.lower()}==shared)
                     local journal=controller.journal
                     assert(journal and (journal.db==shared or journal.saved==shared or journal.entries==shared.entries))
@@ -60,7 +60,7 @@ class AccountSectionTests(unittest.TestCase):
             scope(2);assert(ns.SelectSectionStorage('gathering',b).entries[key].interactions==7)
             scope(2,false);assert(ns.SelectSectionStorage('gathering',b)==b)
             scope(2);assert(ns.SelectSectionStorage('gathering',b).entries[key].interactions==7)
-            assert(AzerothFieldbookAccountDB.bestiary==nil)
+            assert(ForeverFieldbookAccountDB.bestiary==nil)
         ''')
 
     def test_atlas_conflicting_ids_keep_connections(self):
@@ -176,7 +176,7 @@ class AccountSectionTests(unittest.TestCase):
                 lua.execute('''
                     local future={schema=99,entries={futureRecord={keep=true}},futureSettings={keep=true}}
                     local entries,record=future.entries,future.entries.futureRecord
-                    AzerothFieldbookGatheringDB=future
+                    ForeverFieldbookGatheringDB=future
                     local shell=ns.CreateFieldbookShell()
                     local controller=ns.InitializeGathering(shell)
                     journal=controller.journal;tracker=controller.tracking
@@ -194,7 +194,7 @@ class AccountSectionTests(unittest.TestCase):
                     assert(future.schema==99 and future.entries==entries and entries.futureRecord==record)
                     assert(record.keep and size(entries)==1 and size(record)==1 and size(future)==3)
                     assert(future.futureSettings.keep and size(future.futureSettings)==1)
-                    assert(not AzerothFieldbookAccountDB.sections or not AzerothFieldbookAccountDB.sections.gathering)
+                    assert(not ForeverFieldbookAccountDB.sections or not ForeverFieldbookAccountDB.sections.gathering)
                     local again=ns.CreateGatheringJournal(future)
                     assert(again.readOnly and future.schema==99 and entries.futureRecord==record)
                 ''')
@@ -245,8 +245,8 @@ class AccountSectionTests(unittest.TestCase):
         lua.execute('''
             local future={schema=99,secretHistory={keep=true}}
             assert(ns.SelectSectionStorage('angling',future)==future)
-            assert(future.secretHistory.keep and not AzerothFieldbookAccountDB.sections.angling)
-            assert(not AzerothFieldbookAccountDB.sectionImports.angling[1])
+            assert(future.secretHistory.keep and not ForeverFieldbookAccountDB.sections.angling)
+            assert(not ForeverFieldbookAccountDB.sectionImports.angling[1])
         ''')
 
 if __name__=='__main__':

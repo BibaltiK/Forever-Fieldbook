@@ -30,7 +30,7 @@ class MapBrightnessTests(unittest.TestCase):
         for name in ['LocationGeometry.lua', 'BestiaryJournal.lua', 'CreatureLocationsWindow.lua', 'GatheringLocationsWindow.lua',
                      'AnglingJournal.lua', 'AnglingMap.lua', 'LedgerJournal.lua', 'LedgerMap.lua',
                      'TreasureJournal.lua', 'TreasureMap.lua', 'LoreJournal.lua', 'LoreMap.lua']:
-            lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+            lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         lua.execute('''
             db={};j.state.mapBrightness=.5
             ns.MapBrightness:Initialize(db,saved)

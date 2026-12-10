@@ -151,7 +151,7 @@ class TranslationUITests(unittest.TestCase):
         ''')
 
     def test_translation_of_received_page_and_report_reader(self):
-        self.lua.execute(lua_path('LoreReports.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', self.lua.globals().ns)
+        self.lua.execute(lua_path('LoreReports.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', self.lua.globals().ns)
         self.lua.execute('''
             local e=writing();local R=ns.LoreReports
             local report=assert(R.Build(j,e.id));local other=ns.CreateLoreJournal({})

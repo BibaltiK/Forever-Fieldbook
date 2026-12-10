@@ -136,7 +136,7 @@ class KillAttribution(unittest.TestCase):
                 fire('UNIT_DIED',victim); tick(); fire('UNIT_DIED',victim)
             end
             assert(kills()==101 and points()==7)
-            fire('ADDON_LOADED','AzerothFieldbook'); tick(); fire('UNIT_DIED',victim)
+            fire('ADDON_LOADED','ForeverFieldbook'); tick(); fire('UNIT_DIED',victim)
             assert(kills()==101 and points()==7)
         ''')
         self.assertEqual(lua.eval('output()').count('100 kills!!!'), 1)
@@ -154,7 +154,7 @@ class KillAttribution(unittest.TestCase):
         lua = new_client()
         lua.execute(r'''
             beginKill('one'); finishKill()
-            entry=AzerothFieldbookDB.bestiary.entries[42]
+            entry=ForeverFieldbookDB.bestiary.entries[42]
             entry.confirmed=true
             beginKill('two'); units.target.name='Changed name'; finishKill()
             for i=3,24 do beginKill('spawn'..i); finishKill() end
@@ -182,13 +182,13 @@ class KillAttribution(unittest.TestCase):
         lua = new_client()
         lua.execute(r'''
             for i=1,100 do beginKill('old'..i); finishKill() end
-            local ledger=AzerothFieldbookDB.bestiary.points
+            local ledger=ForeverFieldbookDB.bestiary.points
             ledger.credits[42].killPoints=3; ledger.earned=4; ledger.spent=2
-            for i=1,3 do fire('ADDON_LOADED','AzerothFieldbook') end
+            for i=1,3 do fire('ADDON_LOADED','ForeverFieldbook') end
             assert(kills()==100 and points()==8 and ledger.credits[42].killPoints==7)
             assert(ledger.spent==2, 'existing spending is preserved')
             -- Deleting and earning the same tiers again cannot pay again.
-            AzerothFieldbookDB.bestiary.entries[42]=nil
+            ForeverFieldbookDB.bestiary.entries[42]=nil
             for i=1,100 do beginKill('new'..i); finishKill() end
             assert(points()==8 and kills()==100)
         ''')
@@ -197,9 +197,9 @@ class KillAttribution(unittest.TestCase):
         lua = new_client()
         lua.execute(r'''
             for i=1,2 do beginKill('old'..i); finishKill() end
-            local ledger=AzerothFieldbookDB.bestiary.points
+            local ledger=ForeverFieldbookDB.bestiary.points
             ledger.credits[42].killPoints=1; ledger.earned=2
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             assert(kills()==2 and points()==2)
             messages={}
             for i=3,25 do beginKill('new'..i); finishKill() end
@@ -307,15 +307,15 @@ class KillAttribution(unittest.TestCase):
         lua.execute(r'''
             beginKill('savedFirst'); finishKill()
             victim=beginKill('saved'); finishKill()
-            saved=AzerothFieldbookDB
+            saved=ForeverFieldbookDB
             saved.bestiary.points.spent=1
             saved.bestiary.entries[42].notes='Keep my notes'
             for i=1,3 do
-                fire('ADDON_LOADED','AzerothFieldbook')
+                fire('ADDON_LOADED','ForeverFieldbook')
                 tick(); fire('PARTY_KILL',UnitGUID('player'),victim); fire('UNIT_DIED',victim)
             end
         ''')
-        self.assertTrue(lua.eval('saved==AzerothFieldbookDB'))
+        self.assertTrue(lua.eval('saved==ForeverFieldbookDB'))
         self.assertEqual(lua.eval('kills()'), 2)
         self.assertEqual(lua.eval('points()'), 1)
         self.assertEqual(lua.eval('saved.bestiary.points.spent'), 1)
@@ -327,9 +327,9 @@ class KillAttribution(unittest.TestCase):
         lua = new_client()
         lua.execute(r'''
             for i=1,520 do beginKill('spawn'..i); finishKill() end
-            assert(#AzerothFieldbookDB.bestiary.recentKills==512)
-            assert(#AzerothFieldbookDB.bestiary.points.credits[42].killGUIDs==16)
-            fire('ADDON_LOADED','AzerothFieldbook')
+            assert(#ForeverFieldbookDB.bestiary.recentKills==512)
+            assert(#ForeverFieldbookDB.bestiary.points.credits[42].killGUIDs==16)
+            fire('ADDON_LOADED','ForeverFieldbook')
             units.target=spawn('spawn1',true)
             fire('PLAYER_TARGET_CHANGED'); tick()
             fire('PARTY_KILL',UnitGUID('player'),units.target.guid)
@@ -344,7 +344,7 @@ class KillAttribution(unittest.TestCase):
             -- An entry imported or retained from history is identity, not a
             -- personally observed living instance. Existing sharing suite tests
             -- actual import transactions and point-ledger migration separately.
-            AzerothFieldbookDB.bestiary.entries[42]={id=42,kills=0,confirmed=true}
+            ForeverFieldbookDB.bestiary.entries[42]={id=42,kills=0,confirmed=true}
             units.target=spawn('imported',true)
             fire('PARTY_KILL',UnitGUID('player'),units.target.guid)
             fire('UNIT_DIED',units.target.guid)

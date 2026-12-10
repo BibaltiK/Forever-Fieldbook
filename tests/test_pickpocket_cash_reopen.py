@@ -13,10 +13,10 @@ class PickpocketCashReopen(unittest.TestCase):
                      'expired_reopen', 'item_window', 'unreadable'):
             with self.subTest(mode=mode):
                 lua = new_ledger()
-                lua.execute(lua_path('BestiaryLoot.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+                lua.execute(lua_path('BestiaryLoot.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
                 lua.globals().mode = mode
                 lua.execute(r"""
-                    AzerothFieldbookLedgerDB={};balance=1000;now=770974.246
+                    ForeverFieldbookLedgerDB={};balance=1000;now=770974.246
                     function GetMoney() return balance end
                     function GetTime() return now end
                     GOLD_AMOUNT='%d Gold';SILVER_AMOUNT='%d Silver';COPPER_AMOUNT='%d Copper'
@@ -67,7 +67,7 @@ class PickpocketCashReopen(unittest.TestCase):
                     if mode~='taken' then balance=balance+2;fire('PLAYER_MONEY') end
                     now=now+1.045 -- Chat trails close grace; balance must already own evidence.
                     fire('CHAT_MSG_MONEY','You loot 2 Copper');flush()
-                    local cash=AzerothFieldbookLedgerDB.cashFlow
+                    local cash=ForeverFieldbookLedgerDB.cashFlow
                     local matched=mode=='native' or mode=='reopen' or mode=='failed_repeat'
                         or mode=='interrupted_repeat' or mode=='taken'
                     assert(#cash.entries==1 and cash.income==2 and cash.entries[1].amount==2)

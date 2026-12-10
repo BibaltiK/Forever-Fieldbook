@@ -55,7 +55,7 @@ function ns.CreateGatheringJournal(saved,getBrightness)
         end end
         if found then return found end
         -- Account-created links may return to a retained contributing personal record.
-        local account=AzerothFieldbookAccountDB
+        local account=ForeverFieldbookAccountDB
         local shared=account and account.sections and account.sections.gathering
         if not shared or shared==saved then return end
         local target

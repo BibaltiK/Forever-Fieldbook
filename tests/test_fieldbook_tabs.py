@@ -177,7 +177,7 @@ class FieldbookTabsTests(unittest.TestCase):
         self.lua.execute('''
             npcID=42;journal:Observe('target')
             shell:Toggle()
-            local content=AzerothFieldbookBestiarySection
+            local content=ForeverFieldbookBestiarySection
             assert(content.modelEntryID==42,'First opening should use the known target')
             local title=content.title:GetText()
             assert(title~='A field guide of your own')
@@ -262,7 +262,7 @@ class FieldbookTabsTests(unittest.TestCase):
         lua=new_client()
         lua.execute('''
             directions={}
-            AzerothFieldbookNextEntry();AzerothFieldbookPreviousEntry()
+            ForeverFieldbookNextEntry();ForeverFieldbookPreviousEntry()
             shellToggles=0
             pageDirections={}
             ns.CreateFieldbookShell=function() return {Toggle=function() shellToggles=shellToggles+1 end,
@@ -271,7 +271,7 @@ class FieldbookTabsTests(unittest.TestCase):
                 directions[#directions+1]=direction;return true end,
                 Toggle=function() error('binding must toggle the shared shell') end,
                 OpenAtUnit=function(_,unit) openedUnit=unit end} end
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
         ''')
         nodes=list(ET.parse(ROOT/'Bindings.xml').getroot())
         self.assertEqual(len(nodes),9)
@@ -280,7 +280,7 @@ class FieldbookTabsTests(unittest.TestCase):
             self.assertNotIn('header',node.attrib,'legacy headers create synthetic binding rows')
             self.assertFalse(node.attrib['name'].startswith('HEADER'))
         bindings={node.attrib['name']:node.text for node in nodes}
-        lua.execute('atlasPoints=0;function AzerothFieldbookRecordAtlasPoint() atlasPoints=atlasPoints+1 end')
+        lua.execute('atlasPoints=0;function ForeverFieldbookRecordAtlasPoint() atlasPoints=atlasPoints+1 end')
         lua.execute(bindings['AZEROTHFIELDBOOK_ATLAS_POINT'])
         lua.execute('assert(atlasPoints==1)')
         lua.execute(bindings['CLASSICBESTIARY_NEXT_ENTRY'])
@@ -293,9 +293,9 @@ class FieldbookTabsTests(unittest.TestCase):
         lua.execute('assert(#directions==2 and directions[1]==1 and directions[2]==-1)')
         lua.execute("assert(shellToggles==1 and openedUnit=='mouseover')")
         self.lua.execute('''
-            assert(BINDING_HEADER_AZEROTHFIELDBOOK=='Azeroth Fieldbook Rework')
-            assert(BINDING_NAME_CLASSICBESTIARY_BOOK=='Toggle Azeroth Fieldbook Rework')
-            assert(BINDING_NAME_CLASSICBESTIARY_MOUSEOVER_BOOK=='Open Azeroth Fieldbook Rework at mouseover')
+            assert(BINDING_HEADER_AZEROTHFIELDBOOK=='Forever Fieldbook')
+            assert(BINDING_NAME_CLASSICBESTIARY_BOOK=='Toggle Forever Fieldbook')
+            assert(BINDING_NAME_CLASSICBESTIARY_MOUSEOVER_BOOK=='Open Forever Fieldbook at mouseover')
         ''')
 
     def test_page_navigation_wraps_in_display_order(self):
@@ -321,11 +321,11 @@ class FieldbookTabsTests(unittest.TestCase):
                 assert(unit=='mouseover');ledgerOpens=ledgerOpens+1;return knownContact end} end
             ns.CreateBestiaryBook=function() return {OpenAtUnit=function(_,unit)
                 assert(unit=='mouseover');bestiaryOpens=bestiaryOpens+1;return true end} end
-            fire('ADDON_LOADED','AzerothFieldbook')
-            assert(AzerothFieldbookOpenMouseover() and ledgerOpens==1 and bestiaryOpens==0)
-            knownContact=false;assert(AzerothFieldbookOpenMouseoverBestiary())
+            fire('ADDON_LOADED','ForeverFieldbook')
+            assert(ForeverFieldbookOpenMouseover() and ledgerOpens==1 and bestiaryOpens==0)
+            knownContact=false;assert(ForeverFieldbookOpenMouseoverBestiary())
             assert(ledgerOpens==2 and bestiaryOpens==1)
-            node=true;assert(AzerothFieldbookOpenMouseover())
+            node=true;assert(ForeverFieldbookOpenMouseover())
             assert(gatheringOpens==3 and ledgerOpens==2 and bestiaryOpens==1)
         ''')
 
@@ -337,7 +337,7 @@ class FieldbookTabsTests(unittest.TestCase):
                 e.category='Beast';e.levelMin=i;e.levelMax=i
             end
             shell:ShowSection('bestiary',{creatureID=1})
-            local section=AzerothFieldbookBestiarySection
+            local section=ForeverFieldbookBestiarySection
             assert(controller:CycleEntry(1) and section.title.text=='Animal 02')
             assert(controller:CycleEntry(-1) and section.title.text=='Animal 01')
             assert(controller:CycleEntry(-1) and section.title.text=='Animal 20')
@@ -437,7 +437,7 @@ class FieldbookTabsTests(unittest.TestCase):
             assert(shell:GetFrame()==nil,'registration stays lazy')
             shell:Toggle()
             local root=shell:GetFrame()
-            local content=AzerothFieldbookBestiarySection
+            local content=ForeverFieldbookBestiarySection
             assert(content.indexButton:GetFrameLevel()==root.titleIcon:GetFrameLevel()-1)
             for _,tab in ipairs(content.letterButtons) do
                 assert(tab:GetFrameLevel()==root.titleIcon:GetFrameLevel()-1)
@@ -497,7 +497,7 @@ class FieldbookTabsTests(unittest.TestCase):
         self.lua.execute('''
             for id=1,50 do npcID=id;journal:Observe('target') end
             npcID=22;controller:OpenAtUnit('target')
-            local content=AzerothFieldbookBestiarySection
+            local content=ForeverFieldbookBestiarySection
             local entry=journal.entries[22]
             for index=1,12 do entry.abilities[string.format('Ability %02d',index)]={state='confirmed',origin='Your note'} end
             content.typeButtons.Humanoid.scripts.OnClick()
@@ -527,21 +527,21 @@ class FieldbookTabsTests(unittest.TestCase):
         self.lua.execute('''
             controller:OpenAtUnit('target')
             local root=shell:GetFrame()
-            local content=AzerothFieldbookBestiarySection
+            local content=ForeverFieldbookBestiarySection
             root.helpButton.scripts.OnClick()
             content.damageButton.scripts.OnClick()
             content.creatureNotesButton.scripts.OnClick()
             content.rumoursButton.scripts.OnClick()
             content.backupWindow:Open(false)
             StaticPopup_Hide=function(name) hiddenPopup=name end
-            assert(AzerothFieldbookCreatureNotes:IsShown() and AzerothFieldbookRumours:IsShown())
+            assert(ForeverFieldbookCreatureNotes:IsShown() and ForeverFieldbookRumours:IsShown())
             click(2)
             assert(not shell.sections.bestiary.pages.help:IsShown() and not content.damageForm:IsShown())
-            assert(not AzerothFieldbookCreatureNotes:IsShown() and not AzerothFieldbookRumours:IsShown())
-            assert(not AzerothFieldbookBackups:IsShown() and hiddenPopup=='AZEROTHFIELDBOOK_BESTIARY_RESET_CONFIRM')
+            assert(not ForeverFieldbookCreatureNotes:IsShown() and not ForeverFieldbookRumours:IsShown())
+            assert(not ForeverFieldbookBackups:IsShown() and hiddenPopup=='AZEROTHFIELDBOOK_BESTIARY_RESET_CONFIRM')
             click(1);content.creatureNotesButton.scripts.OnClick()
-            AzerothFieldbookCreatureNotes.pinButton.scripts.OnClick()
-            click(2);assert(AzerothFieldbookCreatureNotes:IsShown(),'explicitly pinned utility remains independent')
+            ForeverFieldbookCreatureNotes.pinButton.scripts.OnClick()
+            click(2);assert(ForeverFieldbookCreatureNotes:IsShown(),'explicitly pinned utility remains independent')
         ''')
 
     def test_scale_changes_and_display_changes_include_the_whole_column(self):

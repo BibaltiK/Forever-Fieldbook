@@ -125,7 +125,7 @@ function ns.CreateComparisonWindow(journal,engine,ui)
     end
     local function build()
         if frame then return end
-        frame=ui.window("AzerothFieldbookCompare","Compare Bestiaries",606,784)
+        frame=ui.window("ForeverFieldbookCompare","Compare Bestiaries",606,784)
         frame.intro=pane(frame)
         frame.introText=ui.label(frame.intro,"",24,-58,406,"GameFontHighlight")
         frame.nameBox=edit(frame.intro,30,-118,388)
@@ -199,7 +199,7 @@ function ns.CreateComparisonWindow(journal,engine,ui)
             elapsed=elapsed+delta
             if elapsed>=1 then elapsed=0;refresh() end
         end)
-        if ns.WindowPositions then ns.WindowPositions:Register(frame,"AzerothFieldbookCompare") end
+        if ns.WindowPositions then ns.WindowPositions:Register(frame,"ForeverFieldbookCompare") end
     end
     local function showCell(widget,entry,quote,chosen,editable,verb)
         widget.owner:SetText(describe(entry))

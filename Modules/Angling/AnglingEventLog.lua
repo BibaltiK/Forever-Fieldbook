@@ -2,7 +2,7 @@ local _, ns = ...
 local A,U=ns.Angling,ns.FieldbookUI
 
 function ns.CreateAnglingEventLog(journal,shell)
-    local page,body=shell:CreatePage("AzerothFieldbookAnglingEventLog","Angler’s Almanac - Event log",65)
+    local page,body=shell:CreatePage("ForeverFieldbookAnglingEventLog","Angler’s Almanac - Event log",65)
     local text=U.Label(body,"",30,0,530,"GameFontHighlightSmall")
     text:SetWordWrap(true);text:SetNonSpaceWrap(false)
     local status=U.Label(page,"",0,0,220,"GameFontHighlightSmall")

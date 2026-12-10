@@ -18,18 +18,18 @@ class BlockedActionsTests(unittest.TestCase):
             function issecretvalue(v) return v=='SECRET' end
         ''')
         source = lua_path('BlockedActions.lua')
-        lua.execute(source.read_text(), 'AzerothFieldbook')
+        lua.execute(source.read_text(), 'ForeverFieldbook')
         lua.execute('''
             assert(registrations.ADDON_ACTION_BLOCKED and registrations.ADDON_ACTION_FORBIDDEN)
             dispatch(nil,'ADDON_ACTION_BLOCKED','OtherAddon','OtherCall')
-            dispatch(nil,'ADDON_ACTION_BLOCKED','AzerothFieldbook','SECRET')
+            dispatch(nil,'ADDON_ACTION_BLOCKED','ForeverFieldbook','SECRET')
             SlashCmdList.AZEROTHFIELDBOOKBLOCKED()
             assert(#output==1 and output[1]:match(': 0$'))
-            for i=1,25 do dispatch(nil,'ADDON_ACTION_BLOCKED','AzerothFieldbook','Call'..i) end
+            for i=1,25 do dispatch(nil,'ADDON_ACTION_BLOCKED','ForeverFieldbook','Call'..i) end
             output={};SlashCmdList.AZEROTHFIELDBOOKBLOCKED()
             assert(#output==21 and output[2]=='ADDON_ACTION_BLOCKED: Call6')
             assert(output[21]=='ADDON_ACTION_BLOCKED: Call25')
-            dispatch(nil,'ADDON_ACTION_FORBIDDEN','AzerothFieldbook','|bad\\ntext')
+            dispatch(nil,'ADDON_ACTION_FORBIDDEN','ForeverFieldbook','|bad\\ntext')
             output={};SlashCmdList.AZEROTHFIELDBOOKBLOCKED()
             assert(output[21]=='ADDON_ACTION_FORBIDDEN: bad text')
         ''')

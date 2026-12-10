@@ -9,7 +9,7 @@ class SortingTests(unittest.TestCase):
         lua = LuaRuntime(unpack_returned_tuples=True)
         lua.execute('ns={};db={}')
         for filename in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryJournal.lua']:
-            lua.execute(lua_path(filename).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+            lua.execute(lua_path(filename).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         lua.execute('''
             local j=ns.CreateBestiaryJournal(db,function() end)
             for id,name in ipairs({'Wolf','Skull B','Skull A','Shared unknown'}) do
@@ -30,7 +30,7 @@ class SortingTests(unittest.TestCase):
         lua = LuaRuntime(unpack_returned_tuples=True)
         lua.execute('ns={};db={}')
         for filename in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryJournal.lua']:
-            lua.execute(lua_path(filename).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+            lua.execute(lua_path(filename).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         lua.execute('''
             local j=ns.CreateBestiaryJournal(db,function() end)
             for id,name in ipairs({'zebra','Alpha','beta','Alpha'}) do

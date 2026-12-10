@@ -29,11 +29,11 @@ def validate_addon():
     for name in entries:
         lua.compile((ROOT / name.replace('\\', '/')).read_text(encoding='utf-8'), name=name)
     ET.parse(ROOT / 'Bindings.xml')
-    toc = (ROOT / 'Azeroth-Fieldbook-rework.toc').read_text(encoding='utf-8')
+    toc = (ROOT / 'Forever-Fieldbook.toc').read_text(encoding='utf-8')
     version = re.search(r'^## Version: (\S+)$', toc, re.MULTILINE).group(1)
     readme = (ROOT / 'README.md').read_text(encoding='utf-8')
     changelog = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
-    assert readme.startswith(f'# Azeroth Fieldbook Rework {version} '), 'README version mismatch'
+    assert readme.startswith(f'# Forever Fieldbook {version} '), 'README version mismatch'
     assert re.search(r'^## v(?:[0-9.]+ - v)?' + re.escape(version) + r'(?:\s|\-)', changelog, re.MULTILINE), 'Missing current changelog'
     tag = os.environ.get('GITHUB_REF', '')
     if tag.startswith('refs/tags/'):

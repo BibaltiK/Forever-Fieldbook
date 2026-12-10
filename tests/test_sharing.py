@@ -8,7 +8,7 @@ from lupa.lua51 import LuaRuntime
 
 root = Path(__file__).resolve().parents[1]
 lua = LuaRuntime(unpack_returned_tuples=True)
-lua.globals().buildVersion = re.search(r"^## Version: (\S+)", (root / "Azeroth-Fieldbook-rework.toc").read_text(encoding="utf-8"), re.MULTILINE).group(1)
+lua.globals().buildVersion = re.search(r"^## Version: (\S+)", (root / "Forever-Fieldbook.toc").read_text(encoding="utf-8"), re.MULTILINE).group(1)
 lua.execute(r'''
 ns={}; secret={}
 function issecretvalue(value) return rawequal(value,secret) end
@@ -26,7 +26,7 @@ function identify() return npcID end
 function eq(actual,expected,why) assert(actual==expected,(why or '')..': '..tostring(actual)..' ~= '..tostring(expected)) end
 ''')
 for name in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryJournal.lua', 'Sharing.lua']:
-    lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
 
 lua.execute(r'''
 S=ns.SharingReport

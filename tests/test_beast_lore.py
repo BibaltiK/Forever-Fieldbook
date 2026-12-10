@@ -20,7 +20,7 @@ def client():
         C_TooltipInfo={GetUnit=function() return {lines=rows} end}
     ''')
     for filename in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BeastLore.lua', 'BestiaryJournal.lua']:
-        lua.execute(lua_path(filename).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path(filename).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
     lua.execute('''
         db={};j=ns.CreateBestiaryJournal(db,identify)
         e=j:Ensure(42,true,'Forest Wolf');e.category='Beast'
@@ -50,7 +50,7 @@ class BeastLoreTests(unittest.TestCase):
             fire('UNIT_SPELLCAST_SUCCEEDED','player','Cast-lore',1462)
             lines[2]={leftText='Tameable'};lines[3]={leftText='Diet:',rightText='Meat'}
             tick()
-            local entry=AzerothFieldbookDB.bestiary.entries[42]
+            local entry=ForeverFieldbookDB.bestiary.entries[42]
             assert(entry.beastLore.rows[2].right=='Meat')
             assert(entry.beastLoreSource=='gameTooltip')
         ''')

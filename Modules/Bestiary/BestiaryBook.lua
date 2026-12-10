@@ -4,9 +4,9 @@ local defaultModelRotation = math.rad(25)
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
 -- Keep the copper circle at the calibrated elite position for every rank.
 local portraitHeaderX=314-(24+(-15*48/58-10-24)*1.20)
-BINDING_HEADER_AZEROTHFIELDBOOK = "Azeroth Fieldbook Rework"
-BINDING_NAME_CLASSICBESTIARY_BOOK = "Toggle Azeroth Fieldbook Rework"
-BINDING_NAME_CLASSICBESTIARY_MOUSEOVER_BOOK = "Open Azeroth Fieldbook Rework at mouseover"
+BINDING_HEADER_AZEROTHFIELDBOOK = "Forever Fieldbook"
+BINDING_NAME_CLASSICBESTIARY_BOOK = "Toggle Forever Fieldbook"
+BINDING_NAME_CLASSICBESTIARY_MOUSEOVER_BOOK = "Open Forever Fieldbook at mouseover"
 BINDING_NAME_CLASSICBESTIARY_NEXT_ENTRY = "Next Bestiary entry"
 BINDING_NAME_CLASSICBESTIARY_PREVIOUS_ENTRY = "Previous Bestiary entry"
 BINDING_NAME_AZEROTHFIELDBOOK_NEXT_PAGE = "Next Page"
@@ -84,10 +84,10 @@ local function createKillReward(parent,crownOffset)
     local function artwork(name,parts)
         local texture=reward:CreateTexture(nil,"ARTWORK")
         texture:SetAllPoints(reward)
-        texture:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\" .. name)
+        texture:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\" .. name)
         texture:SetVertexColor(1,0.82,0.14,1)
         local shadow=reward:CreateTexture(nil,"BACKGROUND")
-        shadow:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\" .. name)
+        shadow:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\" .. name)
         shadow:SetPoint("TOPLEFT",texture,"TOPLEFT",1,-1)
         shadow:SetPoint("BOTTOMRIGHT",texture,"BOTTOMRIGHT",1,-1)
         shadow:SetVertexColor(0,0,0,0.7)
@@ -385,7 +385,7 @@ local ink = { 0.75, 0.8, 0.8 }
     local filterFonts={}
     local function filterFont(base)
         if not filterFonts[base] then
-            local name="AzerothFieldbookFilter"..base
+            local name="ForeverFieldbookFilter"..base
             local font=CreateFont(name)
             font:CopyFontObject(_G[base])
             local path,size,flags=font:GetFont()
@@ -1431,7 +1431,7 @@ local ink = { 0.75, 0.8, 0.8 }
         local function addBackgroundLayer(...) shell:AddBackgroundLayer(...) end
         -- Rebuild from retained sources/layout with tests/composite_bestiary_art.py.
         local collage=book:CreateTexture(nil,"BACKGROUND",nil,3)
-        collage:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\BestiaryCollage.png")
+        collage:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\BestiaryCollage.png")
         collage:SetPoint("TOPLEFT",book,"TOPLEFT",0,0)
         collage:SetSize(960,740)
         collage:SetTexCoord(0,960/1024,0,740/1024)
@@ -1466,7 +1466,7 @@ local ink = { 0.75, 0.8, 0.8 }
         book.search:HookScript("OnTextChanged", function() offset=0; refreshSearchResults(book.search:GetText()=="") end)
         -- Keep the popup independent of book focus/strata changes. Its entire
         -- hierarchy must draw above nested row rewards and scrollbar buttons.
-        local sortDismiss=CreateFrame("Button","AzerothFieldbookSortMenu",UIParent)
+        local sortDismiss=CreateFrame("Button","ForeverFieldbookSortMenu",UIParent)
         sortDismiss:SetAllPoints(UIParent);sortDismiss:SetFrameStrata("FULLSCREEN_DIALOG")
         sortDismiss:SetToplevel(true)
         sortDismiss:SetScript("OnShow",function(self) self:SetScale(shell:GetFrame():GetScale());self:Raise() end)
@@ -1523,7 +1523,7 @@ local ink = { 0.75, 0.8, 0.8 }
         sortMenu:SetPoint("TOPLEFT",book.sortButton,"BOTTOMLEFT",0,0)
         book.sortMenu,book.sortChoices=sortDismiss,sortChoices
         sortDismiss:Hide()
-        if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="AzerothFieldbookSortMenu" end
+        if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="ForeverFieldbookSortMenu" end
         book.review = button(book, "Pending", 42, -543, 88, function()
             reviewOnly = not reviewOnly
             offset = 0; refresh(true)
@@ -2039,7 +2039,7 @@ local ink = { 0.75, 0.8, 0.8 }
         book.confirm:SetFrameLevel(detail:GetFrameLevel() + 5)
         -- One raster texture keeps the shackle, body and keyhole together.
         local lockIcon = book.confirm:CreateTexture(nil, "ARTWORK")
-        lockIcon:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\BestiaryLock.png")
+        lockIcon:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\BestiaryLock.png")
         lockIcon:SetTexCoord(8/32, 23/32, 7/32, 25/32)
         lockIcon:SetSize(15, 18)
         lockIcon:SetPoint("TOP", 0, -4)
@@ -2457,7 +2457,7 @@ local ink = { 0.75, 0.8, 0.8 }
         styleSelection(book.pickpocketButton,nil,true)
         book.pickpocketButton:Hide()
         -- Lore replaces the abilities view inside the page, using the same heading and footer bounds.
-        local beastLore=CreateFrame("Frame","AzerothFieldbookKnownBeastLore",detail)
+        local beastLore=CreateFrame("Frame","ForeverFieldbookKnownBeastLore",detail)
         beastLore:SetSize(593,389); beastLore:SetPoint("TOPLEFT",342,-325)
         beastLore:SetScript("OnHide",function(self) self.recipient:ClearFocus() end)
         label(beastLore,"Known Beast Lore",0,0,300,"GameFontNormalLarge"):SetTextColor(1,0.82,0.14)
@@ -2570,7 +2570,7 @@ local ink = { 0.75, 0.8, 0.8 }
         effectPicker:SetScript("OnHide",function(self) self:StopMovingOrSizing() end)
         local effectPaper=effectPicker:CreateTexture(nil,"BACKGROUND",nil,1)
         effectPaper:SetPoint("TOPLEFT",effectPicker,"TOPLEFT",6,-6); effectPaper:SetPoint("BOTTOMRIGHT",effectPicker,"BOTTOMRIGHT",-6,6)
-        effectPaper:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
+        effectPaper:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
         effectPaper:SetTexCoord(0,1,0,1)
         addBackgroundLayer(effectPaper, 0.504,0.504,0.48888)
         label(effectPicker,"Effects",25,-25,350,"GameFontNormalLarge"):SetTextColor(1,0.82,0.14)
@@ -2640,7 +2640,7 @@ local ink = { 0.75, 0.8, 0.8 }
             return picker
         end
 
-        local offensePicker=createObservationPicker("AzerothFieldbookBestiaryOffenses","Observed offenses","Select every magic school this creature has been observed casting.")
+        local offensePicker=createObservationPicker("ForeverFieldbookBestiaryOffenses","Observed offenses","Select every magic school this creature has been observed casting.")
         offensePicker.schoolButtons={}
         local refreshOffensePicker
         for i,school in ipairs(magicSchools) do
@@ -2667,7 +2667,7 @@ local ink = { 0.75, 0.8, 0.8 }
         offensePicker:HookScript("OnShow",refreshOffensePicker)
         offensePicker:Hide(); book.offensePicker=offensePicker; book.refreshOffensePicker=refreshOffensePicker
 
-        local defensePicker=createObservationPicker("AzerothFieldbookBestiaryDefenses","Observed defenses","Record observed defenses. [Type] means expected, not verified.\nUncheck expectations to override; unmarked means unknown.")
+        local defensePicker=createObservationPicker("ForeverFieldbookBestiaryDefenses","Observed defenses","Record observed defenses. [Type] means expected, not verified.\nUncheck expectations to override; unmarked means unknown.")
         for _,spec in ipairs({{"Magic school",35,120,"LEFT"},{"Resistant",170,80,"CENTER"},{"Immune",265,70,"CENTER"}}) do
             local heading=label(defensePicker,spec[1],spec[2],-88,spec[3],"GameFontHighlightSmall")
             heading:SetJustifyH(spec[4]);heading:SetTextColor(1,0.82,0.14)
@@ -2745,7 +2745,7 @@ local ink = { 0.75, 0.8, 0.8 }
         defensePicker:HookScript("OnShow",refreshDefensePicker)
         defensePicker:Hide(); book.defensePicker=defensePicker; book.refreshDefensePicker=refreshDefensePicker
 
-        local behaviourPicker=createObservationPicker("AzerothFieldbookBestiaryBehaviour","Observed behaviour","Record behaviour you have seen. Blue [A] entries\ncome from automatic observations.")
+        local behaviourPicker=createObservationPicker("ForeverFieldbookBestiaryBehaviour","Observed behaviour","Record behaviour you have seen. Blue [A] entries\ncome from automatic observations.")
         local behaviourEvidence = {
             monsterEmote = {
                 ["Flees at low health"]="this creature's flee emote",
@@ -2847,7 +2847,7 @@ local ink = { 0.75, 0.8, 0.8 }
             selectedLevel=entry and entry.levelMin or nil
             if UIDropDownMenu_SetText then UIDropDownMenu_SetText(level,selectedLevel and tostring(selectedLevel) or "No observed level") end
         end)
-        local notesForm=createObservationPicker("AzerothFieldbookBestiaryDamageNotes","Damage observations",
+        local notesForm=createObservationPicker("ForeverFieldbookBestiaryDamageNotes","Damage observations",
             "Each row is one observation. Removing it recalculates the displayed range.")
         notesForm.rows={}
         for i=1,6 do
@@ -2962,7 +2962,7 @@ local ink = { 0.75, 0.8, 0.8 }
         book:HookScript("OnHide",resetOverlayState)
         book:HookScript("OnShow",resetOverlayState)
         startBookUpdates()
-        if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="AzerothFieldbookBestiaryDamageNotes"; UISpecialFrames[#UISpecialFrames+1]="AzerothFieldbookBestiaryOffenses"; UISpecialFrames[#UISpecialFrames+1]="AzerothFieldbookBestiaryDefenses"; UISpecialFrames[#UISpecialFrames+1]="AzerothFieldbookBestiaryBehaviour" end
+        if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="ForeverFieldbookBestiaryDamageNotes"; UISpecialFrames[#UISpecialFrames+1]="ForeverFieldbookBestiaryOffenses"; UISpecialFrames[#UISpecialFrames+1]="ForeverFieldbookBestiaryDefenses"; UISpecialFrames[#UISpecialFrames+1]="ForeverFieldbookBestiaryBehaviour" end
         local bookScale=shell:GetBaseScale()
         -- Independent roots can move in front of or behind the book. Preserve
         -- the scale formerly inherited by its child dialogs and their anchors.
@@ -2988,7 +2988,7 @@ local ink = { 0.75, 0.8, 0.8 }
             if book then
                 for location in pairs(locationFilters) do locationFilters[location]=nil end
                 refresh()
-                message("The Azeroth Fieldbook Rework Bestiary was reset.")
+                message("The Forever Fieldbook Bestiary was reset.")
             end
         end,
         onRestored=function()
@@ -3010,7 +3010,7 @@ local ink = { 0.75, 0.8, 0.8 }
     })
     shell:RegisterSection("bestiary",{
         getFilteredZone=getFilteredZone,
-        title="Bestiary",icon="Interface\\Icons\\Ability_Tracking",frameName="AzerothFieldbookBestiarySection",build=build,
+        title="Bestiary",icon="Interface\\Icons\\Ability_Tracking",frameName="ForeverFieldbookBestiarySection",build=build,
         onOpen=function(context)
             if context and context.zone then book.listFilterButton.ResetFilters(context.zone);return end
             if context and context.creatureID then choose(context.creatureID,true);return end

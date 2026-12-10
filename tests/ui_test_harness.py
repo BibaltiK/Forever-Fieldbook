@@ -12,7 +12,7 @@ from lupa.lua51 import LuaRuntime
 
 def new_ui_client(modules=()):
     lua=LuaRuntime(unpack_returned_tuples=True)
-    lua.globals().buildVersion=re.search(r'^## Version: (\S+)', (ROOT/'Azeroth-Fieldbook-rework.toc').read_text(encoding='utf-8'), re.MULTILINE).group(1)
+    lua.globals().buildVersion=re.search(r'^## Version: (\S+)', (ROOT/'Forever-Fieldbook.toc').read_text(encoding='utf-8'), re.MULTILINE).group(1)
     lua.execute(r'''
     ns,objects,UISpecialFrames={},{},{}
     secret={}; now=1000000; combat=false; chatState=0; npcID=42; playerName='Alice Sunstrider'
@@ -36,7 +36,7 @@ def new_ui_client(modules=()):
     function GetRealZoneText() return 'Elwynn' end
     metadataVersion=buildVersion
     C_AddOns={GetAddOnMetadata=function(addon,field)
-        assert(addon=='AzerothFieldbook' and field=='Version');return metadataVersion
+        assert(addon=='ForeverFieldbook' and field=='Version');return metadataVersion
     end}
     Enum={RegisterAddonMessagePrefixResult={Success=0,DuplicatePrefix=1,InvalidPrefix=2,MaxPrefixes=3},
         SendAddonMessageResult={Success=0,AddonMessageThrottle=3,ChannelThrottle=8,AddOnMessageLockdown=11,TargetOffline=12},
@@ -234,8 +234,8 @@ def new_ui_client(modules=()):
     function plain(text) return text:gsub('|c%x%x%x%x%x%x%x%x',''):gsub('|r','') end
     ''')
     load_shared_core(lua)
-    lua.execute(lua_path('MapBrightness.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
-    lua.execute(lua_path('WorldMapLayers.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+    lua.execute(lua_path('MapBrightness.lua').read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
+    lua.execute(lua_path('WorldMapLayers.lua').read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
     for name in modules:
-        lua.execute(lua_path(name).read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+        lua.execute(lua_path(name).read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
     return lua

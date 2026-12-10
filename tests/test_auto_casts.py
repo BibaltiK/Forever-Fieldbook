@@ -57,7 +57,7 @@ class AutomaticCastTests(unittest.TestCase):
                     assert(messages[1]:find('Automatically recorded:',1,true))
                     assert(messages[1]:find('12544',1,true) and messages[1]:find('Defias Rogue Wizard',1,true))
                     cast(event);cast('UNIT_SPELLCAST_SUCCEEDED');tick()
-                    fire('ADDON_LOADED','AzerothFieldbook');cast(event)
+                    fire('ADDON_LOADED','ForeverFieldbook');cast(event)
                     assert(#messages==1 and castEvents()==1)
                     -- The same buff after combat must not duplicate the cast.
                     combat=false;units.player.combat=false;units.target.combat=false
@@ -81,7 +81,7 @@ class AutomaticCastTests(unittest.TestCase):
                     tick()
                     assert(ability().state=='confirmed' and #messages==1 and castEvents()==1)
                     tick();assert(#messages==1)
-                    publicTree(AzerothFieldbookDB)
+                    publicTree(ForeverFieldbookDB)
                 ''')
 
     def test_optional_name_fallback_and_later_spell_cache_retry(self):
@@ -107,28 +107,28 @@ class AutomaticCastTests(unittest.TestCase):
             function UnitCastingInfo() return 'Frost Armor',nil,nil,nil,nil,nil,nil,nil,secret end
             tick()
             assert(ability().state=='pending' and not ability().spellID and lookups==0)
-            publicTree(AzerothFieldbookDB)
+            publicTree(ForeverFieldbookDB)
             function UnitCastingInfo() return secret,nil,nil,nil,nil,nil,nil,nil,secret end
             tick();assert(ability().state=='pending' and lookups==0)
             for _,id in ipairs({0,-1,math.huge,1.5,2147483648}) do
                 cast(nil,nil,id)
             end
             assert(ability().state=='pending' and lookups==0)
-            publicTree(AzerothFieldbookDB)
+            publicTree(ForeverFieldbookDB)
         ''')
 
     def test_option_persists_and_fresh_evidence_restores_removals(self):
         lua = cast_client()
         lua.execute('''
             journal:SetAutoRecordAbilities(false)
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             assert(not journal:GetAutoRecordAbilities())
             cast();assert(ability().state=='pending')
             journal:RemoveAbility(42,'Frost Armor');cast();assert(not ability())
             journal:SetAutoRecordAbilities(true);messages={}
             cast();assert(ability().state=='confirmed' and #messages==1)
             journal:RemoveAbility(42,'Frost Armor')
-            fire('ADDON_LOADED','AzerothFieldbook');assert(not ability(), 'old saved casts are not fresh evidence')
+            fire('ADDON_LOADED','ForeverFieldbook');assert(not ability(), 'old saved casts are not fresh evidence')
             cast();assert(ability().state=='confirmed' and #messages==2)
             journal:SetAbility(42,'Frost Armor','rejected')
             cast();assert(ability().state=='confirmed' and #messages==3)
@@ -165,8 +165,8 @@ class AutomaticCastTests(unittest.TestCase):
         lua.execute('''
             fire('UNIT_SPELLCAST_SENT','target','player','cast-guid',12544)
             assert(not ability(), 'SENT alone is not observed execution')
-            AzerothFieldbookDB.bestiary.creatures[42]={spells={[12544]={name='Frost Armor'}}}
-            fire('ADDON_LOADED','AzerothFieldbook')
+            ForeverFieldbookDB.bestiary.creatures[42]={spells={[12544]={name='Frost Armor'}}}
+            fire('ADDON_LOADED','ForeverFieldbook')
             assert(ability().state=='pending')
             cast();assert(ability().state=='confirmed')
         ''')
@@ -191,19 +191,19 @@ class AutomaticCastTests(unittest.TestCase):
         lua = cast_client(account=True)
         lua.execute('''
             cast()
-            assert(AzerothFieldbookAccountDB.bestiary.entries[42]==entry())
+            assert(ForeverFieldbookAccountDB.bestiary.entries[42]==entry())
             combat=false
             local saved=assert(journal:CaptureBackup())
             local decoded=assert(ns.BestiaryBackups.Decode(assert(ns.BestiaryBackups.Encode(saved))))
             journal:RemoveAbility(42,'Frost Armor');assert(journal:RestoreBackup(decoded))
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             assert(ability().origin=='Automatic cast observation' and ability().spellID==12544)
             local report,claims=ns.SharingReport.Capture(journal,42)
             report.rumours=claims;report.transaction='1-1-1';report.created=1790400000;report.recipient='Recipient'
             local receiver=ns.CreateBestiaryJournal({},function() end)
             assert(receiver:ImportReport(report,'Sender',1790400001))
             assert(not next(receiver.entries[42].abilities) and #receiver:GetRumours(42)==1)
-            publicTree(AzerothFieldbookAccountDB)
+            publicTree(ForeverFieldbookAccountDB)
         ''')
 
 

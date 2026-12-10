@@ -251,7 +251,7 @@ function ns.CreateAnglingJournal(saved)
             return fishingReference(e,key) or type(stamp)=='number' and key==e.id..'@'..db.origin..':'..stamp
         end)
         if found or ambiguous then return found end
-        local account=AzerothFieldbookAccountDB
+        local account=ForeverFieldbookAccountDB
         local shared=account and account.sections and account.sections.angling
         if not shared or shared==db then return end
         local target=find(shared,function(e) return fishingReference(e,key) end)

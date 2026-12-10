@@ -44,14 +44,14 @@ GameTooltipTextLeft2={GetText=function() return 'Spell ID: 6268' end}
 GameTooltipTextRight2={GetText=function() return nil end}
 lineCount=2
 ''')
-lua.execute(lua_path('AuraTooltipSnapshot.lua').read_text(),'AzerothFieldbook',lua.globals().ns)
+lua.execute(lua_path('AuraTooltipSnapshot.lua').read_text(),'ForeverFieldbook',lua.globals().ns)
 lua.execute(r'''db={displaySpellIDWindow=true,spellIDWindowAlpha=0.35}
 local function eligible(unit,kind)
     if unit=='target' and kind=='buff' and not playerTarget then return 'Buff on target' end
     if unit=='player' and kind=='debuff' then return 'Debuff on you' end
 end
 ns.AuraTooltipSnapshot:Initialize(db,{},eligible)
-local panel=AzerothFieldbookAuraSnapshot
+local panel=ForeverFieldbookAuraSnapshot
 assert(db.displayHoveredAuraSnapshots==false,'hover retention defaults off')
 hover('SetUnitBuff','target'); assert(not panel.shown,'default-off does not duplicate last-observed information')
 db.displayHoveredAuraSnapshots=true; ns.AuraTooltipSnapshot:ApplySettings()

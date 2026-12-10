@@ -74,7 +74,7 @@ class BehaviourEmoteTests(unittest.TestCase):
                     local revision=journal.revision
                     flee('%s attempts to run away in fear!','Test creature',creatureGUID)
                     assert(journal.revision==revision and #messages==1)
-                    fire('ADDON_LOADED','AzerothFieldbook')
+                    fire('ADDON_LOADED','ForeverFieldbook')
                     assert(automatic() and journal.entries[42].confirmed,
                         'the automatic trait and entry lock must both survive reload')
                 ''')
@@ -109,7 +109,7 @@ class BehaviourEmoteTests(unittest.TestCase):
                         flee(message,sender,creatureGUID)
                         flee('%s calls for help!',sender,creatureGUID)
                         assert(journal.revision==revision and #messages==1)
-                        fire('ADDON_LOADED','AzerothFieldbook')
+                        fire('ADDON_LOADED','ForeverFieldbook')
                         assert(journal.entries[42].behaviourSources['Calls allies']=='monsterEmote')
                     """, emote, has_guid)
 
@@ -163,7 +163,7 @@ class BehaviourEmoteTests(unittest.TestCase):
                     assert(automatic() and points()==balance)
                     local revision=journal.revision
                     flee(emote,'Test creature',creatureGUID);assert(journal.revision==revision)
-                    fire('ADDON_LOADED','AzerothFieldbook');assert(automatic())
+                    fire('ADDON_LOADED','ForeverFieldbook');assert(automatic())
                 ''')
 
     def test_unrelated_ambiguous_and_restricted_chat_cannot_record_behaviour(self):
@@ -199,8 +199,8 @@ class BehaviourEmoteTests(unittest.TestCase):
                         lua.execute('units.target=nil')
                     lua.execute('''
                         messages={}
-                        AzerothFieldbookDB.creatureAnnouncements=false
-                        AzerothFieldbookDB.pointAnnouncements=false
+                        ForeverFieldbookDB.creatureAnnouncements=false
+                        ForeverFieldbookDB.pointAnnouncements=false
                     ''')
                     lua.execute(f"flee('  %s attempts to run away in fear!  ','Test creature',{guid})")
                     lua.execute('''
@@ -213,7 +213,7 @@ class BehaviourEmoteTests(unittest.TestCase):
                         assert(events[2].details.creatureID==42)
                         flee('%s attempts to run away in fear!','Test creature',nil)
                         assert(#events==2 and #messages==1,'repeated emotes do not spam')
-                        fire('ADDON_LOADED','AzerothFieldbook');messages={}
+                        fire('ADDON_LOADED','ForeverFieldbook');messages={}
                         flee('%s attempts to run away in fear!','Test creature',nil)
                         assert(#events==2 and #messages==0,'reload cannot repeat automatic discovery')
                     ''')
@@ -292,14 +292,14 @@ class BehaviourEmoteTests(unittest.TestCase):
             flee('%s attempts to run away in fear!','Test creature',creatureGUID);assert(automatic())
             assert(journal:SetBehaviour(42,name,false))
             assert(not e.behaviours[name] and e.behaviourSources[name]=='monsterEmote' and e.ignoredBehaviours[name])
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             assert(not e.behaviours[name])
             journal:SetBehaviour(42,name,true)
             assert(automatic() and not e.ignoredBehaviours[name])
             local events=#journal:GetEventLog().entries
             flee('%s attempts to run away in fear!','Test creature',creatureGUID)
             assert(automatic() and #journal:GetEventLog().entries==events)
-            journal:SetBehaviour(42,name,false);fire('ADDON_LOADED','AzerothFieldbook');messages={}
+            journal:SetBehaviour(42,name,false);fire('ADDON_LOADED','ForeverFieldbook');messages={}
             flee('%s attempts to run away in fear!','Test creature',creatureGUID)
             assert(automatic() and not e.ignoredBehaviours[name])
             assert(#messages==1 and #journal:GetEventLog().entries==events+1)
@@ -351,7 +351,7 @@ class BehaviourEmoteTests(unittest.TestCase):
             local copy,j3=character(true);copy.accountWideTracking=true;ns.InitializeTracking(copy)
             assert(not merged.behaviours[name],'automatic import cannot undo manual removal')
             -- Previously witnessed automatic evidence survives a manual positive record.
-            AzerothFieldbookAccountDB=nil
+            ForeverFieldbookAccountDB=nil
             local manual,j4=character(false,true);manual.accountWideTracking=true
             account=ns.InitializeTracking(manual)
             local auto,j5=character(true);auto.accountWideTracking=true;ns.InitializeTracking(auto)
@@ -378,7 +378,7 @@ class BehaviourEmoteTests(unittest.TestCase):
         lua.execute('''
             local j=ns.CreateBestiaryJournal({},function() return 42 end)
             local book=ns.CreateBestiaryBook(j);book:OpenAtUnit('target')
-            local content=AzerothFieldbookBestiarySection;local picker=content.behaviourPicker
+            local content=ForeverFieldbookBestiarySection;local picker=content.behaviourPicker
             picker:Show();local check
             for _,control in ipairs(picker.controls) do if control.behaviourName=='Flees at low health' then check=control end end
             assert(j:RecordMonsterEmote('%s attempts to run away in fear!','Creature 42','Creature-0-1-2-3-42-1'))

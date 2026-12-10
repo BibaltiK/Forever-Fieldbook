@@ -1,26 +1,26 @@
-# AGENTS.md — Azeroth Fieldbook Rework
+# AGENTS.md — Forever Fieldbook
 
 ## Project
 
-“Azeroth Fieldbook Rework” is based on the World of Warcraft add-on “Azeroth Fieldbook” by Spinkler.
+“Forever Fieldbook” is based on the World of Warcraft add-on “Azeroth Fieldbook” by Spinkler.
 
 Current functionality includes the Bestiary, a personal monster journal, and
 Herbs & Minerals, with mouseover zone discovery and interaction-only coordinate
 markers, plus Traveller’s Atlas for deliberate geographical records, routes and
 expedition notes, and Angler’s Almanac for personal fishing observations.
 Merchant’s Ledger adds a personal contact and offering directory with a separate character store in
-`AzerothFieldbookLedgerDB`; see `tests/LEDGER.md` for identity, capture, report,
+`ForeverFieldbookLedgerDB`; see `tests/LEDGER.md` for identity, capture, report,
 storage and validation boundaries.
 Treasure Journal adds a historical container journal with a retained character store in
-`AzerothFieldbookTreasureDB`; see `tests/TREASURE.md` for attribution, report
+`ForeverFieldbookTreasureDB`; see `tests/TREASURE.md` for attribution, report
 adapter and manual-recording boundaries. Lorekeeper's Chronicle adds a personal archive
 of writings, landmarks, people and mysteries in per-character
-`AzerothFieldbookLoreDB`; see `tests/LORE.md` for capture, provenance, report and
+`ForeverFieldbookLoreDB`; see `tests/LORE.md` for capture, provenance, report and
 live-verification boundaries. Adventurer's Annals records character-local adventure
-history in `AzerothFieldbookAnnalsDB`. All eight journal sections are implemented.
+history in `ForeverFieldbookAnnalsDB`. All eight journal sections are implemented.
 Account-wide tracking has independent per-journal toggles in Options > Data for seven journal families;
 unset toggles inherit the legacy global preference. Annals remains character-local. Bestiary uses
-`AzerothFieldbookAccountDB.bestiary`; `AccountSections.lua` selects shared stores
+`ForeverFieldbookAccountDB.bestiary`; `AccountSections.lua` selects shared stores
 under `.sections` for gathering, Atlas, angling, Ledger, Treasure and Lore. Each character's
 existing section journals import once, with collision-safe IDs and preserved
 links. Original per-character SavedVariables remain intact for opt-out. Section
@@ -35,12 +35,12 @@ guidance is optional, off by default, and never grants observed knowledge.
 
 Canonical public repository:
 
-[https://github.com/BibaltiK/Azeroth-Fieldbook](https://github.com/BibaltiK/Azeroth-Fieldbook)
+[https://github.com/BibaltiK/Forever-Fieldbook](https://github.com/BibaltiK/Forever-Fieldbook)
 
 CurseForge project ID:
 
 None configured for this fork yet. Add your own project ID to
-`Azeroth-Fieldbook-rework.toc` before publishing to CurseForge.
+`Forever-Fieldbook.toc` before publishing to CurseForge.
 
 Current target client:
 World of Warcraft: Forever
@@ -113,18 +113,31 @@ release authorization; do not ask again solely because it includes a release tag
 
 Current release naming convention:
 
-- `v0.7.2-alpha` = Alpha/prerelease
-- `v0.7.2-beta` = Beta/prerelease
-- `v0.18.0-beta.1` = numbered Beta/prerelease
-- `v0.17.0` or `v0.18.0` = stable Release, including pre-1.0
-- `v1.0.0` = stable Release
+Format: `v<wow-forever-version>-<addon-version>[-channel]`
 
-The BigWigsMods packager determines release type from the tag name.
+- `<wow-forever-version>`: the WoW Forever client version targeted by this build
+  (for example, `1.60.1`)
+- `<addon-version>`: the personal addon version (for example, `0.19.0` or `1.0.0`)
+- optional channel suffix: `-alpha`, `-beta`, or `-beta.<N>`
+
+Examples:
+
+- `v1.60.1-0.19.0-alpha` = Alpha/prerelease for WoW Forever 1.60.1
+- `v1.60.1-0.19.0-beta` = Beta/prerelease for WoW Forever 1.60.1
+- `v1.60.1-0.19.0-beta.1` = numbered Beta/prerelease for WoW Forever 1.60.1
+- `v1.60.1-0.19.0` = stable Release for WoW Forever 1.60.1, including pre-1.0 addon versions
+- `v1.60.1-1.0.0` = stable Release for WoW Forever 1.60.1
+
+Do not use `+` as a separator; keep `-` between `<wow-forever-version>` and
+`<addon-version>` so tag names, archive filenames, and packager parsing stay
+consistent. The BigWigsMods packager determines release type from the tag name.
 
 The normal release sequence is:
 
-1. Verify the version already recorded in `Azeroth-Fieldbook-rework.toc` and `README.md`.
-   Do not increment it again solely to publish an already-versioned batch.
+1. Verify that both the targeted `<wow-forever-version>` and `<addon-version>`
+   match the version already recorded in `Forever-Fieldbook.toc` (without the
+   leading `v`, e.g., `1.60.1-0.19.0`) and `README.md`. Do not increment either
+   part again solely to publish an already-versioned batch.
 2. Finalize the cumulative changelog for the entire batch since the previous
    push, following Changelog coverage below, and run the required checks.
 3. Commit the accumulated changes to `main`.
@@ -132,8 +145,8 @@ The normal release sequence is:
 5. Verify the working tree is clean and `main` matches `origin/main`.
 6. Create an annotated tag matching the intended version and selected channel
    under the operator's release or batch-push authorization: for example,
-   `v0.18.0-beta.1` for Beta or `v0.18.0` for Release. Do not append a second
-   prerelease suffix when the TOC version already includes one.
+   `v1.60.1-0.19.0-beta.1` for Beta or `v1.60.1-0.19.0` for Release. Do not
+   append a second prerelease suffix when the TOC version already includes one.
 7. Push only that tag.
 
 The tag push automatically:
@@ -160,7 +173,7 @@ under one version-range heading, rather than giving every small patch its own
 heading. For example:
 
 ```markdown
-## v0.9.120 - v0.9.124 - Unreleased
+## v1.60.1-0.19.0 - v1.60.1-0.19.1 - Unreleased
 
 - First change.
 - Second change.
@@ -205,7 +218,7 @@ accumulated batch. This requirement does not itself authorize a push or release.
 
 Packaging is handled by BigWigsMods/packager.
 
-CurseForge project metadata is stored in `Azeroth-Fieldbook-rework.toc`.
+CurseForge project metadata is stored in `Forever-Fieldbook.toc`.
 This fork has no CurseForge project ID yet. Add your own with:
 
 `## X-Curse-Project-ID: <your-project-id>`
@@ -214,7 +227,7 @@ Packaging configuration is stored in `.pkgmeta`.
 
 The distributable addon must be packaged as:
 
-Azeroth-Fieldbook-rework/
+Forever-Fieldbook/
 
 Development-only content such as `tests/` and `.github/` must not be included
 in the addon package.
@@ -226,8 +239,14 @@ secrets.
 
 ## Version consistency
 
-Azeroth Fieldbook Rework uses semantic-style versioning while pre-1.0. Choose the
+Forever Fieldbook uses semantic-style versioning while pre-1.0. Choose the
 version number and release channel separately; `0.` does not imply Beta.
+
+The full identifier is `<wow-forever-version>-<addon-version>` (for example,
+`1.60.1-0.1.0`), matching `## Version:` in `Forever-Fieldbook.toc`. The
+`0.x.Y` and `0.X.0` examples below refer to the `<addon-version>` part only;
+channel suffixes (`-alpha`, `-beta`, `-beta.<N>`) are appended to the full
+identifier, and the release tag is `v` plus that identifier.
 
 - Recommend a patch increment (`0.x.Y`, e.g. `0.17.0` → `0.17.1`) for bugs,
   regressions, small corrections, documentation/help or packaging fixes, and
@@ -265,7 +284,7 @@ recommendations do not replace existing testing, Git or publication safeguards.
 
 When a version change is authorized:
 
-- Update `## Version:` in `Azeroth-Fieldbook-rework.toc` to the agreed release version.
+- Update `## Version:` in `Forever-Fieldbook.toc` to the agreed release version.
   Internal edits and test-fix iterations do not independently require bumps.
 - Keep the README's current version and a versioned `CHANGELOG.md` entry in sync.
   Mark local versions unreleased until publication; preserve historical entries.
@@ -388,10 +407,10 @@ Treasure Journal as 0.15.0, and Lorekeeper's Chronicle as 0.16.0.
 Recommend subsequent patch or minor versions by accumulated scope under Version
 consistency; apply version changes only when authorized.
 
-Azeroth Fieldbook Rework may later add further gathering or collection journals,
+Forever Fieldbook may later add further gathering or collection journals,
 such as skinning, beyond its eight implemented sections.
 
 Do not implement speculative future sections unless explicitly requested.
 
 The existing monster journal should conceptually remain the Bestiary section of
-the broader Azeroth Fieldbook Rework.
+the broader Forever Fieldbook.

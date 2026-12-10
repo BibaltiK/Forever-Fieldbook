@@ -166,10 +166,10 @@ class LoreMergingTests(unittest.TestCase):
             local c=ns.InitializeAnnals(shell,{lore={journal=source}})
             assert(c:Resolve({section='lore',key=b.id,identity=b.reference})==source:Get(a.id))
             assert(c:Resolve({section='lore',key=b.id,identity=b.legacyAnnalsIdentity})==source:Get(a.id))
-            AzerothFieldbookLoreDB=source.db
+            ForeverFieldbookLoreDB=source.db
             local B=ns.FieldbookBackups
             local wire=assert(B.Capture());local decoded=assert(B.Decode(wire));assert(B.CanRestore(decoded))
-            local restored=ns.CreateLoreJournal(decoded.stores.AzerothFieldbookLoreDB)
+            local restored=ns.CreateLoreJournal(decoded.stores.ForeverFieldbookLoreDB)
             assert(restored:Get(b.id)==restored:Get(a.id) and R.Build(restored,b.id).sourceKey==exportKey)
         ''')
 

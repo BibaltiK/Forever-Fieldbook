@@ -52,7 +52,7 @@ def settings_client(saved="{version=1}"):
             return frame
         end
         StaticPopupDialogs={};YES='Yes';NO='No'
-        mainEvent(main,'ADDON_LOADED','AzerothFieldbook')
+        mainEvent(main,'ADDON_LOADED','ForeverFieldbook')
         local book=ns.BestiaryState.book
         shell=book:GetShell()
     """)
@@ -64,7 +64,7 @@ class AddonSettingsTests(unittest.TestCase):
         lua = settings_client("{version=1,darkMode=true,autoLockKills=17,"
                               "sectionVisibility={lore=false},accountTrackingSections={atlas=false}}")
         lua.execute("""
-            assert(root.name=='Azeroth Fieldbook Rework' and root.expanded)
+            assert(root.name=='Forever Fieldbook' and root.expanded)
             assert(table.concat(root.children,',')=='General,Journals,Data')
             ns.RegisterFieldbookSettings(shell.options);assert(registrations==1)
             for _,panel in pairs(panels) do assert(not panel.scroll) end
@@ -106,7 +106,7 @@ class AddonSettingsTests(unittest.TestCase):
         lua.execute("""
             local general=openPage('General')
             general.backgroundBrightness:SetValue(0.75)
-            assert(AzerothFieldbookDB.backgroundBrightness==0.75 and not shell:GetFrame())
+            assert(ForeverFieldbookDB.backgroundBrightness==0.75 and not shell:GetFrame())
 
             local book=openBookOptions()
             assert(book.backgroundBrightness:GetValue()==0.75)
@@ -180,16 +180,16 @@ class AddonSettingsTests(unittest.TestCase):
             click(general.darkMode,true)
             local data=openPage('Data')
             data.backupButton.scripts.OnClick()
-            assert(AzerothFieldbookBackups:IsShown() and AzerothFieldbookBackups.strata=='HIGH')
+            assert(ForeverFieldbookBackups:IsShown() and ForeverFieldbookBackups.strata=='HIGH')
             local book=openBookOptions()
             local archive=shell.options.journal:GetBackups()
             assert(#archive.saved==1)
-            local window=AzerothFieldbookBackups
+            local window=ForeverFieldbookBackups
             window:Hide();book.tabs.Data.scripts.OnClick();book.restoreButton.scripts.OnClick()
-            assert(window==AzerothFieldbookBackups and window:IsShown() and window.strata=='MEDIUM' and #archive.saved==1)
+            assert(window==ForeverFieldbookBackups and window:IsShown() and window.strata=='MEDIUM' and #archive.saved==1)
             window:Hide();data.fieldbookBackups.scripts.OnClick()
-            assert(AzerothFieldbookWholeBackups:IsShown() and AzerothFieldbookWholeBackups.strata=='HIGH')
-            AzerothFieldbookWholeBackups:Hide()
+            assert(ForeverFieldbookWholeBackups:IsShown() and ForeverFieldbookWholeBackups.strata=='HIGH')
+            ForeverFieldbookWholeBackups:Hide()
 
             local shown
             function StaticPopup_Show(key) shown=key end

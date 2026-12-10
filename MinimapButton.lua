@@ -6,7 +6,7 @@ local dragging, suppressClick = false, false
 local function tooltip()
     if not GameTooltip then return end
     GameTooltip:SetOwner(button,"ANCHOR_LEFT")
-    GameTooltip:SetText("Azeroth Fieldbook Rework")
+    GameTooltip:SetText("Forever Fieldbook")
     GameTooltip:AddLine("Click to open or close the journal.",1,1,1)
     GameTooltip:AddLine(db.minimapButtonLocked and "Locked. Shift-click to unlock." or "Drag around the minimap. Shift-click to lock.",1,0.82,0.14)
     GameTooltip:Show()
@@ -48,7 +48,7 @@ function minimap:Initialize(settings, book)
     db, controller = settings, book
     if not Minimap or not controller then return end
     if not button then
-        button = CreateFrame("Button", "AzerothFieldbookMinimapButton", Minimap)
+        button = CreateFrame("Button", "ForeverFieldbookMinimapButton", Minimap)
         if ns.UIScale then ns.UIScale:Register(button) end
         button:SetSize(32,32)
         button:SetFrameStrata("MEDIUM")

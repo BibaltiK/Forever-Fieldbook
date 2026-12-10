@@ -21,7 +21,7 @@ class BestiaryModelReuseTests(unittest.TestCase):
             function modelSetup(frame) frame.complete=true end
             j=ns.CreateBestiaryJournal({},function() return npcID end)
             c=ns.CreateBestiaryBook(j);c:OpenAtUnit('target')
-            section=AzerothFieldbookBestiarySection;model=section.model
+            section=ForeverFieldbookBestiarySection;model=section.model
             assert(model.alpha==1 and not section.modelPending)
         ''')
         return lua

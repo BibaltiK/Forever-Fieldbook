@@ -45,7 +45,7 @@ function GameTooltip:Show() end
 function GameTooltip:Hide() end
 ''')
 for name in ['Scrollbars.lua','BestiaryJournal.lua','CreatureNotes.lua']:
-    lua.execute(lua_path(name).read_text(),'AzerothFieldbook',lua.globals().ns)
+    lua.execute(lua_path(name).read_text(),'ForeverFieldbook',lua.globals().ns)
 lua.execute(r'''journal=ns.CreateBestiaryJournal(db,function() return nil end)
 journal:Ensure(1,false,'Mountain Boar')
 journal:Ensure(2,false,'Geomancer')
@@ -75,7 +75,7 @@ local shell={
 }
 local notes=ns.CreateCreatureNotesWindow(journal,shell)
 notes:Open(1)
-local frame=AzerothFieldbookCreatureNotes
+local frame=ForeverFieldbookCreatureNotes
 assert(paper==frame.paper)
 assert(frame.shown and frame.creature.text=='Mountain Boar |cff999999[#1]|r')
 assert(frame.firstEncountered.text=='First encountered: 25 Sep 2026, 15:43:20' and frame.firstEncountered.shown)
@@ -126,7 +126,7 @@ assert(not restoredSettings:GetNotesFollowTarget())
 journal:SetNotesFollowTarget(true); notes:FollowTarget()
 assert(frame.creature.text=='Mountain Boar |cff999999[#1]|r' and journal:GetIDNotes(2).text=='Target-follow note')
 local function escapeRegistered()
-    for _,name in ipairs(UISpecialFrames) do if name=='AzerothFieldbookCreatureNotes' then return true end end
+    for _,name in ipairs(UISpecialFrames) do if name=='ForeverFieldbookCreatureNotes' then return true end end
     return false
 end
 assert(escapeRegistered())

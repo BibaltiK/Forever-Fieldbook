@@ -1,4 +1,4 @@
--- Azeroth Fieldbook Rework Bestiary section for Forever 1.60.1.
+-- Forever Fieldbook Bestiary section for Forever 1.60.1.
 -- Original monster-tooltip concept by Urbit @ Benediction.
 -- No bundled spell list or creature database. Sharing requires explicit acceptance.
 local addonName, ns = ...
@@ -166,11 +166,11 @@ startup.Configure({say=say, announceBestiary=announceBestiary, watchedEnemy=watc
     addSpellIDTooltip=addSpellIDTooltip})
 local function initialize() startup.Initialize() end
 
-function AzerothFieldbookToggleBestiary()
+function ForeverFieldbookToggleBestiary()
     if ST.fieldbook or ST.book then (ST.fieldbook or ST.book):Toggle() end
 end
 
-function AzerothFieldbookOpenMouseover()
+function ForeverFieldbookOpenMouseover()
     if ST.gatheringBook and ST.gatheringBook.OpenAtMouseover and ST.gatheringBook:OpenAtMouseover() then return true end
     if ST.ledgerBook and ST.ledgerBook.OpenAtUnit and ST.ledgerBook:OpenAtUnit("mouseover") then return true end
     if ST.book and ST.book:OpenAtUnit("mouseover") then return true end
@@ -179,23 +179,23 @@ function AzerothFieldbookOpenMouseover()
 end
 
 -- Keep existing macros and the saved binding action compatible.
-function AzerothFieldbookOpenMouseoverBestiary()
-    return AzerothFieldbookOpenMouseover()
+function ForeverFieldbookOpenMouseoverBestiary()
+    return ForeverFieldbookOpenMouseover()
 end
 
-function AzerothFieldbookNextEntry()
+function ForeverFieldbookNextEntry()
     if ST.book then return ST.book:CycleEntry(1) end
 end
 
-function AzerothFieldbookPreviousEntry()
+function ForeverFieldbookPreviousEntry()
     if ST.book then return ST.book:CycleEntry(-1) end
 end
 
-function AzerothFieldbookNextPage()
+function ForeverFieldbookNextPage()
     if ST.fieldbook then return ST.fieldbook:CycleSection(1) end
 end
 
-function AzerothFieldbookPreviousPage()
+function ForeverFieldbookPreviousPage()
     if ST.fieldbook then return ST.fieldbook:CycleSection(-1) end
 end
 
@@ -274,7 +274,7 @@ SlashCmdList.AZEROTHFIELDBOOK = function(message)
         if ST.encounters then ST.encounters:ForgetHistory() end
         if ST.book then ST.book:Refresh() end
         ST.afterWipeHold = true
-        say((ST.trackingDB ~= ST.db and "The account-wide" or "This character's") .. " Azeroth Fieldbook Rework Bestiary has been wiped. Retarget an NPC to begin again.")
+        say((ST.trackingDB ~= ST.db and "The account-wide" or "This character's") .. " Forever Fieldbook Bestiary has been wiped. Retarget an NPC to begin again.")
     elseif command == "wipe cancel" then
         ST.wipeDeadline = 0
         say("Wipe cancelled. Nothing deleted.")
@@ -439,7 +439,7 @@ SlashCmdList.AZEROTHFIELDBOOK = function(message)
         say("Unreadable spell IDs this session: " .. observer.Skipped() .. " (readable active cast names can still be learned).")
         say("/fieldbook debug explains discovery checks (no hidden spell data).")
         say("/fieldbook alerts toggles discovery messages; /fieldbook wipe starts the double-confirmed wipe.")
-        say("/fieldbook opens the Azeroth Fieldbook Rework Bestiary; confirm entries and add your own ability notes there.")
+        say("/fieldbook opens the Forever Fieldbook Bestiary; confirm entries and add your own ability notes there.")
         say("/fieldbook notes opens ID Logs and Notes for the selected Bestiary creature.")
     end
 end

@@ -6,7 +6,7 @@ class DeleteViewTests(unittest.TestCase):
     def test_confirmation_replaces_list_controls_and_restores_on_cancel(self):
         lua=client()
         lua.execute("""
-            local main=AzerothFieldbookBestiarySection
+            local main=ForeverFieldbookBestiarySection
             assert(main.beastLore.creature==nil and main.beastLore.area:GetHeight()==194)
             main.deleteButton.scripts.OnClick(main.deleteButton)
             local form=main.deleteForm;form.scripts.OnShow(form)

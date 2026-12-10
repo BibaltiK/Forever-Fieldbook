@@ -73,7 +73,7 @@ class FactionQuestEnemies(unittest.TestCase):
             entry.kills=2;entry.locations={Ashenvale=true};entry.notes='Bathran’s Haunt'
             for _, faction in ipairs({false,'Horde'}) do
                 entry.factionAffiliation=faction or nil
-                fire('ADDON_LOADED','AzerothFieldbook')
+                fire('ADDON_LOADED','ForeverFieldbook')
                 local rows=journal:List(nil,'Forsaken Seeker',false,nil,{Ashenvale=true})
                 assert(#rows==1 and rows[1].id==3732 and journal:GetTotals()==1)
                 assert(journal:GetFactionAffiliation(3732)=='Horde')
@@ -152,7 +152,7 @@ class FactionQuestEnemies(unittest.TestCase):
             local calls=tooltipCalls
             related=false;inLog=false;objectives[1].finished=true
             C_TooltipInfo.GetUnit=function() error('saved eligibility needs no new tooltip') end
-            tick();fire('ADDON_LOADED','AzerothFieldbook');tick()
+            tick();fire('ADDON_LOADED','ForeverFieldbook');tick()
             assert(not journal:IsFactionAffiliated(42) and #journal:List()==1 and tooltipCalls==calls)
             function UnitCastingInfo() return 'Poacher shot',nil,nil,nil,nil,nil,nil,nil,456 end
             fire('UNIT_SPELLCAST_START','target')
@@ -220,7 +220,7 @@ class FactionQuestEnemies(unittest.TestCase):
                     tick()
                     assert(journal:IsFactionAffiliated(42) and not e.factionQuestObjective)
                     assert(#journal:List()==0 and e.notes=='Keep' and e.kills==7)
-                    fire('ADDON_LOADED','AzerothFieldbook')
+                    fire('ADDON_LOADED','ForeverFieldbook')
                     assert(journal:IsFactionAffiliated(42) and journal.entries[42].notes=='Keep')
                 ''')
 
@@ -356,9 +356,9 @@ class FactionQuestEnemies(unittest.TestCase):
     def test_backup_account_import_and_sharing_boundaries(self):
         lua = quest_client()
         for module in ('SharingReport.lua', 'BestiaryBackups.lua', 'Tracking.lua'):
-            lua.execute(lua_path(module).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+            lua.execute(lua_path(module).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         lua.execute('''
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             fire('PLAYER_TARGET_CHANGED')
             local saved=assert(ns.BestiaryBackups.Decode(assert(ns.BestiaryBackups.Encode(assert(journal:CreateBackup())))))
             assert(saved.bestiary.entries[42].factionQuestObjective==12345)
@@ -371,10 +371,10 @@ class FactionQuestEnemies(unittest.TestCase):
             settings.accountWideTracking=true
             local account=ns.InitializeTracking(settings)
             account.bestiary.entries[42].factionAffiliation='Horde'
-            AzerothFieldbookDB.accountWideTracking=true
-            local merged=ns.InitializeTracking(AzerothFieldbookDB)
+            ForeverFieldbookDB.accountWideTracking=true
+            local merged=ns.InitializeTracking(ForeverFieldbookDB)
             assert(merged.bestiary.entries[42].factionQuestObjective==12345)
-            local j=ns.CreateBestiaryJournal(AzerothFieldbookDB,function() return 42 end,merged)
+            local j=ns.CreateBestiaryJournal(ForeverFieldbookDB,function() return 42 end,merged)
             assert(not j:IsFactionAffiliated(42))
             saved.bestiary.entries[42].factionQuestObjective='12345'
             assert(not ns.BestiaryBackups.Validate(saved))

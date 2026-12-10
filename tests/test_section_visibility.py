@@ -24,7 +24,7 @@ def visibility_client(module, factory):
     with patch.object(module, 'new_ui_client',
                       lambda modules: new_ui_client(['SectionVisibility.lua', *modules])):
         lua = factory()
-    lua.execute('AzerothFieldbookDB=AzerothFieldbookDB or {}')
+    lua.execute('ForeverFieldbookDB=ForeverFieldbookDB or {}')
     return lua
 
 
@@ -33,9 +33,9 @@ def book_client():
     lua = visibility_client(tabs, lambda: (fixture.setUp(), fixture.lua)[1])
     for name in ['AnnalsJournal.lua', 'AnnalsTrail.lua', 'AnnalsTracking.lua',
                  'AnnalsMap.lua', 'AnnalsBook.lua', 'AnnalsIntegration.lua']:
-        lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
     lua.execute('''
-        AzerothFieldbookDB=settings
+        ForeverFieldbookDB=settings
         ns.InitializeAnnals(shell,{bestiary=journal,gathering=gathering,atlas=atlas,
             angling=angling,merchants=ledger,treasure=treasure,lore=lore})
     ''')
@@ -79,8 +79,8 @@ class SectionVisibilityTests(unittest.TestCase):
     def test_hiding_bestiary_blocks_new_offers_and_preserves_accepted_transfers(self):
         lua = new_ui_client(['SectionVisibility.lua','SharingReport.lua','BestiaryJournal.lua','Sharing.lua'])
         lua.execute('''
-            AzerothFieldbookDB={}
-            local journal=ns.CreateBestiaryJournal(AzerothFieldbookDB,function() return nil end)
+            ForeverFieldbookDB={}
+            local journal=ns.CreateBestiaryJournal(ForeverFieldbookDB,function() return nil end)
             local engine=ns.CreateSharing(journal,{ready=true,character='Alice Sunstrider',addonVersion=buildVersion,
                 now=function() return now end,blocked=function() return false end,send=function() return true end})
             local incoming=journal:GetSharingStorage().incoming
@@ -111,19 +111,19 @@ class SectionVisibilityTests(unittest.TestCase):
             function UnitIsEnemy() return true end
             function UnitPlayerControlled() return false end
             function UnitCastingInfo() castReads=castReads+1 end
-            mainEvent(main,'ADDON_LOADED','AzerothFieldbook')
+            mainEvent(main,'ADDON_LOADED','ForeverFieldbook')
             assert(castReads==0,'Hidden journals must not query live casts during startup')
             local book=ns.BestiaryState.book
             local shell=book:GetShell()
-            AzerothFieldbookToggleBestiary()
+            ForeverFieldbookToggleBestiary()
             local root=shell:GetFrame()
             assert(root:IsShown() and shell.active==nil and #root.sectionTabs==0)
-            assert(not AzerothFieldbookSpellIDWindow:IsShown())
-            root.optionsButton.scripts.OnClick();assert(AzerothFieldbookOptions:IsShown())
+            assert(not ForeverFieldbookSpellIDWindow:IsShown())
+            root.optionsButton.scripts.OnClick();assert(ForeverFieldbookOptions:IsShown())
             shell:SetSectionEnabled('bestiary',true)
-            assert(shell.active=='bestiary' and AzerothFieldbookSpellIDWindow:IsShown())
+            assert(shell.active=='bestiary' and ForeverFieldbookSpellIDWindow:IsShown())
             shell:SetSectionEnabled('bestiary',false)
-            assert(shell.active==nil and not AzerothFieldbookSpellIDWindow:IsShown())
+            assert(shell.active==nil and not ForeverFieldbookSpellIDWindow:IsShown())
             assert(not book:OpenAtUnit('mouseover'))
             local annals=ns.AnnalsController.journal
             local before=#annals.db.events
@@ -193,9 +193,9 @@ class SectionVisibilityTests(unittest.TestCase):
     def test_main_bestiary_dispatch_pauses_and_resumes_kills(self):
         lua = new_client(initialize=False)
         lua.execute(lua_path('SectionVisibility.lua').read_text(encoding='utf-8'),
-                    'AzerothFieldbook', lua.globals().ns)
+                    'ForeverFieldbook', lua.globals().ns)
         lua.execute('''
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             beginKill('first');finishKill();local before=kills();local earned=points()
             ns.SetFieldbookSectionEnabled('bestiary',false)
             beginKill('hidden');finishKill();tick()
@@ -260,7 +260,7 @@ class SectionVisibilityTests(unittest.TestCase):
     def test_ledger_cancels_pending_visit_and_excludes_paused_income(self):
         lua = visibility_client(ledger, ledger.new_ledger)
         lua.execute('''
-            AzerothFieldbookLedgerDB=saved
+            ForeverFieldbookLedgerDB=saved
             balance=100;function GetMoney() return balance end
             t:Money(true);local e=visit();local visits=e.visits
             ns.SetFieldbookSectionEnabled('merchants',false)

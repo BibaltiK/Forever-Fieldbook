@@ -22,7 +22,7 @@ for section in ('lore', 'treasure'):
             shell:RegisterSection(section,{title='Source',build=function() end})
             return ns.InitializeAnnals(shell,{[section]={journal=source,Select=function() end}})
         end
-        AzerothFieldbookAnnalsDB={}
+        ForeverFieldbookAnnalsDB={}
         now=100
         local c=annals(original)
         local entry=observe(original,'Personal discovery')

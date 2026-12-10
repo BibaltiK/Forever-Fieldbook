@@ -11,7 +11,7 @@ lua.execute(r'''
     local shared=ns.CreateGatheringJournal(ns.SelectSectionStorage('gathering',personal))
     local shell=ns.CreateFieldbookShell()
     shell:RegisterSection('gathering',{title='Gathering',build=function() end})
-    AzerothFieldbookAnnalsDB={}
+    ForeverFieldbookAnnalsDB={}
     local c=ns.InitializeAnnals(shell,{gathering={journal=shared,Select=function() end}})
     local id=shared:Discover('herb','Peacebloom',200,'Elwynn')
     local event=c.journal.db.events[1]

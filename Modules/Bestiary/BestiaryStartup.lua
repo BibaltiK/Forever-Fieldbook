@@ -106,11 +106,11 @@ function ns.HoldForFieldbookRestore()
     local closing=ST.fieldbook
     ST.db,ST.trackingDB,ST.journal,ST.encounters=nil,nil,nil,nil
     ST.book,ST.fieldbook,ST.ledgerBook,ST.gatheringBook=nil,nil,nil,nil
-    AzerothFieldbookRecordAtlasPoint=nil
+    ForeverFieldbookRecordAtlasPoint=nil
     ST.wipeDeadline=0
     -- Drop writers before UI hooks run; even a failing OnHide cannot leave the
     -- main dispatcher live while a restore is awaiting reload.
-    if AzerothFieldbookCreatureNotes then pcall(AzerothFieldbookCreatureNotes.Hide,AzerothFieldbookCreatureNotes) end
+    if ForeverFieldbookCreatureNotes then pcall(ForeverFieldbookCreatureNotes.Hide,ForeverFieldbookCreatureNotes) end
     if closing then pcall(closing.Hide,closing) end
 end
 local function initializeImpl()
@@ -126,28 +126,28 @@ local function initializeImpl()
             end
         end
     end
-    if ns.InitializationBlocked or (AzerothFieldbookDB~=nil and not supportedRoot(AzerothFieldbookDB))
-        or not supportedAccount(AzerothFieldbookAccountDB) then
+    if ns.InitializationBlocked or (ForeverFieldbookDB~=nil and not supportedRoot(ForeverFieldbookDB))
+        or not supportedAccount(ForeverFieldbookAccountDB) then
         -- Latch until a real /reload creates a new namespace. Independent section
         -- observers and queued captures must not retain access to earlier stores.
         ns.InitializationBlocked=true
         -- Pinned notes outlive the book. Force closure without unpinning or
         -- saving; the latch already protects retained callbacks during OnHide.
-        if AzerothFieldbookCreatureNotes then AzerothFieldbookCreatureNotes:Hide() end
+        if ForeverFieldbookCreatureNotes then ForeverFieldbookCreatureNotes:Hide() end
         if ST.fieldbook then ST.fieldbook:Hide() end
         -- Drop the main dispatcher's old references as well as any pending reset.
         -- No initializer, normalization, account import or capture setup may run.
         ST.db,ST.trackingDB,ST.journal,ST.encounters=nil,nil,nil,nil
         ST.book,ST.fieldbook,ST.ledgerBook,ST.gatheringBook=nil,nil,nil,nil
-        AzerothFieldbookRecordAtlasPoint=nil
+        ForeverFieldbookRecordAtlasPoint=nil
         ST.wipeDeadline=0
         say("Unsupported or malformed saved data; Fieldbook is disabled for this session. Saved data was left unchanged. Use /fieldbook backups for recovery, or restore supported saved files, then /reload.")
         return
     end
-    if AzerothFieldbookDB == nil then
-        AzerothFieldbookDB = { version = 1, bestiary = { creatures = {}, entries = {} }, announce = false }
+    if ForeverFieldbookDB == nil then
+        ForeverFieldbookDB = { version = 1, bestiary = { creatures = {}, entries = {} }, announce = false }
     end
-    ST.db = AzerothFieldbookDB
+    ST.db = ForeverFieldbookDB
     if ns.BestiaryCombatLog then ns.BestiaryCombatLog:Initialize(ST.db) end
     ST.trackingDB = ns.InitializeTracking and ns.InitializeTracking(ST.db) or ST.db
     if ns.InitializeSectionTracking then ns.InitializeSectionTracking(ST.db) end
@@ -209,8 +209,8 @@ local function initializeImpl()
     local atlasBook=moduleCtx.services.atlas
     ST.ledgerBook=moduleCtx.services.ledger
     if ns.MapBrightness then
-        ns.MapBrightness:Initialize(ST.db,atlasBook and atlasBook.journal and atlasBook.journal.saved or AzerothFieldbookAtlasDB,
-            ns.ActiveSectionStores and ns.ActiveSectionStores.gathering or AzerothFieldbookGatheringDB)
+        ns.MapBrightness:Initialize(ST.db,atlasBook and atlasBook.journal and atlasBook.journal.saved or ForeverFieldbookAtlasDB,
+            ns.ActiveSectionStores and ns.ActiveSectionStores.gathering or ForeverFieldbookGatheringDB)
     end
     if ST.fieldbook and ns.RegisterFieldbookWishlistSections then ns.RegisterFieldbookWishlistSections(ST.fieldbook) end
     if ST.fieldbook and ST.fieldbook.options and ns.RegisterFieldbookSettings then
@@ -251,7 +251,7 @@ local function initializeImpl()
             if ns.SpellIDWindow then ns.SpellIDWindow:ApplySettings() end
             if ns.CastIDs then ns.CastIDs:SetEnabled(ST.db.displayCastIDs~=false) end
             if ns.AuraTooltipSnapshot then ns.AuraTooltipSnapshot:ApplySettings() end
-            if AzerothFieldbookCreatureNotes then AzerothFieldbookCreatureNotes:Hide() end
+            if ForeverFieldbookCreatureNotes then ForeverFieldbookCreatureNotes:Hide() end
         end)
     end
     if ns.ReportTrackingTransition then ns.ReportTrackingTransition(ST.db, say) end

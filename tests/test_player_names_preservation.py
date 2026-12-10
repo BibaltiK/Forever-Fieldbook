@@ -13,9 +13,9 @@ SUPPORT = r'''
         for k,x in pairs(v) do rows[#rows+1]='['..literal(k)..']='..literal(x) end
         table.sort(rows);return '{'..table.concat(rows,',')..'}'
     end
-    stores={'AzerothFieldbookDB','AzerothFieldbookAccountDB','AzerothFieldbookGatheringDB',
-        'AzerothFieldbookAtlasDB','AzerothFieldbookAnglingDB','AzerothFieldbookLedgerDB',
-        'AzerothFieldbookTreasureDB','AzerothFieldbookLoreDB','AzerothFieldbookAnnalsDB'}
+    stores={'ForeverFieldbookDB','ForeverFieldbookAccountDB','ForeverFieldbookGatheringDB',
+        'ForeverFieldbookAtlasDB','ForeverFieldbookAnglingDB','ForeverFieldbookLedgerDB',
+        'ForeverFieldbookTreasureDB','ForeverFieldbookLoreDB','ForeverFieldbookAnnalsDB'}
     function capture()
         local result={}
         for _,key in ipairs(stores) do result[key]={object=_G[key],text=literal(_G[key])} end
@@ -42,17 +42,17 @@ SUPPORT = r'''
 
 def full_client(root="{version=1,spellIDTooltipInitialized=true}", initialize=True):
     lua = new_ui_client()
-    lua.execute(SUPPORT + '\nAzerothFieldbookDB=' + root + '\nboot=capture()')
-    for name in (ROOT / 'Azeroth-Fieldbook-rework.toc').read_text().splitlines():
+    lua.execute(SUPPORT + '\nForeverFieldbookDB=' + root + '\nboot=capture()')
+    for name in (ROOT / 'Forever-Fieldbook.toc').read_text().splitlines():
         if not name.endswith('.lua'):
             continue
-        lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         if name.endswith('PlayerNames.lua'):
             lua.execute('namesFrame=objects[#objects];namesEvent=namesFrame.scripts.OnEvent')
         elif name.endswith('AzerothFieldbook.lua'):
             lua.execute('main=objects[#objects];mainEvent=main.scripts.OnEvent')
     if initialize:
-        lua.execute("mainEvent(main,'ADDON_LOADED','AzerothFieldbook');assert(not ns.InitializationBlocked)")
+        lua.execute("mainEvent(main,'ADDON_LOADED','ForeverFieldbook');assert(not ns.InitializationBlocked)")
     return lua
 
 
@@ -60,23 +60,23 @@ class PlayerNamesPreservationTests(unittest.TestCase):
     def test_native_pinned_transition_and_ordered_retained_event_replay(self):
         lua = full_client(initialize=False)
         lua.execute(r'''
-            local journal=ns.CreateBestiaryJournal(AzerothFieldbookDB,function() return nil end)
+            local journal=ns.CreateBestiaryJournal(ForeverFieldbookDB,function() return nil end)
             journal:Ensure(42,false,'Synthetic preservation creature')
             journal:SetCreatureNotes(42,'NATIVE KEEP');assert(journal:AddNoteSpell(42,'6268'))
-            mainEvent(main,'ADDON_LOADED','AzerothFieldbook')
+            mainEvent(main,'ADDON_LOADED','ForeverFieldbook')
             local name,book='book',ns.BestiaryState.book;assert(name=='book')
             book:GetShell():ShowSection('bestiary',{creatureID=42})
             book:OpenNotes()
-            local editor=AzerothFieldbookCreatureNotes
+            local editor=ForeverFieldbookCreatureNotes
             editor.pinButton.scripts.OnClick();editor.notes:SetFocus()
             assert(editor:IsShown() and editor.afbPinned and editor.notes:GetText()=='NATIVE KEEP')
-            local previous=AzerothFieldbookDB;local previousBefore=literal(previous)
-            local record=AzerothFieldbookAccountDB.bestiary.entries[42];local recordBefore=literal(record)
+            local previous=ForeverFieldbookDB;local previousBefore=literal(previous)
+            local record=ForeverFieldbookAccountDB.bestiary.entries[42];local recordBefore=literal(record)
             local text,add,remove=editor.notes.scripts.OnTextChanged,
                 editor.spellInput.scripts.OnEnterPressed,editor.rows[1].remove.scripts.OnClick
-            AzerothFieldbookDB={version=2,marker='SYNTHETIC KEEP'}
+            ForeverFieldbookDB={version=2,marker='SYNTHETIC KEEP'}
             local before=capture()
-            mainEvent(main,'ADDON_LOADED','AzerothFieldbook')
+            mainEvent(main,'ADDON_LOADED','ForeverFieldbook')
             assert(ns.InitializationBlocked and not editor:IsShown() and editor.afbPinned)
             unchanged(before,'shutdown')
             editor.notes:SetText('MUST NOT SAVE');text(editor.notes)
@@ -92,7 +92,7 @@ class PlayerNamesPreservationTests(unittest.TestCase):
                 namesEvent(namesFrame,event,'target','Creature-0-1-2-3-42-synthetic',123)
                 unchanged(before,'native replay '..event)
             end
-            assert(AzerothFieldbookDB.sourceClasses==nil)
+            assert(ForeverFieldbookDB.sourceClasses==nil)
             assert(literal(previous)==previousBefore and literal(record)==recordBefore)
         ''')
 
@@ -117,7 +117,7 @@ class PlayerNamesPreservationTests(unittest.TestCase):
                     lua.execute(r'''
                         names=ns.PlayerNames
                         names:Remember('Native Witness')
-                        previous=AzerothFieldbookDB;previousBefore=literal(previous)
+                        previous=ForeverFieldbookDB;previousBefore=literal(previous)
                         previousClasses=previous.sourceClasses
                         retained={event=namesEvent,Observe=names.Observe,Refresh=names.Refresh,
                             Remember=names.Remember,Format=names.Format}
@@ -130,11 +130,11 @@ class PlayerNamesPreservationTests(unittest.TestCase):
                         end
                         assert(type(retained.writer)=='function','real writer not found')
                     ''')
-                    lua.execute("unsupported={version=2,marker='SYNTHETIC KEEP'" + field + "};AzerothFieldbookDB=unsupported")
+                    lua.execute("unsupported={version=2,marker='SYNTHETIC KEEP'" + field + "};ForeverFieldbookDB=unsupported")
                     lua.execute(r'''
                         before=capture()
                         originalClasses=unsupported.sourceClasses
-                        mainEvent(main,'ADDON_LOADED','AzerothFieldbook')
+                        mainEvent(main,'ADDON_LOADED','ForeverFieldbook')
                         assert(ns.InitializationBlocked);unchanged(before,'block setup')
                         observedClass='WARRIOR'
                         blockedRevision=names.revision
@@ -147,11 +147,11 @@ class PlayerNamesPreservationTests(unittest.TestCase):
                         assert(unsupported.sourceClasses==originalClasses and names.revision==blockedRevision)
                         heldUnsupported=literal(unsupported)
                     ''')
-                    lua.execute("AzerothFieldbookDB={version=1,marker='SUPPORTED LOOKING'" + field + '};before=capture();restoredClasses=AzerothFieldbookDB.sourceClasses')
-                    lua.execute("mainEvent(main,'ADDON_LOADED','AzerothFieldbook');assert(ns.InitializationBlocked)")
+                    lua.execute("ForeverFieldbookDB={version=1,marker='SUPPORTED LOOKING'" + field + '};before=capture();restoredClasses=ForeverFieldbookDB.sourceClasses')
+                    lua.execute("mainEvent(main,'ADDON_LOADED','ForeverFieldbook');assert(ns.InitializationBlocked)")
                     lua.execute('for attempt=1,3 do ' + call + ";unchanged(before,'still latched') end")
                     lua.execute('assert(literal(unsupported)==heldUnsupported and literal(previous)==previousBefore)')
-                    lua.execute('assert(AzerothFieldbookDB.sourceClasses==restoredClasses and names.revision==blockedRevision)')
+                    lua.execute('assert(ForeverFieldbookDB.sourceClasses==restoredClasses and names.revision==blockedRevision)')
 
     def test_fresh_unsupported_root_untouched_during_load_and_after_latch(self):
         for field in ('', ",sourceClasses={['native witness']='WARRIOR',[true]='KEEP'}", ",sourceClasses='KEEP malformed'"):
@@ -159,7 +159,7 @@ class PlayerNamesPreservationTests(unittest.TestCase):
                 lua = full_client("{version=2,marker='FRESH KEEP'" + field + '}', initialize=False)
                 lua.execute(r'''
                     unchanged(boot,'preflight file loading')
-                    mainEvent(main,'ADDON_LOADED','AzerothFieldbook')
+                    mainEvent(main,'ADDON_LOADED','ForeverFieldbook')
                     assert(ns.InitializationBlocked)
                     for attempt=1,3 do
                         namesEvent(namesFrame,'PLAYER_ENTERING_WORLD')
@@ -176,7 +176,7 @@ class PlayerNamesPreservationTests(unittest.TestCase):
             namesEvent(namesFrame,'PLAYER_LOGIN')
             assert(ns.PlayerNames:Format('Native Witness')=='|cff40c7ebNative Witness|r')
             ns.PlayerNames:Remember('Native Witness');ns.PlayerNames:Remember('Unknown Source')
-            local classes=AzerothFieldbookDB.sourceClasses
+            local classes=ForeverFieldbookDB.sourceClasses
             assert(classes['native witness']=='MAGE' and classes['unknown source']==false)
             observedClass='WARRIOR';namesEvent(namesFrame,'UNIT_NAME_UPDATE','player')
             assert(classes['native witness']=='WARRIOR')

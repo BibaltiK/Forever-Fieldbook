@@ -51,7 +51,7 @@ register with that same shell without editing the Bestiary builder:
 shell:RegisterSection("section-id", {
     title = "Section title",
     icon = "Interface\\Icons\\INV_Misc_Book_02",
-    frameName = "AzerothFieldbookSectionContent",
+    frameName = "ForeverFieldbookSectionContent",
     build = function(content, shell)
         -- Create this section's controls beneath content.
     end,
@@ -77,7 +77,7 @@ then Lorekeeper's Chronicle. This order is independent of initialization order,
 so journals can initialize after the reference adapters they depend on.
 Each section owns its registration, title, icon and content.
 
-`SectionVisibility.lua` stores character-local `AzerothFieldbookDB.sectionVisibility`
+`SectionVisibility.lua` stores character-local `ForeverFieldbookDB.sectionVisibility`
 choices; missing keys default on. The shell filters navigation without changing
 the registration order, rejects hidden section opens, and shows blank parchment
 with Options and Close when none remain. With exactly one enabled
@@ -142,7 +142,7 @@ old journal and backup compatibility when implementing their storage.
 
 ## Herbs & Minerals
 
-`GatheringJournal.lua` uses the active account store or character `AzerothFieldbookGatheringDB`
+`GatheringJournal.lua` uses the active account store or character `ForeverFieldbookGatheringDB`
 (schema 1), with resource identities keyed by profession kind and normalized
 observed name. It shares no entries, settings or reset/backup/sharing paths with
 the Bestiary. The main addon initialization registers the gathering section
@@ -179,7 +179,7 @@ changes during the session. `tests/GATHERING.md` defines the acceptance checks.
 ## Traveller’s Atlas
 
 `AtlasJournal.lua` owns schema 1 in the active account store or character
-`AzerothFieldbookAtlasDB`, outside Bestiary/gathering resets, backups and transport. Deliberate
+`ForeverFieldbookAtlasDB`, outside Bestiary/gathering resets, backups and transport. Deliberate
 recording uses stable local IDs and map-relative positions. The existing sub-zone
 survey and weather observers remain independent of the opt-in entrance detector.
 `AtlasBook.lua` registers after gathering and before
@@ -200,7 +200,7 @@ or take ownership of `AtlasSubzones.lua`.
 
 ## Angler’s Almanac
 
-`AnglingJournal.lua` owns schema 1 in the active account store or character `AzerothFieldbookAnglingDB`.
+`AnglingJournal.lua` owns schema 1 in the active account store or character `ForeverFieldbookAnglingDB`.
 The Almanac registers after Atlas in the existing `angling` slot, before the
 Ledger, Treasure and Lore. `AnglingTracking.lua` starts during addon
 initialization and collects guarded fishing/loot events and world-tooltip pool
@@ -224,7 +224,7 @@ Forever API evidence, limits and remaining live checks.
 
 ## Merchant’s Ledger
 
-`LedgerJournal.lua` owns schema 1 in the active account store or character `AzerothFieldbookLedgerDB`.
+`LedgerJournal.lua` owns schema 1 in the active account store or character `ForeverFieldbookLedgerDB`.
 Five Ledger-owned modules register the existing `merchants` slot after Angling,
 before Treasure and Lore. `LedgerTracking.lua` starts
 before the page is built. `LedgerMap.lua` adapts observations to the existing
@@ -243,7 +243,7 @@ one-time imports, identity remapping, original-store preservation and limits.
 
 Six Treasure-owned modules initialize immediately after Ledger and before Lore.
 `TreasureJournal.lua` owns schema 1 in the separate
-per-character `AzerothFieldbookTreasureDB` or `.sections.treasure` in the account
+per-character `ForeverFieldbookTreasureDB` or `.sections.treasure` in the account
 root. `InitializeTreasure` selects the active store through `AccountSections.lua`;
 the journal writes only that selected store. `TreasureTracking.lua` starts before lazy UI construction.
 The manual editors, item rows, details and controls belong to the Treasure page.
@@ -256,7 +256,7 @@ There is no alternate export protocol or inert sharing control. See
 ## Lorekeeper's Chronicle
 
 `LoreJournal.lua` owns schema 1 in the separate per-character
-`AzerothFieldbookLoreDB` or `.sections.lore` in the account root.
+`ForeverFieldbookLoreDB` or `.sections.lore` in the account root.
 `InitializeLore` uses the same account-wide selector as the other sections. Lore stores captured pages, manual
 passages, personal annotations, locations, relationships and received reports
 with separate provenance. Its bounded additive loader retains malformed saved
@@ -295,7 +295,7 @@ appearance and navigation contracts remain independent.
 
 ## Adventurer's Annals
 
-The eighth section is character-only, using `AzerothFieldbookAnnalsDB`. Its six
+The eighth section is character-only, using `ForeverFieldbookAnnalsDB`. Its six
 modules keep immutable quest/discovery events separate from compact trail chunks.
 A narrow optional publication bus links newly observed/deliberate source entries;
 existing source storage, account migration and Atlas geometry remain unchanged.

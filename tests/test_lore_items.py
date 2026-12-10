@@ -759,7 +759,7 @@ class LoreItemTests(unittest.TestCase):
 
     def test_predefined_nonquest_readable_uses_the_shared_registry(self):
         lua = item_client()
-        lua.execute(lua_path('LoreTooltips.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('LoreTooltips.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         lua.execute('''
             itemClass=0;begin();step(1)
             assert(writing() and writing().subtype=='' and writing().identity=='item:3248')

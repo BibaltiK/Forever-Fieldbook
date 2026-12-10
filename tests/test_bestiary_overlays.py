@@ -45,7 +45,7 @@ class BestiaryOverlayTests(unittest.TestCase):
                     j=ns.CreateBestiaryJournal({},function() return npcID end)
                     controller=ns.CreateBestiaryBook(j)
                     controller:OpenAtUnit('target')
-                    section=AzerothFieldbookBestiarySection
+                    section=ForeverFieldbookBestiarySection
                     local pickers={section.offensePicker,section.defensePicker,section.behaviourPicker}
                     local buttons={section.offenseButton,section.defenseButton,section.behaviourButton}
                     local divider,logButton=section.abilityEditorToggle,section.combatLogButton
@@ -90,14 +90,14 @@ class BestiaryOverlayTests(unittest.TestCase):
                     section.behaviourButton.scripts.OnClick(section.behaviourButton)
                     local locations=section.creatureLocationsButton
                     locations.scripts.OnClick(locations)
-                    assert(AzerothFieldbookCreatureLocations:IsVisible() and locations.afbSelected)
+                    assert(ForeverFieldbookCreatureLocations:IsVisible() and locations.afbSelected)
                     local close=controller:GetShell():GetFrame().closeButton
                     close.scripts.OnClick(close)
                     controller:Toggle()
-                    assert(not AzerothFieldbookCreatureLocations:IsShown())
+                    assert(not ForeverFieldbookCreatureLocations:IsShown())
                     assert(not locations.afbSelected and section.abilityPanel:IsVisible())
                     locations.scripts.OnClick(locations)
-                    assert(AzerothFieldbookCreatureLocations:IsVisible() and locations.afbSelected)
+                    assert(ForeverFieldbookCreatureLocations:IsVisible() and locations.afbSelected)
                 ''')
 
 

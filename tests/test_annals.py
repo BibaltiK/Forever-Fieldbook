@@ -1976,8 +1976,8 @@ class AnnalsTests(unittest.TestCase):
         l.execute('''
             ns.AnnalsController.journal:Quest('accepted',42,'Backup quest')
             local B=ns.FieldbookBackups;local encoded=assert(B.Capture());local s=assert(B.Decode(encoded))
-            assert(s.stores.AzerothFieldbookAnnalsDB.events[1].title=='Backup quest')
-            s.present.AzerothFieldbookAnnalsDB=nil;s.stores.AzerothFieldbookAnnalsDB=nil
+            assert(s.stores.ForeverFieldbookAnnalsDB.events[1].title=='Backup quest')
+            s.present.ForeverFieldbookAnnalsDB=nil;s.stores.ForeverFieldbookAnnalsDB=nil
             assert(B.Encode(s));assert(B.CanRestore(s))
         ''')
 
@@ -2136,7 +2136,7 @@ class AnnalsTests(unittest.TestCase):
             local lore=ns.CreateLoreJournal({})
             local shell=ns.CreateFieldbookShell()
             shell:RegisterSection('gathering',{title='Gathering',build=function() end});shell:RegisterSection('lore',{title='Lore',build=function() end})
-            AzerothFieldbookAnnalsDB={}
+            ForeverFieldbookAnnalsDB={}
             c=ns.InitializeAnnals(shell,{gathering={journal=gathering},lore={journal=lore}});n=0
             local id=gathering:Discover('herb','Peacebloom',now,'Coast',{mapID=101,name='Coast'})
             assert(id and #c.journal.db.events==n+1)
@@ -2156,11 +2156,11 @@ class AnnalsTests(unittest.TestCase):
         l.execute('''
             ns.AnnalsController.journal:Quest('accepted',42,'Keep this history')
             local B=ns.FieldbookBackups;local s=assert(B.Decode(assert(B.Capture())))
-            s.present.AzerothFieldbookAnnalsDB=nil;s.stores.AzerothFieldbookAnnalsDB=nil
+            s.present.ForeverFieldbookAnnalsDB=nil;s.stores.ForeverFieldbookAnnalsDB=nil
             assert(B.RequestRestore(assert(B.Encode(s))))
         ''')
         restored=reload_client(l)
-        restored.execute("assert(AzerothFieldbookAnnalsDB.events[1].title=='Keep this history')")
+        restored.execute("assert(ForeverFieldbookAnnalsDB.events[1].title=='Keep this history')")
 
 
 if __name__=='__main__':

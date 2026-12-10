@@ -59,7 +59,7 @@ end
 local function build()
     if frame then return end
     local U=ns.AtlasUI
-    frame=CreateFrame("Frame","AzerothFieldbookWholeBackups",UIParent,"BackdropTemplate")
+    frame=CreateFrame("Frame","ForeverFieldbookWholeBackups",UIParent,"BackdropTemplate")
     frame:SetSize(640,680);frame:SetPoint("CENTER");frame:SetClampedToScreen(true)
     frame:SetFrameStrata("MEDIUM");frame:SetToplevel(true);frame:SetMovable(true);frame:EnableMouse(true);frame:RegisterForDrag("LeftButton")
     frame:SetScript("OnDragStart",function(self) self:StartMoving() end)
@@ -291,7 +291,7 @@ local function build()
         for _,row in ipairs(frame.rows) do row.backup=nil end
         if StaticPopup_Hide then StaticPopup_Hide("AZEROTHFIELDBOOK_WHOLE_RESTORE") end
     end)
-    if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="AzerothFieldbookWholeBackups" end
+    if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="ForeverFieldbookWholeBackups" end
     -- Recovery must also work with a malformed main save. Do not initialize
     -- settings, window-position stores or the Fieldbook shell to show this UI.
     if ns.WindowFocus then ns.WindowFocus:Register(frame) end

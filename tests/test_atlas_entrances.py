@@ -566,7 +566,7 @@ class EntranceTests(unittest.TestCase):
         from test_fieldbook_backups import client
         lua = client()
         lua.execute('''
-            local j=ns.CreateAtlasJournal(AzerothFieldbookAtlasDB);j.state.autoEntrances=true
+            local j=ns.CreateAtlasJournal(ForeverFieldbookAtlasDB);j.state.autoEntrances=true
             local id=assert(j.entrances:Record({direction='entry',at=now,
                 exterior={mapID=101,x=2500,y=2500},size={width=1000,height=2000},
                 interior={zoneMapID=101,bestMapID=201,microMapID=201,microName='Cave',zone='Coast'},
@@ -576,7 +576,7 @@ class EntranceTests(unittest.TestCase):
             e.notes='Private entrance notes';e.confirmCategory='camp';assert(view:Save(e,e.id))
             local text=assert(B.Capture());local decoded=assert(B.Decode(text))
             assert(B.CanRestore(decoded),'The extension must remain restorable by the established whole-save path')
-            local restored=ns.CreateAtlasJournal(decoded.stores.AzerothFieldbookAtlasDB)
+            local restored=ns.CreateAtlasJournal(decoded.stores.ForeverFieldbookAtlasDB)
             local result=assert(restored.entrances:Get(id))
             assert(result.exterior.mapID==101 and result.interiorPosition.mapID==201 and result.world.x==123.25)
             assert(result.classification.kind=='player' and result.classification.category=='camp' and result.notes=='Private entrance notes')
@@ -588,7 +588,7 @@ class EntranceTests(unittest.TestCase):
             local chat,log={},{}
             DEFAULT_CHAT_FRAME={AddMessage=function(_,message) chat[#chat+1]=message end}
             local events={RecordEvent=function(_,message,details) log[#log+1]={message=message,details=details} end}
-            AzerothFieldbookAtlasDB=saved;shell=ns.CreateFieldbookShell()
+            ForeverFieldbookAtlasDB=saved;shell=ns.CreateFieldbookShell()
             c=ns.InitializeAtlas(shell,events);j=c.journal
             assert(not c.main and not shell:GetFrame())
             local f=c.entranceObserver;f:SetEnabled(true)

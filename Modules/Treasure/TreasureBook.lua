@@ -257,7 +257,7 @@ function ns.CreateTreasureBook(journal,tracking,shell)
     local function build(content)
         c.frame=content;local m=CreateFrame("Frame",nil,content);m:SetAllPoints();c.main=m
         local chest=content:CreateTexture(nil,"BACKGROUND",nil,0)
-        chest:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\TreasureChestSketch.png")
+        chest:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\TreasureChestSketch.png")
         chest:SetSize(296,296)
         -- Reverse horizontal sampling so the chest side faces left.
         chest:SetTexCoord(296/320,0,0,296/320)
@@ -270,7 +270,7 @@ function ns.CreateTreasureBook(journal,tracking,shell)
             local strip=content:CreateTexture(nil,"BACKGROUND",nil,4)
             strip:SetPoint("BOTTOMLEFT",content,"BOTTOMLEFT",x,y)
             strip:SetSize(width,height)
-            strip:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
+            strip:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
             strip:SetAlpha(alpha)
             shell:AddBackgroundLayer(strip,0.504,0.504,0.48888)
             fades[#fades+1]={texture=strip,x=x,y=y,width=width,height=height}
@@ -427,7 +427,7 @@ function ns.CreateTreasureBook(journal,tracking,shell)
         m.notesPaper=m.notesOverlay:CreateTexture(nil,"BACKGROUND")
         m.notesPaper:SetPoint("TOPLEFT",m.notesOverlay,"TOPLEFT",-10,4)
         m.notesPaper:SetPoint("BOTTOMRIGHT",m.notesOverlay,"BOTTOMRIGHT",10,-6)
-        m.notesPaper:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png");m.notesPaper:SetDesaturated(true)
+        m.notesPaper:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png");m.notesPaper:SetDesaturated(true)
         shell:AddBackgroundLayer(m.notesPaper,0.17,0.17,0.17,true)
         for _,edge in ipairs({{"TOPLEFT","TOPRIGHT",true},{"BOTTOMLEFT","BOTTOMRIGHT",true},{"TOPLEFT","BOTTOMLEFT",false},{"TOPRIGHT","BOTTOMRIGHT",false}}) do
             local border=m.notesOverlay:CreateTexture(nil,"OVERLAY")
@@ -477,7 +477,7 @@ function ns.CreateTreasureBook(journal,tracking,shell)
         end)
         c:Message(tracking.status);c:Refresh();m.details:SetVerticalScroll(state.detailScroll)
     end
-    shell:RegisterSection("treasure",{title="Treasure Journal",icon=T.ICON,frameName="AzerothFieldbookTreasureSection",build=build,
+    shell:RegisterSection("treasure",{title="Treasure Journal",icon=T.ICON,frameName="ForeverFieldbookTreasureSection",build=build,
         help=T.VISION.."\n\n|cffffd100Historical knowledge|r\nEach entry groups a kind of treasure or container; History lists its past sightings, access attempts and inspections. A recorded past find is not evidence that a container is currently present. Matching names do not automatically combine different kinds.\n\n"..
             "|cffffd100Record and correct|r\nUse Record a find to choose an existing kind or create one, then record what happened. Leave the location unknown if unsure. Use player position supplies approximate coordinates for review. Enter contents only if inspected, and distinguish what you saw from what you personally recovered.\n\nSelect an encounter in History or on the map, then use Correct or Remove. Automatic encounters allow corrections to location, access details and notes while retaining their original contents evidence. Edit changes the kind's label, category and notes; Look for again bookmarks it.\n\n"..
             "|cffffd100Maps and browsing|r\nSearch names, locations, items and notes. Known maps chooses a recorded map; Selected kind switches to All finds in zone. Click a marker to review a past encounter, or click again to cycle overlapping finds. The arrow beside the detail tabs slides the notes over the map; use the down arrow to collapse them.\n\nMap pins come from positioned world finds and recorded acquisitions. Seeing or opening a container in your bags does not establish where you acquired it.\n\n"..
@@ -498,8 +498,8 @@ function ns.CreateTreasureBook(journal,tracking,shell)
 end
 function ns.InitializeTreasure(shell,eventJournal)
     if ns.InitializationBlocked then return end
-    if AzerothFieldbookTreasureDB==nil then AzerothFieldbookTreasureDB={} end
-    local store=AzerothFieldbookTreasureDB
+    if ForeverFieldbookTreasureDB==nil then ForeverFieldbookTreasureDB={} end
+    local store=ForeverFieldbookTreasureDB
     if ns.SelectSectionStorage then store=ns.SelectSectionStorage("treasure",store) end
     local journal=ns.CreateTreasureJournal(store)
     local tracking=ns.CreateTreasureTracking(journal)

@@ -10,9 +10,9 @@ class WorldMapJournalButtonTests(unittest.TestCase):
         self.lua = locations.LocationsWindowTests().client(book=True)
         for module in ('SectionVisibility.lua', 'WorldMapJournalButtons.lua'):
             self.lua.execute(lua_path(module).read_text(encoding='utf-8'),
-                             'AzerothFieldbook', self.lua.globals().ns)
+                             'ForeverFieldbook', self.lua.globals().ns)
         self.lua.execute('''
-            AzerothFieldbookDB=db
+            ForeverFieldbookDB=db
             shell=ns.CreateBestiaryBook(j):GetShell()
             shell:RegisterSection('merchants',{title='Merchant’s Ledger',icon='coin',build=function() end,
                 getFilteredZone=function() return merchantZone end,
@@ -27,7 +27,7 @@ class WorldMapJournalButtonTests(unittest.TestCase):
             end
             function HideUIPanel(frame) frame:Hide() end
             ns.InitializeWorldMapJournalButtons(j,shell)
-            assert(not AzerothFieldbookWorldMapBestiaryButton)
+            assert(not ForeverFieldbookWorldMapBestiaryButton)
             map=CreateFrame('Frame',nil,UIParent)
             view=CreateFrame('Frame',nil,map); map.ScrollContainer=view
             function view:GetRect() return 100,100,400,300 end
@@ -45,15 +45,15 @@ class WorldMapJournalButtonTests(unittest.TestCase):
             for _,f in ipairs(objects) do
                 if f.scripts.OnEvent then f.scripts.OnEvent(f,'ADDON_LOADED','Blizzard_WorldMap') end
             end
-            icon=assert(AzerothFieldbookWorldMapBestiaryButton)
-            coin=assert(AzerothFieldbookWorldMapMerchantButton)
+            icon=assert(ForeverFieldbookWorldMapBestiaryButton)
+            coin=assert(ForeverFieldbookWorldMapMerchantButton)
         ''')
 
     def test_browsed_zone_replaces_filters_and_unrecorded_zone_stays_empty(self):
         self.lua.execute('''
             local other=j:Ensure(43,false,'Other creature');other.locations.Elsewhere=true
             shell:ShowSection('bestiary',{creatureID=43})
-            local b=AzerothFieldbookBestiarySection
+            local b=ForeverFieldbookBestiarySection
             b.search:SetText('Other');b.review.scripts.OnClick()
             browse(4);icon.scripts.OnEnter(icon)
             assert(GameTooltip.line:find('Test zone',1,true))
@@ -91,7 +91,7 @@ class WorldMapJournalButtonTests(unittest.TestCase):
             browse(2);icon.scripts.OnClick();coin.scripts.OnClick()
             assert(frame:IsShown() and shell.active=='merchants' and merchantZone=='Test zone')
             icon.scripts.OnClick();assert(frame:IsShown() and shell.active=='bestiary')
-            local b=AzerothFieldbookBestiarySection
+            local b=ForeverFieldbookBestiarySection
             b.listFilterButton.ResetFilters()
             icon.scripts.OnClick();assert(frame:IsShown() and b.locationsButton:GetText()=='Locations (1)')
             browse(4);icon.scripts.OnClick();assert(not frame:IsShown(),'Child map uses the same zone filter')

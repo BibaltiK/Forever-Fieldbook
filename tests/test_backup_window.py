@@ -22,14 +22,14 @@ def client():
         function StaticPopup_Show(name,a,b,data) popup={data=data} end
         function StaticPopup_Hide() popup=nil end
         B=ns.BestiaryBackups
-        j=ns.CreateBestiaryJournal(AzerothFieldbookDB,function() return 42 end)
+        j=ns.CreateBestiaryJournal(ForeverFieldbookDB,function() return 42 end)
         for id=1,400 do
             j:Ensure(id,false,'Creature '..id,{level=9})
             assert(j:SetCreatureNotes(id,string.rep('x',350)..'\nÉlan 熊\t100%'))
         end
         local book=ns.BestiaryState.book
         book:GetShell():ShowSection('bestiary',{creatureID=42})
-        window=AzerothFieldbookBestiarySection.backupWindow;window:Open(true);f=window.frame
+        window=ForeverFieldbookBestiarySection.backupWindow;window:Open(true);f=window.frame
         f.exportButton.scripts.OnClick();wire=f.text:GetText()
         assert(wire:sub(1,5)=='AFB1:' and #wire>262173, 'export length '..#wire..': '..f.status:GetText())
         assert(B.Decode(wire))
@@ -87,12 +87,12 @@ class BackupWindowTests(unittest.TestCase):
             assert(f.text:GetText()==wire and not f.restoreButton.enabled)
             f.importButton.scripts.OnClick();paste(wire);f.previewButton.scripts.OnClick()
             assert(j:SetCreatureNotes(42,'post-backup mutation'))
-            AzerothFieldbookGatheringDB.marker='other journal unchanged'
-            local other=literal(AzerothFieldbookGatheringDB)
+            ForeverFieldbookGatheringDB.marker='other journal unchanged'
+            local other=literal(ForeverFieldbookGatheringDB)
             f.restoreButton.scripts.OnClick();assert(popup)
             StaticPopupDialogs.AZEROTHFIELDBOOK_RESTORE_CONFIRM.OnAccept(nil,popup.data)
-            assert(AzerothFieldbookDB.bestiary.entries[42].idNotes.text==string.rep('x',350)..'\nÉlan 熊\t100%')
-            assert(literal(AzerothFieldbookGatheringDB)==other)
+            assert(ForeverFieldbookDB.bestiary.entries[42].idNotes.text==string.rep('x',350)..'\nÉlan 熊\t100%')
+            assert(literal(ForeverFieldbookGatheringDB)==other)
             assert(j:GetBackups().recovery.bestiary.entries[42].idNotes.text=='post-backup mutation')
             assert(f.status:GetText():find('Bestiary restored',1,true))
         ''')

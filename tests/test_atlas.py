@@ -134,7 +134,7 @@ class AtlasDataTests(unittest.TestCase):
 
     def test_adapters_read_only_known_targets_and_existing_navigation(self):
         for name in ['SharingReport.lua', 'BestiaryJournal.lua']:
-            self.lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', self.lua.globals().ns)
+            self.lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', self.lua.globals().ns)
         self.lua.execute('''
             local best=ns.CreateBestiaryJournal({},function() return 42 end)
             local known=best:Ensure(42,true,'Known synthetic creature');known.category='Beast'

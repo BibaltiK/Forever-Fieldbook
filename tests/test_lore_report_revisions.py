@@ -85,7 +85,7 @@ class LoreReportRevisionTests(unittest.TestCase):
 
     def test_latest_receipt_is_visible_in_existing_reader_and_report_details(self):
         lua=new_lore_ui()
-        lua.execute(lua_path('LoreReports.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('LoreReports.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         lua.execute('''
             local R=ns.LoreReports;local e=writing('Reader test')
             local wire=assert(R.Encode(assert(R.Build(j,e.id))))

@@ -74,7 +74,7 @@ end
 function check(v, msg) assert(v, msg) end
 ''')
 source = lua_path('BestiaryEncounterReader.lua').read_text()
-lua.execute(source, 'AzerothFieldbook', lua.globals().ns)
+lua.execute(source, 'ForeverFieldbook', lua.globals().ns)
 lua.execute(r'''
 reader = ns.CreateBestiaryEncounterReader(record)
 combat = true

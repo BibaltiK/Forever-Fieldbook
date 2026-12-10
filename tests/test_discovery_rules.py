@@ -11,7 +11,7 @@ def client():
         ns.CreateBestiaryJournal=function(...)
             journal=create(...);return journal
         end
-        fire('ADDON_LOADED','AzerothFieldbook')
+        fire('ADDON_LOADED','ForeverFieldbook')
         taxi,flying=false,false
         function UnitOnTaxi() return taxi end
         function IsFlying() return flying end
@@ -34,7 +34,7 @@ class DiscoveryRules(unittest.TestCase):
                 with self.subTest(kind=kind,token=token):
                     lua=client()
                     from kill_test_harness import ROOT
-                    lua.execute(lua_path('CreatureLocations.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+                    lua.execute(lua_path('CreatureLocations.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
                     lua.globals().instanceKind=kind
                     lua.globals().watchedToken=token
                     lua.globals().observedEvent=event
@@ -90,7 +90,7 @@ class DiscoveryRules(unittest.TestCase):
                     assert(journal.entries[42] and not journal.entries[42].levelMin)
                     assert(points()==0)
                     zone='Westfall';tick();assert(points()==0)
-                    fire('ADDON_LOADED','AzerothFieldbook');assert(points()==0)
+                    fire('ADDON_LOADED','ForeverFieldbook');assert(points()==0)
                     units.target.effective=12;tick()
                     assert(points()==0 and journal.entries[42].levelMin==12)
                     tick();assert(points()==0)
@@ -140,7 +140,7 @@ class DiscoveryRules(unittest.TestCase):
             end
             assert(hasText('Level Range: |TInterface'))
             assert(hasText('UI-TargetingFrame-Skull:18:18:0:2|t'))
-            local content=AzerothFieldbookBestiarySection
+            local content=ForeverFieldbookBestiarySection
             local row=content.rows[1]
             assert(row.skullMark:IsShown() and not row.unknownMark:IsShown() and not row.killReward:IsShown())
             j.entries[42].kills=100;j:Touch();book:Refresh()
@@ -162,10 +162,10 @@ class DiscoveryRules(unittest.TestCase):
                 finishKill()
             end
             assert(kills()==25 and points()==2)
-            fire('ADDON_LOADED','AzerothFieldbook');assert(points()==2)
+            fire('ADDON_LOADED','ForeverFieldbook');assert(points()==2)
             units.target=mob(20);fire('PLAYER_TARGET_CHANGED')
             assert(points()==2,'first kill and silver milestone')
-            tick();fire('ADDON_LOADED','AzerothFieldbook');tick()
+            tick();fire('ADDON_LOADED','ForeverFieldbook');tick()
             assert(points()==2,'reload and polls cannot duplicate rewards')
         ''')
 

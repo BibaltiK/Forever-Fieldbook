@@ -13,8 +13,8 @@ function ns.RecordFieldbookDiscovery(section,entry,owner)
 end
 function ns.InitializeAnnals(shell,sources)
     if ns.InitializationBlocked then return end
-    if AzerothFieldbookAnnalsDB==nil then AzerothFieldbookAnnalsDB={} end
-    local j=ns.CreateAnnalsJournal(AzerothFieldbookAnnalsDB)
+    if ForeverFieldbookAnnalsDB==nil then ForeverFieldbookAnnalsDB={} end
+    local j=ns.CreateAnnalsJournal(ForeverFieldbookAnnalsDB)
     local trail=ns.CreateAnnalsTrail(j);local tracking=ns.CreateAnnalsTracking(j,shell)
     local c=ns.CreateAnnalsBook(j,shell);c.tracking=tracking;c.adapters={}
     local function identity(e)
@@ -38,7 +38,7 @@ function ns.InitializeAnnals(shell,sources)
             if id=='atlas' and journal.entrances and not tostring(link.identity):match('^atlas:') then
                 local reference=link.identity
                 local entrance=journal.entrances:Get(link.key)
-                local personal=AzerothFieldbookAtlasDB
+                local personal=ForeverFieldbookAtlasDB
                 local old=type(personal)=='table' and type(personal.entrances)=='table'
                     and type(personal.entrances.records)=='table' and personal.entrances.records[link.key]
                 old=ns.AtlasEntrances.Valid(old) and old or nil
@@ -58,8 +58,8 @@ function ns.InitializeAnnals(shell,sources)
                 -- Pre-reference secondary imports used char<owner>:<serial>.
                 -- Recover only within that owner's namespace and only when the
                 -- retained original's immutable traversal evidence is unique.
-                local character=type(AzerothFieldbookDB)=='table' and AzerothFieldbookDB.accountTrackingKey
-                local account=AzerothFieldbookAccountDB
+                local character=type(ForeverFieldbookDB)=='table' and ForeverFieldbookDB.accountTrackingKey
+                local account=ForeverFieldbookAccountDB
                 if old and tostring(old.firstSeen)==link.identity and character and type(account)=='table'
                     and account.sections and journal.saved==account.sections.atlas then
                     local prefix='char'..character..':'
@@ -88,8 +88,8 @@ function ns.InitializeAnnals(shell,sources)
             if id=='gathering' or id=='lore' or id=='treasure' then
                 local reference=link.identity
                 if id=='lore' and not reference:match('^lore:') then
-                    local personal=AzerothFieldbookLoreDB
-                    local account=AzerothFieldbookAccountDB
+                    local personal=ForeverFieldbookLoreDB
+                    local account=ForeverFieldbookAccountDB
                     local shared=account and account.sections and account.sections.lore==journal.db
                     if not shared then personal=journal.db end
                     local original=type(personal)=='table' and type(personal.entries)=='table' and personal.entries[link.key]

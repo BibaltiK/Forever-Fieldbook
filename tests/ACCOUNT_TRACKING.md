@@ -35,7 +35,7 @@ available. This compatibility hardening is separate from reset identity repair.
 Account-wide tracking defaults on and applies after reload to seven journal
 families. Adventurer's Annals remains character-local. Bestiary retains its existing migration. AccountSections.lua selects
 `.sections.gathering`, `.atlas`, `.angling`, `.ledger`, `.treasure` and `.lore` in
-AzerothFieldbookAccountDB.
+ForeverFieldbookAccountDB.
 Each section imports once per accountTrackingKey, independently of the older
 Bestiary importedCharacters marker. Original character evidence remains in
 independent stores; identity repair adds metadata without erasing that evidence.

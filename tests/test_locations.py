@@ -29,10 +29,10 @@ MAP_API = '''
 
 def kills_client():
     lua = new_client()
-    lua.execute(lua_path('CreatureLocations.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path('CreatureLocations.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
     lua.execute(MAP_API)
     lua.execute('''
-        function entry() return AzerothFieldbookDB.bestiary.entries[42] end
+        function entry() return ForeverFieldbookDB.bestiary.entries[42] end
         function pointsIn(id) local maps=entry().killLocations;return maps and maps[id or 37] and maps[id or 37].points end
     ''')
     return lua
@@ -75,7 +75,7 @@ class LocationStorageTests(unittest.TestCase):
             beginKill('3');nx=0.41;finishKill();assert(kills()==2)
             assert(not next(entry().locations) and not next(entry().subzones or {}))
             assert(not entry().killLocations and not entry().observationLocations)
-            publicTree(AzerothFieldbookDB)
+            publicTree(ForeverFieldbookDB)
         """)
 
     def test_kill_location_apis_are_never_queried_even_after_map_changes(self):
@@ -99,7 +99,7 @@ class LocationStorageTests(unittest.TestCase):
             C_Map.GetPlayerMapPosition=function() error('blocked') end
             beginKill('3');finishKill()
             assert(kills()==3 and not next(entry().locations) and not pointsIn())
-            publicTree(AzerothFieldbookDB)
+            publicTree(ForeverFieldbookDB)
         """)
 
     def test_legacy_sampler_rejects_identity_and_map_changes(self):
@@ -123,7 +123,7 @@ class LocationStorageTests(unittest.TestCase):
             finishKill();mapID=52;mapName='Other zone';beginKill('2');finishKill()
             assert(kills()==2 and count(entry().killLocations)==1 and count(pointsIn())==1)
             assert(not entry().locations['Other zone'] and count(entry().subzones['Test zone'])==1)
-            local j=ns.CreateBestiaryJournal(AzerothFieldbookDB,function() return 42 end)
+            local j=ns.CreateBestiaryJournal(ForeverFieldbookDB,function() return 42 end)
             assert(j.entries[42].killLocations[37].points[1+4000*10001+5000])
             assert(#ns.CreatureLocations.Zones(j.entries[42])==1)
             j:DeleteEntry(42);assert(not j.entries[42])
@@ -389,11 +389,11 @@ class LocationsWindowTests(unittest.TestCase):
         lua=self.client(book=True)
         lua.execute('''
             book=ns.CreateBestiaryBook(j);book:OpenAtUnit('target')
-            local content=AzerothFieldbookBestiarySection
+            local content=ForeverFieldbookBestiarySection
             assert(content.creatureLocationsButton.enabled)
             eq(content.creatureLocationsButton.point[2],content)
             content.creatureLocationsButton.scripts.OnClick()
-            local map=AzerothFieldbookCreatureLocations
+            local map=ForeverFieldbookCreatureLocations
             map.scripts.OnShow(map) -- The mock's Show omits native OnShow dispatch.
             assert(map:IsShown() and content.creatureLocationsButton.afbSelected)
             eq(map:GetWidth(),603);eq(map:GetHeight(),583)
@@ -426,7 +426,7 @@ class LocationsWindowTests(unittest.TestCase):
         lua=self.client(book=True)
         lua.execute('''
             book=ns.CreateBestiaryBook(j);book:OpenAtUnit('target')
-            local content=AzerothFieldbookBestiarySection
+            local content=ForeverFieldbookBestiarySection
             eq(content.creatureNotesButton:GetWidth(),58)
             local hover=content.titleHover
             assert(not hover:IsMouseClickEnabled() and hover:IsMouseMotionEnabled())

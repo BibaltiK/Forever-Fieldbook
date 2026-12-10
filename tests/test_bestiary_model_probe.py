@@ -160,7 +160,7 @@ class ModelProbeTests(unittest.TestCase):
         lua.execute('''
             j=ns.CreateBestiaryJournal({},function() return npcID end)
             c=ns.CreateBestiaryBook(j);c:OpenAtUnit('target')
-            local section=AzerothFieldbookBestiarySection
+            local section=ForeverFieldbookBestiarySection
             local original=section.model
             p=ns.BestiaryModelProbe;assert(not p.model)
             p:SetEnabled(true);c:OpenAtUnit('target')
@@ -181,7 +181,7 @@ class ModelProbeTests(unittest.TestCase):
 
     def test_slash_dispatch_enables_reports_and_disables(self):
         lua = new_client(diagnostics=True)
-        lua.execute(lua_path('BestiaryModelProbe.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+        lua.execute(lua_path('BestiaryModelProbe.lua').read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
         lua.execute('''
             SlashCmdList.AZEROTHFIELDBOOK('debug bestiary model on')
             assert(ns.BestiaryModelProbe.enabled and not ns.BestiaryModelProbe.model)

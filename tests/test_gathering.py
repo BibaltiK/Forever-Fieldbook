@@ -951,7 +951,7 @@ class GatheringUITests(unittest.TestCase):
             book.note:SetText('Unsaved copper draft');book.rows[2].scripts.OnClick(book.rows[2])
             assert(book.note:GetText()=='Flowers by the stream')
             book.rows[1].scripts.OnClick(book.rows[1]);assert(book.note:GetText()=='Unsaved copper draft')
-            local reloaded=ns.CreateGatheringJournal(AzerothFieldbookGatheringDB)
+            local reloaded=ns.CreateGatheringJournal(ForeverFieldbookGatheringDB)
             assert(reloaded.entries['mineral:copper vein'].note=='Copper near the bridge')
             assert(reloaded.entries['herb:peacebloom'].note=='Flowers by the stream')
             book.note:SetText('');book.saveNote.scripts.OnClick()
@@ -960,13 +960,13 @@ class GatheringUITests(unittest.TestCase):
 
     def test_bestiary_reset_and_backups_cannot_remove_or_include_gathering(self):
         for name in ['SharingReport.lua', 'BestiaryBackups.lua', 'BestiaryJournal.lua']:
-            self.lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', self.lua.globals().ns)
+            self.lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', self.lua.globals().ns)
         self.lua.execute('''
             gather('Silverleaf','silver');journal:SetNote('herb:silverleaf','Keep this')
-            local root=AzerothFieldbookGatheringDB
+            local root=ForeverFieldbookGatheringDB
             local bestiary=ns.CreateBestiaryJournal(settings,function() return 42 end)
             bestiary:ResetDatabase()
-            assert(AzerothFieldbookGatheringDB==root and entry().note=='Keep this' and count(points())==1)
+            assert(ForeverFieldbookGatheringDB==root and entry().note=='Keep this' and count(points())==1)
             assert(settings.gathering==nil and settings.bestiary.entries['herb:silverleaf']==nil)
             local other=ns.CreateGatheringJournal({})
             assert(not next(other.entries),'different characters start empty')
@@ -976,7 +976,7 @@ class GatheringUITests(unittest.TestCase):
         # Exercise the actual addon initialization hook, without building the book.
         self.lua.execute('SlashCmdList={};ns.CreateBestiaryBook=nil;ns.UIScale=nil')
         for name in ['Modules.lua', 'Secrets.lua', 'Gathering.lua', 'BestiaryJournal.lua', 'BestiaryTargets.lua', 'BestiaryObserver.lua', 'BestiaryTooltips.lua', 'BestiaryJournalSetup.lua', 'BestiaryEvents.lua', 'BestiaryStartup.lua', 'AzerothFieldbook.lua']:
-            self.lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', self.lua.globals().ns)
+            self.lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', self.lua.globals().ns)
         self.lua.execute('''
             local initialize=ns.InitializeGathering
             ns.InitializeGathering=function(shell,brightness)
@@ -984,15 +984,15 @@ class GatheringUITests(unittest.TestCase):
             end
             -- Disable the separately constructed test tracker before booting.
             tracker.frame.events={}
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             assert(bootShell.sections.gathering and not bootGathering.frame)
             gather('Silverleaf','boot')
             assert(bootGathering.journal.entries['herb:silverleaf'].completed==1)
-            assert(AzerothFieldbookDB.bestiary.entries['herb:silverleaf']==nil)
+            assert(ForeverFieldbookDB.bestiary.entries['herb:silverleaf']==nil)
             local messages={}
             DEFAULT_CHAT_FRAME={AddMessage=function(_,message) messages[#messages+1]=message end}
             local journal=bootGathering.journal
-            AzerothFieldbookDB.creatureAnnouncements=true
+            ForeverFieldbookDB.creatureAnnouncements=true
             journal:Discover('mineral','Copper Vein',42,'Elwynn',{mapID=37,name='Elwynn'})
             assert(#messages==1 and messages[1]=="|cff80d0ffAFB:|r |cffffd100[New node type]|r |cff80d0ffGatherer's Compendium:|r |cffffffffCopper Vein|r |cff999999(Mineral • Elwynn)|r")
             journal:Discover('mineral','Copper Vein',43,'Elwynn',{mapID=37,name='Elwynn'})
@@ -1007,7 +1007,7 @@ class GatheringUITests(unittest.TestCase):
             sample.point.x=8000
             journal:RecordInteraction('mineral','Copper Vein',sample,'Westfall',47)
             assert(#messages==4,'new coordinates announced')
-            AzerothFieldbookDB.creatureAnnouncements=false
+            ForeverFieldbookDB.creatureAnnouncements=false
             journal:Discover('herb','Peacebloom',48,'Westfall')
             sample.point.x=5000
             journal:RecordInteraction('mineral','Copper Vein',sample,'Westfall',49)

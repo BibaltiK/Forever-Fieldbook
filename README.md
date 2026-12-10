@@ -1,4 +1,4 @@
-# Azeroth Fieldbook Rework 0.52.2 (Pre-1.0)
+# Forever Fieldbook 1.60.1-0.1.0 (Pre-1.0)
 
 Bestiary Options includes a master AFB tooltip switch (on by default) and separate
 spell observation/ID chat feedback (off by default). Player debuffs and Loss of
@@ -111,7 +111,7 @@ still need in-game verification.
 Record people and deliberately save displayed gossip or quest passages; record
 landmarks, private thoughts, related evidence and a mystery's next step. Entry
 and Location views share the existing window. Lore follows Account-wide tracking;
-turning it off restores the character archive in `AzerothFieldbookLoreDB`.
+turning it off restores the character archive in `ForeverFieldbookLoreDB`.
 Lore reports use bounded copy/paste, exact previews and explicit acceptance.
 Malformed report lists are rejected without dropping source text. Valid older
 stored reports remain readable; malformed stored evidence is retained in the
@@ -134,7 +134,7 @@ Recognized world containers can also record partial contents automatically when
 a recent tooltip or opening interaction matches a single world-object loot source.
 Their locations are approximate player positions. Uncertain world finds,
 acquisition context and recovery claims still require manual input.
-Treasure follows Account-wide tracking, retaining `AzerothFieldbookTreasureDB` for
+Treasure follows Account-wide tracking, retaining `ForeverFieldbookTreasureDB` for
 character mode. Sharing has tested
 report-builder, validator, preview and merge hooks; delivery/import/export UI
 awaits an extension to the existing transport and points policy. See
@@ -199,7 +199,7 @@ automatic position. For overlapping markers, select the intended spot first.
 
 *A personal monster journal for World of Warcraft.*
 
-Azeroth Fieldbook Rework currently contains the **Bestiary**, a personal record of
+Forever Fieldbook currently contains the **Bestiary**, a personal record of
 creatures encountered by the player, with individually accepted reports from
 other players. It starts empty and records only readable personal observations
 or explicitly accepted shared information. It does not ship with creature or
@@ -219,7 +219,7 @@ Hover a tab for its name; the selected tab has a gold border. Switching
 tabs retains the Bestiary's creature selection, filters, list/ability browsing
 positions and unfinished fields. Creature-entry actions select the Bestiary.
 
-Open **Options → AddOns → Azeroth Fieldbook Rework** in WoW to show or hide any of the
+Open **Options → AddOns → Forever Fieldbook** in WoW to show or hide any of the
 eight journals. The same **Fieldbook tabs** controls are in the book under
 **Options → Journals**. All tabs start enabled. Hiding a tab immediately pauses its automatic
 features and keeps its recorded data; showing it resumes tracking with fresh
@@ -290,7 +290,7 @@ Use **Sources / spots** on a caught item to find where you caught it before.
   duplicate results. Addon-message transport, fishing prices and rewards are not
   configured; Bestiary sharing and its point rules remain unchanged.
 
-`AzerothFieldbookAnglingDB` holds the separate character journal. Account-wide
+`ForeverFieldbookAnglingDB` holds the separate character journal. Account-wide
 tracking selects the shared Almanac store; other sections' resets and backups
 remain independent. The last 200 catch events and 32 sessions
 are retained alongside durable source-specific totals. Browsing, notes and map
@@ -345,7 +345,7 @@ observed automatically.
   already assigned, retaining existing colours as the visible map updates.
   The main map overlay defaults off and reuses the cached, time-budgeted renderer.
   Enable its layers through the main map's **Filters** dropdown, which
-  has an **Azeroth Fieldbook Rework** group with independent **Points**, **Labels**,
+  has an **Forever Fieldbook** group with independent **Points**, **Labels**,
   **Zones**, **Merchants** and **Nodes** checkboxes. Its sub-zone layers initially
   follow the Atlas selections; changing a main-map filter saves separate choices.
   Main-map Points off hides all survey dots. Nodes uses the existing world-map
@@ -425,7 +425,7 @@ observed automatically.
   UI are deferred. No report is sent or imported by this page.
 
 Atlas data and layer/browsing settings use the active account or character
-journal. `AzerothFieldbookAtlasDB` retains the separate character store. Atlas
+journal. `ForeverFieldbookAtlasDB` retains the separate character store. Atlas
 remains independent of Bestiary resets, sharing and backups. Explored status is always a player assertion, separate from Recorded
 or Reported provenance. Deleted entries leave clearly unresolved links, allowing
 the player to preserve or remove their history. See [Atlas implementation and
@@ -479,7 +479,7 @@ areas between nodes. Missing map coordinates
 leave the interaction and readable zone recorded without inventing a marker.
 
 Gathering progress, notes and sort/map preferences use the active account or
-character journal. `AzerothFieldbookGatheringDB` retains the character store. Location histories retain up to 256 positions per
+character journal. `ForeverFieldbookGatheringDB` retains the character store. Location histories retain up to 256 positions per
 map and 64 maps per resource, consolidating repeated coordinates. Gathering is
 independent of Bestiary resets, backups and sharing. Click the field-notes area to edit and use **Save notes** to persist notes for
 that entry. Saved notes are independent for every herb and mineral. Unsaved
@@ -516,15 +516,17 @@ records their first basic information, then locks the page. Turn it off to start
 new critter pages unlocked. Existing pages and manual unlocks are respected;
 shared-only pages stay available for review until a personal encounter.
 
-Install the addon as `Interface/AddOns/Azeroth-Fieldbook-rework` and enable
-**Azeroth Fieldbook Rework** in the addon list.
+Install the addon as `Interface/AddOns/Forever-Fieldbook` and enable
+**Forever Fieldbook** in the addon list.
 
-> **Fork note:** This is the **Azeroth Fieldbook Rework** fork. WoW names each
+> **Fork note:** This is the **Forever Fieldbook** fork, formerly named
+> Azeroth Fieldbook Rework (`Azeroth-Fieldbook-rework`). WoW names each
 > addon's SavedVariables file after its folder, so the client now reads and
-> writes `SavedVariables/Azeroth-Fieldbook-rework.lua`. The SavedVariables
-> variable names are unchanged. To keep existing journals, close WoW and rename
-> the old `AzerothFieldbook.lua` files (account and per-character) to
-> `Azeroth-Fieldbook-rework.lua`; back them up first.
+> writes `SavedVariables/Forever-Fieldbook.lua`. The SavedVariables variable
+> names are now `ForeverFieldbook*` (for example `ForeverFieldbookDB`). This
+> version does not migrate earlier data: journals saved under the old
+> `AzerothFieldbook*` names and the old `Azeroth-Fieldbook-rework.lua` files are
+> no longer read. Keep those files as a backup; they are not deleted.
 
 - `/fieldbook` or `/fieldbook book` toggles the journal, reopening its last section.
 - The minimap button opens or closes the journal; its visibility is optional.
@@ -532,8 +534,8 @@ Install the addon as `Interface/AddOns/Azeroth-Fieldbook-rework` and enable
 - `/bestiary` remains available as a compatibility alias.
 - The Bestiary starts on its title page each session. After selecting a creature,
   reopening the book or returning to its tab keeps that entry and unfinished inputs.
-- Under the **Azeroth Fieldbook Rework** keybinding heading, **Toggle Azeroth Fieldbook Rework**
-  opens/closes the journal at its last selected tab. **Open Azeroth Fieldbook Rework at mouseover**
+- Under the **Forever Fieldbook** keybinding heading, **Toggle Forever Fieldbook**
+  opens/closes the journal at its last selected tab. **Open Forever Fieldbook at mouseover**
   opens the Gatherer’s Compendium for a hovered herb/mining node, a matching
   remembered Merchant’s Ledger contact, or the Bestiary entry for a creature. Existing key assignments remain valid.
 - Assign **Next Bestiary entry** and **Previous Bestiary entry**
@@ -637,8 +639,8 @@ not require the exact addon version used by report sharing.
 
 **For large archives or every character at once:** exit WoW normally, then copy
 the client's **WTF** folder to a separate location. For focused copies, keep the
-account's `SavedVariables/Azeroth-Fieldbook-rework.lua` and each realm/character's
-`SavedVariables/Azeroth-Fieldbook-rework.lua` together, including available `.lua.bak`
+account's `SavedVariables/Forever-Fieldbook.lua` and each realm/character's
+`SavedVariables/Forever-Fieldbook.lua` together, including available `.lua.bak`
 files. The account file contains the shared journals and the whole-backup archive;
 each character file contains its settings and eight retained journals. To recover,
 close WoW, preserve the damaged/current files separately, and replace the matching
@@ -751,7 +753,7 @@ Bestiary, Gatherer's Compendium, Traveller’s Atlas, Angler’s Almanac,
 Merchant’s Ledger, Treasure Journal and Lorekeeper's Chronicle. Uncheck a journal to use
 this character’s separate data. Existing choices inherit the previous global setting;
 new characters default to account-wide. Annals always remains character-specific.
-Expand **Azeroth Fieldbook Rework** in WoW’s AddOns settings for the same **General**,
+Expand **Forever Fieldbook** in WoW’s AddOns settings for the same **General**,
 **Journals** and **Data** options as the book. Each menu immediately reflects
 edits made in the other. A journal’s storage scope switches after `/reload`.
 Shell appearance and Bestiary display options
@@ -759,7 +761,7 @@ remain character preferences; each other section keeps its browsing state with
 its active journal.
 
 Each additional section merges the character’s existing data once into
-`AzerothFieldbookAccountDB.sections`. Original character databases remain intact.
+`ForeverFieldbookAccountDB.sections`. Original character databases remain intact.
 Gathering combines resource observations; Atlas preserves records and remaps
 route/place links; fishing combines identities while retaining distinct catch
 facts; Ledger preserves distinct contact identities and references. Lore preserves
@@ -1403,7 +1405,7 @@ portrait to pin it; the next cast uses another slot. Pinned rows show **[Pinned]
 and remain until removed. Left-click an already pinned row or portrait to open its captured creature in the Bestiary. **Right-click** first unpins a pinned row and restarts its timer; a second right-click removes it. If all four
 are pinned, new casts are ignored until you clear a slot. **Ctrl+Click** a cast
 row or portrait opens its captured creature's Bestiary page without pinning it.
-Under **Key Bindings > Azeroth Fieldbook Rework**, assign **Pin latest enemy cast** to
+Under **Key Bindings > Forever Fieldbook**, assign **Pin latest enemy cast** to
 pin the live slot and **Unpin last pinned enemy cast** to remove the most recent
 pin while leaving the live slot intact. Neither action has a default key.
 Separate rows retain the latest
@@ -1555,33 +1557,33 @@ The legacy `/bestiary` command accepts the same arguments.
 
 ## Data compatibility
 
-Version 0.19.2 stores Bestiary account progress in `AzerothFieldbookAccountDB` and character
-settings and separate character progress in `AzerothFieldbookDB`. Each database
+Version 0.19.2 stores Bestiary account progress in `ForeverFieldbookAccountDB` and character
+settings and separate character progress in `ForeverFieldbookDB`. Each database
 keeps its journal in `bestiary`. Reset clears only the active journal and current
 character's settings, preserving the tracking mode, one-time migration markers,
 Event log and backups. Legacy Bestiary backup archives live alongside `bestiary`
 in the active database, so account and character Bestiary backups remain separate.
-Whole backups live in account-wide `AzerothFieldbookBackupDB`, outside section
+Whole backups live in account-wide `ForeverFieldbookBackupDB`, outside section
 reset boundaries. They include all eight knowledge/settings roots; backup
 containers themselves are excluded to avoid recursive copies. Existing legacy
 Bestiary archives stay in place during a whole restore.
 
-Merchant’s Ledger adds schema 1 in per-character `AzerothFieldbookLedgerDB`.
+Merchant’s Ledger adds schema 1 in per-character `ForeverFieldbookLedgerDB`.
 Account-wide tracking selects the shared Ledger store; the character store
 remains intact. Ledger resets and reports remain independent of other journals. Contact knowledge, private notes, favourites and browsing
 preferences survive reloads. A newer unknown Ledger schema stays untouched
 and opens read-only. No existing character database is repurposed or cleared.
 
-Treasure adds schema 1 in `AzerothFieldbookTreasureDB`, or
-`AzerothFieldbookAccountDB.sections.treasure` when account tracking is enabled.
+Treasure adds schema 1 in `ForeverFieldbookTreasureDB`, or
+`ForeverFieldbookAccountDB.sections.treasure` when account tracking is enabled.
 Other journals' resets and backups remain independent. Kinds, encounters, provenance,
 notes, bookmarks and browsing state persist. Active loot correlation is session
 only. Malformed records are preserved but excluded from the view with a notice;
 an unknown future schema uses a detached read-only view. Capacity limits refuse
 new records without discarding detailed history or notes.
 
-Lore adds schema 1 in `AzerothFieldbookLoreDB`, or
-`AzerothFieldbookAccountDB.sections.lore` when account tracking is enabled.
+Lore adds schema 1 in `ForeverFieldbookLoreDB`, or
+`ForeverFieldbookAccountDB.sections.lore` when account tracking is enabled.
 Other journals' resets and backups remain independent. Preserved pages, provenance,
 annotations, reports and browsing positions survive reloads. Capture sessions
 are temporary and never resume against stale text after reload. Loading missing

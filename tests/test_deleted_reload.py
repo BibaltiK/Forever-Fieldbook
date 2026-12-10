@@ -7,7 +7,7 @@ from test_zone_colours import client as ui_client
 class DeletedReloadTests(unittest.TestCase):
     def test_old_meter_roster_cannot_discover_or_replay_after_delete(self):
         lua=new_client(initialize=False)
-        lua.execute(lua_path('BestiaryEncounterReader.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+        lua.execute(lua_path('BestiaryEncounterReader.lua').read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
         lua.execute("""
             local create=ns.CreateBestiaryJournal
             ns.CreateBestiaryJournal=function(...) journal=create(...);return journal end
@@ -22,7 +22,7 @@ class DeletedReloadTests(unittest.TestCase):
                 GetCombatSessionFromID=function() return {combatSources={{sourceCreatureID=42,
                     sourceGUID='Creature-0-1-2-3-42-old',name='Rabid Dire Wolf',classFilename='',isLocalPlayer=false,sourceDisplayType=0}}} end,
             }
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             for i=1,6 do tick() end
             assert(reader, 'real encounter reader is loaded')
             reader:Scan()
@@ -30,17 +30,17 @@ class DeletedReloadTests(unittest.TestCase):
             units.target=spawn('old',false);units.target.name='Rabid Dire Wolf'
             fire('PLAYER_TARGET_CHANGED')
             assert(journal.entries[42].category=='Beast')
-            assert(journal:DeleteEntry(42) and AzerothFieldbookDB.bestiary.deletedEntries[42])
+            assert(journal:DeleteEntry(42) and ForeverFieldbookDB.bestiary.deletedEntries[42])
             units.target=nil;fire('PLAYER_TARGET_CHANGED')
-            assert(not AzerothFieldbookDB.bestiary.creatures[42])
-            messages={};fire('ADDON_LOADED','AzerothFieldbook')
+            assert(not ForeverFieldbookDB.bestiary.creatures[42])
+            messages={};fire('ADDON_LOADED','ForeverFieldbook')
             for i=1,30 do tick() end
             fire('PLAYER_ENTERING_WORLD');for i=1,30 do tick() end
             SlashCmdList.AZEROTHFIELDBOOK('scan')
             assert(not journal.entries[42] and not output():find('Entry restored',1,true))
             units.target=spawn('new',false);units.target.name='Rabid Dire Wolf'
             fire('PLAYER_TARGET_CHANGED')
-            assert(journal.entries[42].category=='Beast' and not AzerothFieldbookDB.bestiary.deletedEntries[42])
+            assert(journal.entries[42].category=='Beast' and not ForeverFieldbookDB.bestiary.deletedEntries[42])
             assert(output():find('Entry restored',1,true) and points()==0)
         """)
 
@@ -49,14 +49,14 @@ class DeletedReloadTests(unittest.TestCase):
         lua.execute("""
             local create=ns.CreateBestiaryJournal
             ns.CreateBestiaryJournal=function(...) journal=create(...);return journal end
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             units.target=spawn('held',false);fire('PLAYER_TARGET_CHANGED')
             assert(journal:DeleteEntry(42))
-            fire('ADDON_LOADED','AzerothFieldbook');tick();fire('PLAYER_TARGET_CHANGED')
+            fire('ADDON_LOADED','ForeverFieldbook');tick();fire('PLAYER_TARGET_CHANGED')
             assert(not journal.entries[42] and not journal:ObserveEncounter(42,'Rabid Dire Wolf'))
             local held=units.target;units.target=nil;fire('PLAYER_TARGET_CHANGED')
             units.target=held;fire('PLAYER_TARGET_CHANGED')
-            assert(journal.entries[42].category=='Beast' and not AzerothFieldbookDB.bestiary.deletedEntries[42])
+            assert(journal.entries[42].category=='Beast' and not ForeverFieldbookDB.bestiary.deletedEntries[42])
         """)
 
     def test_deletion_marker_backup_and_account_import_protect_saved_data(self):

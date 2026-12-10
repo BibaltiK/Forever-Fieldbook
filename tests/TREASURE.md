@@ -42,8 +42,8 @@ uncommitted; no push, tag, release or publication is part of this request.
 
 ## Model and provenance
 
-`TreasureJournal.lua` owns schema 1 in `AzerothFieldbookTreasureDB` in character
-mode, or `AzerothFieldbookAccountDB.sections.treasure` with Account-wide tracking
+`TreasureJournal.lua` owns schema 1 in `ForeverFieldbookTreasureDB` in character
+mode, or `ForeverFieldbookAccountDB.sections.treasure` with Account-wide tracking
 enabled. Its initializer uses the existing section selector. Kinds and encounters
 import once, preserving annotations, references, origins and receipts; the local
 store remains intact. Other journals' resets/backups remain independent.
@@ -430,7 +430,7 @@ relative to the **starting working tree**, not the repository's HEAD diff.
 | `TreasureEditors.lua` | New manual recording, notes/classification and confirmed-removal editors |
 | `TreasureBook.lua` | New existing-slot registration, catalogue, details, filters and independent view state |
 | `AzerothFieldbook.lua` | Minimal additive initialization immediately after Ledger |
-| `Azeroth-Fieldbook-rework.toc` | Six module entries, own SavedVariables name and version 0.15.0 |
+| `Forever-Fieldbook.toc` | Six module entries, own SavedVariables name and version 0.15.0 |
 | `FieldbookSections.lua` | Remove only the replaced Treasure placeholder; Lore is unchanged |
 | `tests/treasure_test_harness.py` | New synthetic Forever/widget fixtures, never live seed data |
 | `tests/test_treasure.py` | New focused acceptance/regression tests |

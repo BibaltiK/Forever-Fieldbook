@@ -85,9 +85,9 @@ def client(saved="", player_class="WARLOCK"):
         end
     """)
     for file in ["BestiaryBackups.lua", "SoulShards.lua"]:
-        lua.execute(lua_path(file).read_text(encoding="utf-8"), "AzerothFieldbook", lua.globals().ns)
+        lua.execute(lua_path(file).read_text(encoding="utf-8"), "ForeverFieldbook", lua.globals().ns)
     lua.execute(saved)
-    lua.execute("fire('ADDON_LOADED','AzerothFieldbook'); fire('PLAYER_ENTERING_WORLD')")
+    lua.execute("fire('ADDON_LOADED','ForeverFieldbook'); fire('PLAYER_ENTERING_WORLD')")
     return lua
 
 
@@ -100,28 +100,28 @@ class SoulShardTests(unittest.TestCase):
             fire('UNIT_SPELLCAST_CHANNEL_STOP','player','boss',8289)
             bags[1][1],bags[0][2]='first','bonus'
             fire('BAG_UPDATE_DELAYED'); fire('BAG_UPDATE_DELAYED')
-            local e=AzerothFieldbookAccountDB.bestiary.entries[42]
+            local e=ForeverFieldbookAccountDB.bestiary.entries[42]
             assert(e.soulCaptures==1 and e.soulQuality==5 and e.kills==0)
-            assert(AzerothFieldbookDB.soulShards.bonus.name=='Onyxia' and not AzerothFieldbookDB.soulShards.old)
+            assert(ForeverFieldbookDB.soulShards.bonus.name=='Onyxia' and not ForeverFieldbookDB.soulShards.old)
             assert(hover(1,1)=="Onyxia's Soul" and button.fieldbookSoulBorder.quality==5)
             bags[1][1],bags[0][3]=nil,'first'; fire('BAG_UPDATE_DELAYED')
             assert(not button.fieldbookSoulBorder.shown and not hover(0,1))
             boss(); drain('another'); bags[1][1]='second'; fire('PLAYER_LOGOUT')
-            assert(e.soulCaptures==2 and AzerothFieldbookDB.soulShards.second.quality==5)
-            assert(not AzerothFieldbookAccountDB.soulShards)
+            assert(e.soulCaptures==2 and ForeverFieldbookDB.soulShards.second.quality==5)
+            assert(not ForeverFieldbookAccountDB.soulShards)
         """)
         saved = "\n".join(
             f"{key}=" + lua.eval(f"serialize({key})")
-            for key in ["AzerothFieldbookDB", "AzerothFieldbookAccountDB", "bags"]
+            for key in ["ForeverFieldbookDB", "ForeverFieldbookAccountDB", "bags"]
         )
         reloaded = client(saved)
         reloaded.execute("""
             fire('BAG_UPDATE_DELAYED')
-            assert(AzerothFieldbookAccountDB.bestiary.entries[42].soulCaptures==2)
+            assert(ForeverFieldbookAccountDB.bestiary.entries[42].soulCaptures==2)
             assert(hover(0,3)=="Onyxia's Soul" and GameTooltipTextLeft1.quality==5)
             assert(button.fieldbookSoulBorder.shown and not hover(0,1))
             SlashCmdList.AZEROTHFIELDBOOK('wipe'); SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
-            assert(not AzerothFieldbookAccountDB.bestiary.entries[42] and AzerothFieldbookDB.soulShards.first.name=='Onyxia')
+            assert(not ForeverFieldbookAccountDB.bestiary.entries[42] and ForeverFieldbookDB.soulShards.first.name=='Onyxia')
         """)
 
     def test_ambiguous_or_unsuccessful_gains(self):
@@ -133,11 +133,11 @@ class SoulShardTests(unittest.TestCase):
             fire('BANKFRAME_CLOSED'); fire('BAG_UPDATE_DELAYED')
             drain('refund'); fire('UNIT_PET','player'); bags[1][2]='refund'; fire('BAG_UPDATE_DELAYED')
             bags[0][3]=secret; drain('partial'); bags[0][3]='old-hidden'; fire('BAG_UPDATE_DELAYED')
-            assert(not AzerothFieldbookDB.soulShards and not AzerothFieldbookAccountDB.bestiary.entries[42].soulCaptures)
+            assert(not ForeverFieldbookDB.soulShards and not ForeverFieldbookAccountDB.bestiary.entries[42].soulCaptures)
         """)
 
     def test_cast_target_and_quality(self):
-        lua = client("AzerothFieldbookDB={version=1,accountWideTracking=false}")
+        lua = client("ForeverFieldbookDB={version=1,accountWideTracking=false}")
         lua.execute("""
             boss()
             local victim=spawn('two',false)
@@ -148,16 +148,16 @@ class SoulShardTests(unittest.TestCase):
             channelName='Drain Soul'
             fire('UNIT_SPELLCAST_CHANNEL_START','player','macro',secret)
             bags[0][2]='elite'; fire('BAG_UPDATE_DELAYED')
-            local e=AzerothFieldbookDB.bestiary.entries[73]
+            local e=ForeverFieldbookDB.bestiary.entries[73]
             assert(e.soulCaptures==1 and e.soulQuality==2 and e.name=='Wyrmguard')
-            assert(not AzerothFieldbookDB.bestiary.entries[42].soulCaptures)
+            assert(not ForeverFieldbookDB.bestiary.entries[42].soulCaptures)
             assert(hover(0,2)=="Wyrmguard's Soul")
         """)
 
     def test_other_classes(self):
         lua = client(player_class="MAGE")
         lua.execute("boss(); drain('cast'); bags[1][1]='unrelated'; fire('BAG_UPDATE_DELAYED')")
-        self.assertIsNone(lua.eval("AzerothFieldbookDB.soulShards"))
+        self.assertIsNone(lua.eval("ForeverFieldbookDB.soulShards"))
         self.assertIsNone(lua.eval("callbacks[1]"))
 
     def test_spellbook_visibility(self):
@@ -198,7 +198,7 @@ class SoulShardTests(unittest.TestCase):
             clock=5; units.target.level=56; drain('second')
             bags[1][2],bags[1][1]='common','grey'; fire('BAG_UPDATE_DELAYED')
             assert(live.fieldbookSoulBorder.quality==0)
-            assert(AzerothFieldbookDB.soulShards.common.quality==1)
+            assert(ForeverFieldbookDB.soulShards.common.quality==1)
             bags[1][1]=nil; live:afterUpdate(); assert(not live.fieldbookSoulBorder.shown)
         """)
 
@@ -210,12 +210,12 @@ class SoulShardTests(unittest.TestCase):
             units.target=victim; fire('PLAYER_TARGET_CHANGED')
             drain('hidden'); bags[1][1]='captured'
             fire('UNIT_SPELLCAST_CHANNEL_STOP','player','hidden',8289)
-            assert(not AzerothFieldbookDB.soulShards)
+            assert(not ForeverFieldbookDB.soulShards)
             clock=8
             victim.name,victim.guid='Onyxia','Creature-0-1-2-3-42-one'
             bags[1][2]='unrelated'; fire('PLAYER_REGEN_ENABLED')
             assert(hover(1,1)=="Onyxia's Soul" and GameTooltipTextLeft1.quality==5)
-            assert(not hover(1,2) and AzerothFieldbookAccountDB.bestiary.entries[42].soulCaptures==1)
+            assert(not hover(1,2) and ForeverFieldbookAccountDB.bestiary.entries[42].soulCaptures==1)
         """)
 
     def test_header_backup_and_account_merge(self):

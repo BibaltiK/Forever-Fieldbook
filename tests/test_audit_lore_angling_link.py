@@ -5,7 +5,7 @@ from ui_test_harness import ROOT
 from test_account_sections import account
 lua=new_angling()
 for name in ('LoreJournal.lua','LoreReports.lua','LoreReferences.lua','LoreIntegration.lua'):
-    lua.execute(lua_path(name).read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+    lua.execute(lua_path(name).read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
 account(lua)
 lua.execute(r'''
 local fishA,fishB,loreA,loreB={},{},{},{}

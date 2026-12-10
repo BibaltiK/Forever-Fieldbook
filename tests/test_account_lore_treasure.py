@@ -15,18 +15,18 @@ def client():
                  'LoreJournal.lua', 'LoreSettings.lua', 'LoreTracking.lua',
                  'LoreReports.lua', 'LoreReportUI.lua', 'LoreReferences.lua',
                  'LoreMap.lua', 'LoreEditors.lua', 'LoreBook.lua', 'LoreIntegration.lua'):
-        lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
     account(lua)
     lua.execute("""
         L=ns.Lore;LR=ns.LoreReports
         function init(key,on,lore,treasure,atlas)
             playerName='Character '..key;playerSurname=nil
             scope(key,on)
-            AzerothFieldbookLoreDB=lore;AzerothFieldbookTreasureDB=treasure
+            ForeverFieldbookLoreDB=lore;ForeverFieldbookTreasureDB=treasure
             shell=ns.CreateFieldbookShell()
             local sources={}
             if atlas then
-                AzerothFieldbookAtlasDB=atlas;sources.atlas=ns.InitializeAtlas(shell)
+                ForeverFieldbookAtlasDB=atlas;sources.atlas=ns.InitializeAtlas(shell)
             end
             local treasureBook=ns.InitializeTreasure(shell);sources.treasure=treasureBook
             local loreBook=ns.InitializeLore(shell,{},sources)
@@ -59,12 +59,12 @@ class AccountLoreTreasureTests(unittest.TestCase):
                     local l,t=init(1,enabled,lore,finds)
                     writing(l);treasure(t)
                     if enabled then
-                        assert(l.db==AzerothFieldbookAccountDB.sections.lore and l.db~=lore)
-                        assert(t.db==AzerothFieldbookAccountDB.sections.treasure and t.db~=finds)
+                        assert(l.db==ForeverFieldbookAccountDB.sections.lore and l.db~=lore)
+                        assert(t.db==ForeverFieldbookAccountDB.sections.treasure and t.db~=finds)
                         assert(not lore.entries and not finds.kinds)
                     else
                         assert(l.db==lore and t.db==finds)
-                        assert(not AzerothFieldbookAccountDB.sections)
+                        assert(not ForeverFieldbookAccountDB.sections)
                     end
                     assert(ns.ActiveSectionStores.lore==l.db and ns.ActiveSectionStores.treasure==t.db)
                 """)
@@ -114,7 +114,7 @@ class AccountLoreTreasureTests(unittest.TestCase):
             end
         """)
         saved={name:lua.eval('literal('+name+')') for name in
-               ('AzerothFieldbookAccountDB','personalLore','personalTreasure')}
+               ('ForeverFieldbookAccountDB','personalLore','personalTreasure')}
         for enabled in (True,False,True):
             with self.subTest(enabled=enabled):
                 fresh=client()
@@ -122,11 +122,11 @@ class AccountLoreTreasureTests(unittest.TestCase):
                     fresh.execute(name+'='+value)
                 fresh.globals().enabled=enabled
                 fresh.execute("""
-                    local before=snapshot(AzerothFieldbookAccountDB)
+                    local before=snapshot(ForeverFieldbookAccountDB)
                     local l,t=init(1,enabled,personalLore,personalTreasure)
                     assert(find(l,'Local') and find(t,'Local'))
                     assert((find(l,'Shared')~=nil)==enabled and (find(t,'Shared')~=nil)==enabled)
-                    assert(snapshot(AzerothFieldbookAccountDB)==before,'startup repeated the import or allocated identities')
+                    assert(snapshot(ForeverFieldbookAccountDB)==before,'startup repeated the import or allocated identities')
                 """)
 
     def test_old_five_section_markers_do_not_skip_new_imports_or_repeat_old_ones(self):
@@ -134,7 +134,7 @@ class AccountLoreTreasureTests(unittest.TestCase):
         lua.execute("""
             local lore,finds={},{}
             local l,t=init(7,false,lore,finds);writing(l);treasure(t)
-            local acc=AzerothFieldbookAccountDB
+            local acc=ForeverFieldbookAccountDB
             acc.importedCharacters={[7]=true};acc.bestiary={sentinel=123}
             acc.sections={};acc.sectionImports={}
             for _,section in ipairs({'gathering','atlas','angling','ledger'}) do
@@ -347,8 +347,8 @@ class AccountLoreTreasureTests(unittest.TestCase):
                 atlas.records['p'..i].reference=nil
             end
             atlas.origin=nil;atlas.loreAliases=nil
-            AzerothFieldbookAccountDB.sections={atlas=shared}
-            AzerothFieldbookAccountDB.sectionImports={atlas={[1]=true,[2]=true}}
+            ForeverFieldbookAccountDB.sections={atlas=shared}
+            ForeverFieldbookAccountDB.sectionImports={atlas={[1]=true,[2]=true}}
             local lore,finds={},{}
             local l=init(2,false,lore,finds)
             local q=assert(l:Create('mystery',{title='Old question'}))
@@ -438,9 +438,9 @@ class AccountLoreTreasureTests(unittest.TestCase):
                         local l,t=init(1,true,lore,finds)
                         assert((section=='lore' and l or t).readOnly)
                         assert(snapshot(unsupported)==before)
-                        assert(not AzerothFieldbookAccountDB.sections or not AzerothFieldbookAccountDB.sections[section])
-                        assert(not AzerothFieldbookAccountDB.sectionImports or not AzerothFieldbookAccountDB.sectionImports[section]
-                            or not AzerothFieldbookAccountDB.sectionImports[section][1])
+                        assert(not ForeverFieldbookAccountDB.sections or not ForeverFieldbookAccountDB.sections[section])
+                        assert(not ForeverFieldbookAccountDB.sectionImports or not ForeverFieldbookAccountDB.sectionImports[section]
+                            or not ForeverFieldbookAccountDB.sectionImports[section][1])
                     """)
 
     def test_received_treasure_evidence_keeps_its_receipts_and_original_identity(self):
@@ -471,12 +471,12 @@ class AccountLoreTreasureTests(unittest.TestCase):
                     lua.execute("""
                         local lore,finds={},{}
                         local l,t=init(1,false,lore,finds);writing(l);treasure(t)
-                        AzerothFieldbookAccountDB.sections={[section]=unsupported}
+                        ForeverFieldbookAccountDB.sections={[section]=unsupported}
                         local before=snapshot(unsupported)
                         l,t=init(1,true,lore,finds)
                         assert((section=='lore' and l.db or t.db)==(section=='lore' and lore or finds))
-                        assert(AzerothFieldbookAccountDB.sections[section]==unsupported and snapshot(unsupported)==before)
-                        local markers=AzerothFieldbookAccountDB.sectionImports
+                        assert(ForeverFieldbookAccountDB.sections[section]==unsupported and snapshot(unsupported)==before)
+                        local markers=ForeverFieldbookAccountDB.sectionImports
                         assert(not markers[section] or not markers[section][1])
                     """)
 
@@ -485,18 +485,18 @@ class AccountLoreTreasureTests(unittest.TestCase):
         lua.execute("""
             local l,t=init(1,true,{},{})
             writing(l);treasure(t)
-            before=snapshot(AzerothFieldbookAccountDB)
+            before=snapshot(ForeverFieldbookAccountDB)
         """)
         test_root_initialization.RootInitializationTests().block_existing_client(lua)
         lua.execute("""
-            AzerothFieldbookDB={version=1}
-            local localLore,localTreasure=snapshot(AzerothFieldbookLoreDB),snapshot(AzerothFieldbookTreasureDB)
+            ForeverFieldbookDB={version=1}
+            local localLore,localTreasure=snapshot(ForeverFieldbookLoreDB),snapshot(ForeverFieldbookTreasureDB)
             ns.InitializeSectionTracking({accountTrackingKey=99})
             assert(not ns.SelectSectionStorage('lore',{}));assert(not ns.SelectSectionStorage('treasure',{}))
             assert(not ns.InitializeLore(ns.CreateFieldbookShell(),{}))
             assert(not ns.InitializeTreasure(ns.CreateFieldbookShell()))
-            assert(snapshot(AzerothFieldbookAccountDB)==before and ns.InitializationBlocked)
-            assert(snapshot(AzerothFieldbookLoreDB)==localLore and snapshot(AzerothFieldbookTreasureDB)==localTreasure)
+            assert(snapshot(ForeverFieldbookAccountDB)==before and ns.InitializationBlocked)
+            assert(snapshot(ForeverFieldbookLoreDB)==localLore and snapshot(ForeverFieldbookTreasureDB)==localTreasure)
         """)
 
 

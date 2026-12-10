@@ -140,8 +140,8 @@ class AtlasCleanupTests(unittest.TestCase):
     def test_real_options_control_defaults_off_and_updates_atlas_preference(self):
         lua=full_client()
         lua.execute('''
-            AzerothFieldbookToggleBestiary()
-            local options=AzerothFieldbookOptions
+            ForeverFieldbookToggleBestiary()
+            local options=ForeverFieldbookOptions
             options.scripts.OnShow(options)
             assert(options.legacySubzones and not options.legacySubzones:GetChecked())
             options.legacySubzones:SetChecked(true)

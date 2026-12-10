@@ -480,7 +480,7 @@ local function atlasMappings(account,personal,shared,key,ids)
 end
 function ns.ResolveAtlasLoreReference(journal,key,owner)
     if ns.InitializationBlocked then return end
-    local db=journal.saved;local account=AzerothFieldbookAccountDB
+    local db=journal.saved;local account=ForeverFieldbookAccountDB
     local character=owner or (settings and settings.accountTrackingKey)
     local map=account and account.atlasReferenceMaps and account.atlasReferenceMaps[character] or {}
     local issues=account and account.atlasReferenceIssues and account.atlasReferenceIssues[character] or {}
@@ -536,7 +536,7 @@ function ns.SelectSectionStorage(section,personal)
     if not enabled then
         ns.ActiveSectionStores[section]=personal;return personal
     end
-    local account=AzerothFieldbookAccountDB
+    local account=ForeverFieldbookAccountDB
     local supported=section=="lore" and ns.Lore.SupportsStore or section=="treasure" and ns.Treasure.SupportsStore
         or section=="atlas" and ns.AtlasEntrances and ns.AtlasEntrances.SupportsStore
     local prior=account.sections and account.sections[section]
@@ -628,7 +628,7 @@ function ns.GetActiveStorageScope(section,bestiaryStore)
     if section=="merchants" then section="ledger" end
     local store=section=="bestiary" and bestiaryStore or ns.ActiveSectionStores[section]
     if not store or ns.InitializationBlocked then return "Storage unavailable", "This journal has no active storage." end
-    local account=AzerothFieldbookAccountDB
+    local account=ForeverFieldbookAccountDB
     local shared=account and (section=="bestiary" and account.bestiary or account.sections and account.sections[section])
     if store==shared then return "Account-wide", "This journal is currently using the account store." end
     return "Character-specific", "This journal is currently using this character's retained journal."

@@ -35,7 +35,7 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
     end
     local function build()
         if frame then return end
-        frame,body=ui.page("AzerothFieldbookBackups","Bestiary backups",58)
+        frame,body=ui.page("ForeverFieldbookBackups","Bestiary backups",58)
         controller.frame=frame
         frame.afbPreferBookEdge=true;frame.afbAnchorRule="pages"
         ui.label(body,"Your "..scope.." Bestiary • Five recent backups and one recovery copy",30,0,530,"GameFontHighlightSmall")
@@ -211,9 +211,9 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
             for _,row in ipairs(frame.rows) do row.snapshot=nil end
         end)
         frame:SetScript("OnShow",function() refresh() end)
-        if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="AzerothFieldbookBackups" end
-        if ns.UIScale then ns.UIScale:Register(frame,"AzerothFieldbookBackups")
-        elseif ns.WindowPositions then ns.WindowPositions:Register(frame,"AzerothFieldbookBackups") end
+        if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="ForeverFieldbookBackups" end
+        if ns.UIScale then ns.UIScale:Register(frame,"ForeverFieldbookBackups")
+        elseif ns.WindowPositions then ns.WindowPositions:Register(frame,"ForeverFieldbookBackups") end
         frame:Hide()
     end
     refresh=function()

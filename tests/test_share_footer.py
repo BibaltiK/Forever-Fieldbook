@@ -183,7 +183,7 @@ class ShareFooterTests(unittest.TestCase):
             end
             shell=ns.CreateFieldbookShell()
             c=ns.CreateBestiaryBook(j,shell);c:OpenAtUnit('target')
-            m=AzerothFieldbookBestiarySection;checkFooter(m.shareButton)
+            m=ForeverFieldbookBestiarySection;checkFooter(m.shareButton)
             m.shareButton.scripts.OnClick(m.shareButton);assert(offeredID==npcID)
             assert(m.deleteButton.point[2]==174 and m.deleteButton.point[3]==-672)
             npcID=43;c:OpenAtUnit('target');checkFooter(m.shareButton)
@@ -202,7 +202,7 @@ class ShareFooterTests(unittest.TestCase):
     def test_lore_export_import_and_capture_remain_available_from_both_views(self):
         lua = new_lore_ui()
         for name in ('LoreReports.lua', 'LoreReportUI.lua'):
-            lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+            lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         lua.execute(FOOTER + '''
             c.reportUI=ns.CreateLoreReportUI(c.frame,j,function() return c.state.selected end,nil,shell)
             assert(m.import==nil and m.capture==nil)

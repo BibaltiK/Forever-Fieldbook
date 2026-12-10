@@ -27,7 +27,7 @@ local function pump(n)
  end
 end
 assert(alice.e:Start(assert(S.Capture(alice.j,42)),'Bob Stonewell',{}));pump(8)
-local f=AzerothFieldbookReceive
+local f=ForeverFieldbookReceive
 assert(f:IsShown() and f.accept:IsEnabled())
 f.accept.scripts.OnClick()
 local quote=alice.e:GetOutgoing().cost

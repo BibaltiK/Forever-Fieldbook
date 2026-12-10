@@ -82,9 +82,9 @@ class LedgerTests(unittest.TestCase):
 
     def test_pickpocket_cash_uses_confirmed_capture_and_separate_runs(self):
         lua=new_ledger()
-        lua.execute(lua_path('BestiaryLoot.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+        lua.execute(lua_path('BestiaryLoot.lua').read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
         lua.execute(r"""
-            AzerothFieldbookLedgerDB={};balance=1000
+            ForeverFieldbookLedgerDB={};balance=1000
             function GetMoney() return balance end
             function GetTime() return now end
             GOLD_AMOUNT='%d Gold';SILVER_AMOUNT='%d Silver';COPPER_AMOUNT='%d Copper'
@@ -108,7 +108,7 @@ class LedgerTests(unittest.TestCase):
             pick('Cast-1')
             event('LOOT_CLOSED') -- Native money notification may trail close.
             balance=balance+7;fire('PLAYER_MONEY');fire('CHAT_MSG_MONEY','You loot 7 Copper.')
-            local cash=AzerothFieldbookLedgerDB.cashFlow
+            local cash=ForeverFieldbookLedgerDB.cashFlow
             assert(cash.entries[1].context=='Pickpocketed cash')
             assert(cash.entries[1].counterparty=='Gnarlpine Ursa' and cash.income==7)
             assert(next(best.entries[42].pickpocketLoot.items)==nil,'No coins in item table')
@@ -132,10 +132,10 @@ class LedgerTests(unittest.TestCase):
         for early, mismatch, failed in [(False,False,False),(True,False,False),(True,True,False),(True,False,True)]:
             with self.subTest(early=early,mismatch=mismatch,failed=failed):
                 lua=new_ledger()
-                lua.execute(lua_path('BestiaryLoot.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+                lua.execute(lua_path('BestiaryLoot.lua').read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
                 lua.globals().early=early;lua.globals().mismatch=mismatch;lua.globals().failed=failed
                 lua.execute(r"""
-                    AzerothFieldbookLedgerDB={};balance=1000
+                    ForeverFieldbookLedgerDB={};balance=1000
                     function GetMoney() return balance end
                     function GetTime() return now end
                     GOLD_AMOUNT='%d Gold';SILVER_AMOUNT='%d Silver';COPPER_AMOUNT='%d Copper'
@@ -161,7 +161,7 @@ class LedgerTests(unittest.TestCase):
                     event('LOOT_OPENED');event('LOOT_CLOSED')
                     if not early then money() end
                     flush()
-                    local cash=AzerothFieldbookLedgerDB.cashFlow
+                    local cash=ForeverFieldbookLedgerDB.cashFlow
                     assert(cash.income==7 and #cash.entries==1 and cash.entries[1].amount==7)
                     assert(cash.entries[1].context==((mismatch or failed) and 'Looted cash' or 'Pickpocketed cash'))
                     if not mismatch and not failed then assert(cash.entries[1].counterparty=='Gnarlpine Ursa') end
@@ -174,10 +174,10 @@ class LedgerTests(unittest.TestCase):
         for ordering in ['no_window','empty_window','early_money','failed','corpse','expired','native_delayed_chat']:
             with self.subTest(ordering=ordering):
                 lua=new_ledger()
-                lua.execute(lua_path('BestiaryLoot.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+                lua.execute(lua_path('BestiaryLoot.lua').read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
                 lua.globals().ordering=ordering
                 lua.execute(r"""
-                    AzerothFieldbookLedgerDB={};balance=1000
+                    ForeverFieldbookLedgerDB={};balance=1000
                     function GetMoney() return balance end
                     function GetTime() return now end
                     GOLD_AMOUNT='%d Gold';SILVER_AMOUNT='%d Silver';COPPER_AMOUNT='%d Copper'
@@ -210,11 +210,11 @@ class LedgerTests(unittest.TestCase):
                         event('UNIT_SPELLCAST_SUCCEEDED','player','Cast-native',921)
                         mono=931497.772;event('LOOT_CLOSED');event('LOOT_CLOSED')
                         mono=931497.948;balance=balance+2;fire('PLAYER_MONEY')
-                        assert(not AzerothFieldbookLedgerDB.cashFlow.entries[1].source,'Balance alone does not prove loot')
+                        assert(not ForeverFieldbookLedgerDB.cashFlow.entries[1].source,'Balance alone does not prove loot')
                         mono=931498.774;fire('CHAT_MSG_MONEY','You loot 2 Copper.')
                     elseif ordering~='early_money' then money() end
                     flush()
-                    local cash=AzerothFieldbookLedgerDB.cashFlow
+                    local cash=ForeverFieldbookLedgerDB.cashFlow
                     local expected=(ordering=='failed' or ordering=='corpse' or ordering=='expired') and 'Looted cash' or 'Pickpocketed cash'
                     assert(#cash.entries==1 and cash.income==2 and cash.entries[1].amount==2)
                     assert(cash.entries[1].context==expected,cash.entries[1].context)
@@ -225,7 +225,7 @@ class LedgerTests(unittest.TestCase):
             with self.subTest(ordering=ordering):
                 lua=new_ledger();lua.globals().ordering=ordering
                 lua.execute("""
-                    AzerothFieldbookLedgerDB={};balance=1000;taxi=false
+                    ForeverFieldbookLedgerDB={};balance=1000;taxi=false
                     function GetMoney() return balance end
                     function UnitOnTaxi() return taxi end
                     fire('PLAYER_ENTERING_WORLD');fire('TAXIMAP_OPENED')
@@ -237,7 +237,7 @@ class LedgerTests(unittest.TestCase):
                     if ordering=='before_close' then fire('TAXIMAP_CLOSED') end
                     if ordering=='late_taxi' then taxi=true end
                     flush()
-                    local cash=AzerothFieldbookLedgerDB.cashFlow;local e=cash.entries[1]
+                    local cash=ForeverFieldbookLedgerDB.cashFlow;local e=cash.entries[1]
                     local matched=ordering=='before_close' or ordering=='after_close' or ordering=='late_taxi'
                     assert((e.source=='flight')==matched,ordering)
                     if matched then assert(e.counterparty=='Flight transport' and e.context=='Flight fare') end
@@ -253,10 +253,10 @@ class LedgerTests(unittest.TestCase):
     def test_cash_flow_login_logout_and_disabled_addon_discrepancies(self):
         lua=new_ledger()
         lua.execute('''
-            AzerothFieldbookLedgerDB={};balance=1000
+            ForeverFieldbookLedgerDB={};balance=1000
             function GetMoney() return balance end
             t:OnEvent('PLAYER_ENTERING_WORLD')
-            local cash=AzerothFieldbookLedgerDB.cashFlow
+            local cash=ForeverFieldbookLedgerDB.cashFlow
             assert(cash.loginBalance==1000 and cash.lastBalance==1000 and not cash.entries[1])
             balance=1200;t:OnEvent('PLAYER_MONEY');t:OnEvent('PLAYER_LOGOUT')
             assert(cash.logoutBalance==1200 and cash.income==200)
@@ -280,12 +280,12 @@ class LedgerTests(unittest.TestCase):
     def test_cash_flow_icon_loot_and_existing_run_repair(self):
         lua=new_ledger()
         lua.execute('''
-            AzerothFieldbookLedgerDB={cashFlow={income=38,expense=0,entries={
+            ForeverFieldbookLedgerDB={cashFlow={income=38,expense=0,entries={
                 {at=3,amount=1,balance=184},{at=2,amount=4,balance=183},{at=1,amount=33,balance=179}}}}
             balance=184;function GetMoney() return balance end
             t=ns.CreateLedgerTracking(j)
             t:OnEvent('PLAYER_ENTERING_WORLD')
-            local cash=AzerothFieldbookLedgerDB.cashFlow
+            local cash=ForeverFieldbookLedgerDB.cashFlow
             assert(#cash.entries==1 and cash.entries[1].amount==38 and cash.income==38)
             -- Isolate this tracker because the harness already has another one.
             balance=balance+2;t:OnEvent('PLAYER_MONEY')
@@ -302,13 +302,13 @@ class LedgerTests(unittest.TestCase):
     def test_cash_flow_consolidates_only_uninterrupted_confirmed_loot(self):
         lua=new_ledger()
         lua.execute('''
-            AzerothFieldbookLedgerDB={};balance=1000
+            ForeverFieldbookLedgerDB={};balance=1000
             GOLD_AMOUNT='%d Gold';SILVER_AMOUNT='%d Silver';COPPER_AMOUNT='%d Copper'
             function GetMoney() return balance end
             fire('PLAYER_ENTERING_WORLD')
             balance=balance+20;fire('CHAT_MSG_MONEY','You loot 20 Copper.');fire('PLAYER_MONEY');flush()
             balance=balance+30;fire('PLAYER_MONEY');fire('CHAT_MSG_MONEY','You loot 30 Copper.');flush()
-            local cash=AzerothFieldbookLedgerDB.cashFlow
+            local cash=ForeverFieldbookLedgerDB.cashFlow
             assert(#cash.entries==1 and cash.entries[1].amount==50 and cash.entries[1].lootCount==2)
             assert(cash.income==50 and cash.entries[1].balance==1050)
             balance=balance+100;fire('PLAYER_MONEY');flush()
@@ -364,12 +364,12 @@ class LedgerTests(unittest.TestCase):
     def test_cash_flow_tracks_character_money_without_login_income(self):
         lua = new_ledger()
         lua.execute('''
-            AzerothFieldbookLedgerDB={};balance=10000
+            ForeverFieldbookLedgerDB={};balance=10000
             function GetMoney() return balance end
             fire('PLAYER_ENTERING_WORLD')
             balance=12345;fire('PLAYER_MONEY');fire('PLAYER_MONEY')
             balance=12000;fire('PLAYER_MONEY')
-            local cash=AzerothFieldbookLedgerDB.cashFlow
+            local cash=ForeverFieldbookLedgerDB.cashFlow
             assert(cash.income==2345 and cash.expense==345 and #cash.entries==2)
             assert(not saved.cashFlow,'Shared directory must not own character finances')
             balance=99999;fire('PLAYER_ENTERING_WORLD');fire('PLAYER_MONEY')
@@ -390,7 +390,7 @@ class LedgerTests(unittest.TestCase):
             assert(#c.panels.cashFlow.read.topFade.strips==24,'Cash Flow uses the shared parchment fades')
             assert(c.panels.cashFlow.usage:GetText():find('No row limit',1,true))
             assert(c.panels.cashFlow.read.header:GetText():find('No gold changes recorded yet.',1,true))
-            AzerothFieldbookLedgerDB={cashFlow={income=100,expense=50,entries={
+            ForeverFieldbookLedgerDB={cashFlow={income=100,expense=50,entries={
                 {at=ns.Ledger.Now(),amount=-50,balance=50,context='Fireball'},
                 {at=ns.Ledger.Now(),amount=100,balance=100,context='Cloth'}}}}
             local p=c.panels.cashFlow
@@ -563,7 +563,7 @@ class LedgerTests(unittest.TestCase):
             assert(e.name==name and e.sublabel=='Bowyer' and e.roles.merchant and e.roles.repair)
             assert(next(e.goods)==nil and shell:GetFrame()==nil)
             assert(e.sightings[1].precision=='player' and e.sightings[1].x==2500)
-            assert(not AzerothFieldbookDB and not AzerothFieldbookAtlasDB and not AzerothFieldbookAnglingDB)
+            assert(not ForeverFieldbookDB and not ForeverFieldbookAtlasDB and not ForeverFieldbookAnglingDB)
             assert(e.reference:find('ledger:',1,true)==1)
         ''')
 
@@ -1849,7 +1849,7 @@ class LedgerUITests(unittest.TestCase):
             local pin=m.map.pins[1];assert(pin:IsShown());pin.scripts.OnEnter(pin)
             local text=snapshot(GameTooltip.lines);assert(text:find('Bowyer',1,true) and text:find('Encountered near',1,true) and text:find('25.00',1,true))
             m.map.zoom=2;m.map.panX=20;m.map.panY=20;c:Refresh();assert(atlas.zoom==1 and m.map.zoom==2)
-            assert(m.map.pins~=atlas.pins and not AzerothFieldbookAtlasDB)
+            assert(m.map.pins~=atlas.pins and not ForeverFieldbookAtlasDB)
         ''')
 
     def test_unknown_location_and_reported_pin_labels(self):
@@ -1899,8 +1899,8 @@ class LedgerUITests(unittest.TestCase):
         ''')
 
     def test_runtime_loading_and_exact_map_anchor_reference(self):
-        toc = (ROOT / 'Azeroth-Fieldbook-rework.toc').read_text(encoding='utf-8')
-        self.assertIn('AzerothFieldbookLedgerDB', toc)
+        toc = (ROOT / 'Forever-Fieldbook.toc').read_text(encoding='utf-8')
+        self.assertIn('ForeverFieldbookLedgerDB', toc)
         self.assertIn('LedgerTracking.lua', toc)
         atlas = (ROOT / 'Modules' / 'Atlas' / 'AtlasBook.lua').read_text(encoding='utf-8')
         ledger = (ROOT / 'Modules' / 'Ledger' / 'LedgerBook.lua').read_text(encoding='utf-8')

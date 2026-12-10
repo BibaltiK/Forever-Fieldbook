@@ -44,12 +44,12 @@ class LoreJournalTests(unittest.TestCase):
 
     def test_character_isolation_manual_types_and_reload(self):
         self.lua.execute('''
-            AzerothFieldbookDB={points=912};AzerothFieldbookAccountDB={sections={}}
+            ForeverFieldbookDB={points=912};ForeverFieldbookAccountDB={sections={}}
             for _,kind in ipairs({'writing','landmark','person','mystery'}) do
                 local e=assert(j:Create(kind,{title='My '..kind,notes='Private',tags={'One','one','Two'}}))
                 assert(#e.tags==2 and e.notes=='Private' and e.status=='open')
             end
-            assert(count(j.entries)==4 and AzerothFieldbookDB.points==912 and next(AzerothFieldbookAccountDB.sections)==nil)
+            assert(count(j.entries)==4 and ForeverFieldbookDB.points==912 and next(ForeverFieldbookAccountDB.sections)==nil)
             local reloaded=ns.CreateLoreJournal(saved);assert(count(reloaded.entries)==4 and not reloaded.readOnly)
         ''')
 

@@ -103,9 +103,9 @@ class ContributorReportTests(unittest.TestCase):
                     end
                     -- Actual serialization/reconstruction, without retained source
                     -- stores attached to the account or selected character globals.
-                    local encoded=serialize(AzerothFieldbookAccountDB)
-                    AzerothFieldbookAccountDB=assert(loadstring('return '..encoded))()
-                    shared=AzerothFieldbookAccountDB.sections.angling
+                    local encoded=serialize(ForeverFieldbookAccountDB)
+                    ForeverFieldbookAccountDB=assert(loadstring('return '..encoded))()
+                    shared=ForeverFieldbookAccountDB.sections.angling
                     local selected=ns.CreateAnglingJournal(shared)
                     local fish=shared.items[next(shared.items)]
                     assert(size(shared.aggregates)==33 and #shared.history==33)

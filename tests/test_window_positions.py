@@ -59,7 +59,7 @@ class WindowPositionTests(unittest.TestCase):
 
     def load(self):
         for name in ('WindowPositions.lua', 'UIScale.lua'):
-            self.lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', self.lua.globals().ns)
+            self.lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', self.lua.globals().ns)
 
     def test_reload_and_per_character_storage(self):
         self.lua.execute('a=CreateFrame(); ns.UIScale:Register(a,"Book"); moved(a,140,810)')
@@ -186,26 +186,26 @@ class WindowPositionTests(unittest.TestCase):
     def test_dynamic_defaults_and_late_book_do_not_override_manual_positions(self):
         self.lua.execute('''
             a=CreateFrame(); ns.WindowPositions:Register(a,'Incoming')
-            AzerothFieldbookBestiary=CreateFrame()
-            a:Fire('OnShow'); assert(a.anchor[2]==AzerothFieldbookBestiary)
+            ForeverFieldbookBestiary=CreateFrame()
+            a:Fire('OnShow'); assert(a.anchor[2]==ForeverFieldbookBestiary)
             b=CreateFrame(); height=178
             ns.WindowPositions:Register(b,'Rank',nil,function(frame)
-                frame:SetPoint('TOPRIGHT',AzerothFieldbookBestiary,'TOPLEFT',-6,-height-6)
+                frame:SetPoint('TOPRIGHT',ForeverFieldbookBestiary,'TOPLEFT',-6,-height-6)
             end)
             height=570; b:Fire('OnShow')
-            assert(b.anchor[2]==AzerothFieldbookBestiary and b.anchor[5]==-576)
+            assert(b.anchor[2]==ForeverFieldbookBestiary and b.anchor[5]==-576)
             moved(b,200,600); ns.WindowPositions:Restore(b)
             height=200; b:Fire('OnShow')
             assert(b.anchor[2]==UIParent and b.anchor[5]==600,'dragged windows remain independent')
             ns.WindowPositions:Reset(); b:Fire('OnShow')
-            assert(b.anchor[2]==AzerothFieldbookBestiary and b.anchor[5]==-206)
+            assert(b.anchor[2]==ForeverFieldbookBestiary and b.anchor[5]==-206)
         ''')
 
     def test_opening_moves_overlapping_saved_dialog_to_a_free_side(self):
         self.lua.execute('''
             UIParent.width=1600; UIParent.height=1000
-            AzerothFieldbookBestiary=CreateFrame()
-            local book=AzerothFieldbookBestiary
+            ForeverFieldbookBestiary=CreateFrame()
+            local book=ForeverFieldbookBestiary
             book.left=300;book.top=700;book.width=600;book.height=500;book.shown=true
             a=CreateFrame();a.width=300;a.height=200
             ns.WindowPositions:Register(a,'Help')
@@ -220,8 +220,8 @@ class WindowPositionTests(unittest.TestCase):
     def test_vertical_edges_and_no_room_fallback_stay_inside_screen(self):
         self.lua.execute('''
             UIParent.width=1000;UIParent.height=1000
-            AzerothFieldbookBestiary=CreateFrame()
-            local book=AzerothFieldbookBestiary
+            ForeverFieldbookBestiary=CreateFrame()
+            local book=ForeverFieldbookBestiary
             book.left=150;book.top=600;book.width=700;book.height=300;book.shown=true
             a=CreateFrame();a.width=400;a.height=200;a.left=300;a.top=500
             ns.WindowPositions:AvoidWindowOverlap(a)
@@ -240,8 +240,8 @@ class WindowPositionTests(unittest.TestCase):
     def test_opening_geometry_accounts_for_scale_and_hidden_book(self):
         self.lua.execute('''
             UIParent.width=1600;UIParent.height=1000;UIParent.scale=0.8
-            AzerothFieldbookBestiary=CreateFrame()
-            local book=AzerothFieldbookBestiary
+            ForeverFieldbookBestiary=CreateFrame()
+            local book=ForeverFieldbookBestiary
             book.scale=0.8;book.left=300;book.top=700;book.width=600;book.height=500;book.shown=true
             a=CreateFrame();a.scale=1.2;a.width=200;a.height=100;a.left=450;a.top=400
             ns.WindowPositions:AvoidWindowOverlap(a)
@@ -268,7 +268,7 @@ class WindowPositionTests(unittest.TestCase):
                 ns.WindowPositions:Track(frame)
                 return frame
             end
-            AzerothFieldbookBestiary=window(0,800,700,600)
+            ForeverFieldbookBestiary=window(0,800,700,600)
             local notes=window(700,800,300,300)
             notes.afbPinned=true
             local rumours=window(700,500,300,300)
@@ -307,7 +307,7 @@ class WindowPositionTests(unittest.TestCase):
         self.lua.execute('''
             UIParent.width=1400;UIParent.height=900
             local book=CreateFrame()
-            AzerothFieldbookBestiary=book
+            ForeverFieldbookBestiary=book
             book.width=600;book.height=400;book.left=400;book.top=700
             ns.WindowPositions:Track(book)
             local notes=CreateFrame()
@@ -323,7 +323,7 @@ class WindowPositionTests(unittest.TestCase):
     def test_book_edges_take_priority_over_nearer_unrelated_windows(self):
         self.lua.execute('''
             UIParent.width=1400;UIParent.height=900
-            local book=CreateFrame();AzerothFieldbookBestiary=book
+            local book=CreateFrame();ForeverFieldbookBestiary=book
             book.left=400;book.top=900;book.width=400;book.height=900;book.shown=true
             local neighbour=CreateFrame()
             neighbour.left=800;neighbour.top=900;neighbour.width=400;neighbour.height=900;neighbour.shown=true
@@ -350,7 +350,7 @@ class WindowPositionTests(unittest.TestCase):
                 local f=CreateFrame();f.left=x;f.top=y;f.width=w;f.height=h;f.shown=true
                 ns.WindowPositions:Track(f);return f
             end
-            AzerothFieldbookBestiary=window(600,900,500,600)
+            ForeverFieldbookBestiary=window(600,900,500,600)
             local dialog=CreateFrame();dialog.width=200;dialog.height=200;dialog.afbPreferBookEdge=true
             local function place(rule)
                 dialog.left=100;dialog.top=600;dialog.afbAnchorRule=rule
@@ -374,8 +374,8 @@ class WindowPositionTests(unittest.TestCase):
             place('filters');near(dialog.left,200)
             -- A crowded screen may overlap, but never place any edge off-screen.
             UIParent.width=800;UIParent.height=600
-            AzerothFieldbookBestiary.left=0;AzerothFieldbookBestiary.top=600
-            AzerothFieldbookBestiary.width=800;AzerothFieldbookBestiary.height=600
+            ForeverFieldbookBestiary.left=0;ForeverFieldbookBestiary.top=600
+            ForeverFieldbookBestiary.width=800;ForeverFieldbookBestiary.height=600
             left.shown=false;bottom.shown=false
             place('right')
             assert(dialog.left>=0 and dialog.left+200<=800 and dialog.top<=600 and dialog.top>=200)
@@ -387,7 +387,7 @@ class WindowPositionTests(unittest.TestCase):
             UIParent.width=1800;UIParent.height=1000
             local book=CreateFrame()
             book.left=100;book.top=900;book.width=800;book.height=700;book.shown=true
-            AzerothFieldbookBestiary=book
+            ForeverFieldbookBestiary=book
             local dialog=CreateFrame()
             dialog.left=900;dialog.top=900;dialog.width=300;dialog.height=250
             dialog.afbPreferBookEdge=true;dialog.afbAnchorRule='right';dialog.afbAlignBookBottom=true
@@ -415,7 +415,7 @@ class WindowPositionTests(unittest.TestCase):
             UIParent.width=1800;UIParent.height=1000
             local book=CreateFrame()
             book.left=100;book.top=900;book.width=800;book.height=700;book.shown=true
-            AzerothFieldbookBestiary=book
+            ForeverFieldbookBestiary=book
             for _,name in ipairs({'Offenses','Defenses','Behaviour'}) do
                 local dialog=CreateFrame()
                 dialog.width=300;dialog.height=250
@@ -484,7 +484,7 @@ class WindowPositionTests(unittest.TestCase):
             UIParent.width=2000;UIParent.height=1100
             local book=CreateFrame()
             book.left=100;book.top=1000;book.width=800;book.height=700;book.shown=true
-            AzerothFieldbookBestiary=book
+            ForeverFieldbookBestiary=book
             local map=CreateFrame();map.width=600;map.height=600
             map.afbPreferBookEdge=true;map.afbAnchorRule='right';map.afbAlignBookTop=true
             db.windowPositions.Locations={left=1200,top=700}
@@ -506,7 +506,7 @@ class WindowPositionTests(unittest.TestCase):
     def test_outside_tabs_survive_registration_restore_and_scale_changes(self):
         self.lua.execute('''
             UIParent.width=1280;UIParent.height=900
-            local book=CreateFrame();AzerothFieldbookBestiary=book
+            local book=CreateFrame();ForeverFieldbookBestiary=book
             book.width=960;book.height=740;book.afbOutsideRight=70;book.afbMaxScale=1.1
             ns.UIScale:Register(book,'Book')
             assert(book.clampInsets[2]==-70,'registration must not discard the shell clamp')
@@ -524,7 +524,7 @@ class WindowPositionTests(unittest.TestCase):
     def test_every_right_anchored_window_clears_tabs_at_different_scales(self):
         self.lua.execute('''
             UIParent.width=2600;UIParent.height=1400
-            local book=CreateFrame();AzerothFieldbookBestiary=book
+            local book=CreateFrame();ForeverFieldbookBestiary=book
             book.left=100;book.top=900;book.width=800;book.height=700;book.afbOutsideRight=70;book.shown=true
             for _,scale in ipairs({0.5,1,1.5}) do
                 book.scale=scale
@@ -548,7 +548,7 @@ class WindowPositionTests(unittest.TestCase):
     def test_crowded_screen_protects_tabs_before_minimizing_content_overlap(self):
         self.lua.execute('''
             UIParent.width=1000;UIParent.height=700
-            local book=CreateFrame();AzerothFieldbookBestiary=book
+            local book=CreateFrame();ForeverFieldbookBestiary=book
             book.left=0;book.top=700;book.width=800;book.height=700;book.afbOutsideRight=70;book.shown=true
             local dialog=CreateFrame();dialog.width=400;dialog.height=600;dialog.left=805;dialog.top=700
             dialog.afbPreferBookEdge=true;dialog.afbAnchorRule='right'
@@ -560,7 +560,7 @@ class WindowPositionTests(unittest.TestCase):
     def test_reflow_after_drag_preserves_book_position_and_clears_clamped_dialog(self):
         self.lua.execute('''
             UIParent.width=1400;UIParent.height=900
-            local book=CreateFrame();AzerothFieldbookBestiary=book
+            local book=CreateFrame();ForeverFieldbookBestiary=book
             book.left=500;book.top=800;book.width=800;book.height=700;book.afbOutsideRight=70;book.shown=true
             local dialog=CreateFrame();dialog.width=300;dialog.height=200;dialog.left=1100;dialog.top=700
             dialog.afbPreferBookEdge=true;dialog.afbAnchorRule='right';dialog.shown=true

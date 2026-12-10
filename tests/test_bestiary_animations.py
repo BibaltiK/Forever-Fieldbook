@@ -144,7 +144,7 @@ class BestiaryAnimationsTests(unittest.TestCase):
             end
             j=ns.CreateBestiaryJournal({},function() return npcID end)
             c=ns.CreateBestiaryBook(j);c:OpenAtUnit('target')
-            section=AzerothFieldbookBestiarySection;model=section.model
+            section=ForeverFieldbookBestiarySection;model=section.model
             assert(section.modelAnimations)
             j.entries[42].behaviours={Caster=true};j.entries[42].offenses={Fire=true}
             model.scripts.OnUpdate(model,4);assert(model.anim==51)

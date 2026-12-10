@@ -19,7 +19,7 @@ class SpellPortraitTests(unittest.TestCase):
             assert(journal.revision==revision and not ability(43))
             journal:DeleteEntry(43)
             assert(not snapshot.open(function() error('deleted page must not reopen') end))
-            assert(not journal.entries[43]);publicTree(AzerothFieldbookDB)
+            assert(not journal.entries[43]);publicTree(ForeverFieldbookDB)
         ''')
 
     def test_each_kind_assigns_captured_creature_in_combat_with_auto_off(self):
@@ -35,7 +35,7 @@ class SpellPortraitTests(unittest.TestCase):
                     assert(snapshot.assign())
                     local a=ability(43)
                     assert(a.state=='confirmed' and a.origin=='Your note' and not a.playerLossOfControl)
-                    assert(not ability(42));publicTree(AzerothFieldbookDB)
+                    assert(not ability(42));publicTree(ForeverFieldbookDB)
                     local revision=journal.revision
                     assert(snapshot.assign() and journal.revision==revision and abilityCount(43)==1)
                     local log=journal:GetEventLog().entries
@@ -63,7 +63,7 @@ class SpellPortraitTests(unittest.TestCase):
             C_Spell.GetSpellName=function() error('must not query restricted spell') end
             assert(not snapshot.assign() and not next(journal.entries))
             assert(journal.revision==revision and output():find('ID is restricted',1,true))
-            publicTree(AzerothFieldbookDB)
+            publicTree(ForeverFieldbookDB)
         ''')
 
     def test_public_identity_and_live_capture_race_fail_closed(self):

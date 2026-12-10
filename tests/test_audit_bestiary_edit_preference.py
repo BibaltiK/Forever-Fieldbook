@@ -13,7 +13,7 @@ controller=ns.CreateBestiaryBook(journal)
 controller:OpenAtUnit('target')
 assert(journal:AddManual(42,'Frost Armor','Original note','12544'))
 controller:Refresh()
-local book=AzerothFieldbookBestiarySection
+local book=ForeverFieldbookBestiarySection
 local row=book.abilities[1]
 row.tooltipCheck:SetChecked(false)
 row.tooltipCheck.scripts.OnClick(row.tooltipCheck)

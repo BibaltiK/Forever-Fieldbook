@@ -87,9 +87,9 @@ function ns.RegisterLoreReferences(controller,shell,sources)
 end
 function ns.InitializeLore(shell,settings,sources)
     if ns.InitializationBlocked then return end
-    if AzerothFieldbookLoreDB==nil then AzerothFieldbookLoreDB={} end
-    ns.LoreSettings.Initialize(settings or AzerothFieldbookDB or {})
-    local store=AzerothFieldbookLoreDB
+    if ForeverFieldbookLoreDB==nil then ForeverFieldbookLoreDB={} end
+    ns.LoreSettings.Initialize(settings or ForeverFieldbookDB or {})
+    local store=ForeverFieldbookLoreDB
     if ns.SelectSectionStorage then store=ns.SelectSectionStorage("lore",store) end
     local journal=ns.CreateLoreJournal(store)
     local eventJournal=sources and sources.bestiary

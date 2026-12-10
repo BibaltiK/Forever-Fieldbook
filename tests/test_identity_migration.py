@@ -12,7 +12,7 @@ import test_root_initialization
 
 def lore_adapter(lua):
     for name in ('LoreJournal.lua', 'LoreReferences.lua', 'LoreIntegration.lua'):
-        lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
     lua.execute('''
         function referenceHost(section,journal)
             local owner={journal=journal,Select=function(_,id) opened=journal:Get(id) end}
@@ -116,8 +116,8 @@ class FishingIdentityTests(unittest.TestCase):
             for _,db in ipairs({saved,shared}) do for _,field in ipairs({'waters','spots','pools','items','aggregates'}) do
                 for _,e in pairs(db[field]) do e.origin=nil;e.contributor=nil end
             end end
-            AzerothFieldbookAccountDB.sections={angling=shared}
-            AzerothFieldbookAccountDB.sectionImports={angling={[1]=true}}
+            ForeverFieldbookAccountDB.sections={angling=shared}
+            ForeverFieldbookAccountDB.sectionImports={angling={[1]=true}}
             scope(1);shared=ns.SelectSectionStorage('angling',saved);j=ns.CreateAnglingJournal(shared)
             local report=reportFor(itemID)
             assert(report.facts[1].origin.source=='Unknown original observer','must not invent a legacy observer')
@@ -146,7 +146,7 @@ class FishingIdentityTests(unittest.TestCase):
             for _,field in ipairs({'waters','spots','pools','items','aggregates'}) do for _,e in pairs(shared[field]) do
                 e.origin=nil;e.contributor=nil
             end end
-            AzerothFieldbookAccountDB.anglingIdentityRepairs=nil;shared.captureOrigin=nil
+            ForeverFieldbookAccountDB.anglingIdentityRepairs=nil;shared.captureOrigin=nil
             local receiver=ns.CreateAnglingJournal({})
             local old=A.Copy(report)
             for _,field in ipairs({'records','facts'}) do for _,v in ipairs(old[field]) do v.origin.legacyKeys=nil end end
@@ -182,7 +182,7 @@ class FishingIdentityTests(unittest.TestCase):
             assert(import(receiver,third));catch('third');assert(import(receiver,assert(R.Build(j,itemID,'personal'))))
             local fish=receiver:List('catches')[1]
             assert(receiver:Summary(fish).reportedEvents==3 and receiver:Summary(fish).events==0)
-            AzerothFieldbookAccountDB=A.Copy(AzerothFieldbookAccountDB)
+            ForeverFieldbookAccountDB=A.Copy(ForeverFieldbookAccountDB)
             scope(2);j=ns.CreateAnglingJournal(ns.SelectSectionStorage('angling',{}))
             receiver=ns.CreateAnglingJournal(A.Copy(receiver.db))
             assert(import(receiver,assert(R.Build(j,itemID,'personal'))))
@@ -212,12 +212,12 @@ class AtlasReferenceTests(unittest.TestCase):
             shared.records.p1.name='First';shared.records['char2:1'].id='char2:1'
             for _,e in pairs(shared.records) do e.reference=nil end
             personal.records.p1.reference=nil;personal.origin=nil;personal.loreAliases=nil
-            AzerothFieldbookAccountDB.sections={atlas=shared}
-            AzerothFieldbookAccountDB.sectionImports={atlas={[1]=true,[2]=true}}
+            ForeverFieldbookAccountDB.sections={atlas=shared}
+            ForeverFieldbookAccountDB.sectionImports={atlas={[1]=true,[2]=true}}
             scope(2);ns.SelectSectionStorage('atlas',personal)
             local refs=referenceHost('atlas',ns.CreateAtlasJournal(shared))
             assert(refs:Resolve({section='atlas',id='p1@:'..now}).missing)
-            assert(AzerothFieldbookAccountDB.atlasReferenceIssues[2]['p1@:'..now]:find('scope',1,true))
+            assert(ForeverFieldbookAccountDB.atlasReferenceIssues[2]['p1@:'..now]:find('scope',1,true))
             scope(2,false);refs=referenceHost('atlas',ns.CreateAtlasJournal(personal))
             assert(refs:Resolve({section='atlas',id='p1@:'..now}).missing,'lost original scope remains ambiguous after opt-out')
             local explicit=refs:List('Second')[1]
@@ -253,8 +253,8 @@ class AtlasReferenceTests(unittest.TestCase):
             local shared={records={['char2:1']=A.Copy(personal.records.p1)},expeditions={}}
             shared.records['char2:1'].id='char2:1';shared.records['char2:1'].reference=nil
             personal.records.p1.reference=nil;personal.origin=nil;personal.loreAliases=nil
-            AzerothFieldbookAccountDB.sections={atlas=shared}
-            AzerothFieldbookAccountDB.sectionImports={atlas={[1]=true,[2]=true}}
+            ForeverFieldbookAccountDB.sections={atlas=shared}
+            ForeverFieldbookAccountDB.sectionImports={atlas={[1]=true,[2]=true}}
             scope(2);ns.SelectSectionStorage('atlas',personal)
             local link={section='atlas',id='char2:1@:1000010'}
             scope(2,false);local refs=referenceHost('atlas',ns.CreateAtlasJournal(personal))
@@ -272,12 +272,12 @@ class AtlasReferenceTests(unittest.TestCase):
             for i=1,2 do local e=A.Copy(personal.records['p'..i]);e.id='char2:'..i;e.reference=nil;shared.records[e.id]=e end
             for _,e in pairs(personal.records) do e.reference=nil end
             personal.origin=nil;personal.loreAliases=nil
-            AzerothFieldbookAccountDB.sections={atlas=shared}
-            AzerothFieldbookAccountDB.sectionImports={atlas={[1]=true,[2]=true}}
+            ForeverFieldbookAccountDB.sections={atlas=shared}
+            ForeverFieldbookAccountDB.sectionImports={atlas={[1]=true,[2]=true}}
             scope(2);shared=ns.SelectSectionStorage('atlas',personal)
             local refs=referenceHost('atlas',ns.CreateAtlasJournal(shared))
             assert(refs:Resolve({section='atlas',id='p1@:'..now}).missing,'ambiguous timestamp must not pick a destination')
-            local issues=AzerothFieldbookAccountDB.atlasReferenceIssues[2]
+            local issues=ForeverFieldbookAccountDB.atlasReferenceIssues[2]
             assert(next(issues),'historical ambiguity must be explicit')
             local before=snapshot(shared);scope(2);ns.SelectSectionStorage('atlas',personal)
             assert(snapshot(shared)==before)
@@ -339,7 +339,7 @@ class AtlasReferenceTests(unittest.TestCase):
                 local wrong={section='atlas',id=links[3-i].id,label='Other character'}
                 assert(ref:Resolve(wrong).missing,'must not open a colliding local ID')
             end
-                AzerothFieldbookAccountDB=A.Copy(AzerothFieldbookAccountDB)
+                ForeverFieldbookAccountDB=A.Copy(ForeverFieldbookAccountDB)
             end
         ''')
 
@@ -362,8 +362,8 @@ class AtlasReferenceTests(unittest.TestCase):
             for _,db in ipairs({a,b,shared}) do db.origin=nil;db.loreAliases=nil
                 for _,e in pairs(db.records) do e.reference=nil end
             end
-            AzerothFieldbookAccountDB.sections={atlas=shared}
-            AzerothFieldbookAccountDB.sectionImports={atlas={[1]=true,[2]=true}}
+            ForeverFieldbookAccountDB.sections={atlas=shared}
+            ForeverFieldbookAccountDB.sectionImports={atlas={[1]=true,[2]=true}}
             local link={section='atlas',id='p1@:1000010',label='Second'}
             scope(2);shared=ns.SelectSectionStorage('atlas',b)
             local ref=referenceHost('atlas',ns.CreateAtlasJournal(shared))
@@ -424,7 +424,7 @@ class MerchantIdentityTests(unittest.TestCase):
                 e.personal=true
                 scope(i);ns.SelectSectionStorage('ledger',stores[i])
             end
-            local db=AzerothFieldbookAccountDB.sections.ledger;local journal=ns.CreateLedgerJournal(db)
+            local db=ForeverFieldbookAccountDB.sections.ledger;local journal=ns.CreateLedgerJournal(db)
             assert(L.Count(db.contacts)==1);local e=journal:Reference(refs[1])
             assert(e==journal:Reference(refs[2]) and L.Count(e.migrationEvidence)==2)
             local notes=e.note..journal:ImportedNotes(e)
@@ -479,8 +479,8 @@ class MerchantIdentityTests(unittest.TestCase):
                 local id='char'..other..':'..contacts[other].id
                 shared.contacts[id]=L.Copy(contacts[other]);shared.contacts[id].id=id
                 shared.references[contacts[other].reference]=id
-                AzerothFieldbookAccountDB.sections={ledger=shared}
-                AzerothFieldbookAccountDB.sectionImports={ledger={[1]=true,[2]=true}}
+                ForeverFieldbookAccountDB.sections={ledger=shared}
+                ForeverFieldbookAccountDB.sectionImports={ledger={[1]=true,[2]=true}}
             else
                 for _,i in ipairs({firstCharacter,3-firstCharacter}) do scope(i);ns.SelectSectionStorage('ledger',stores[i]) end
             end
@@ -497,7 +497,7 @@ class MerchantIdentityTests(unittest.TestCase):
                 local ref=referenceHost('merchants',journal)
                 assert(ref:Open(links[i]) and opened.id==canonical.id,'old local reference lost')
             end
-            local before=snapshot(shared);AzerothFieldbookAccountDB=L.Copy(AzerothFieldbookAccountDB)
+            local before=snapshot(shared);ForeverFieldbookAccountDB=L.Copy(ForeverFieldbookAccountDB)
             scope(2);shared=ns.SelectSectionStorage('ledger',stores[2]);journal=ns.CreateLedgerJournal(shared)
             assert(snapshot(shared)==before,'repair allocated or merged again')
             playerName='Alice Sunstrider';now=now+10;items[1].numAvailable=0;fire('MERCHANT_UPDATE');flush()
@@ -531,15 +531,15 @@ class IdentityGuardTests(unittest.TestCase):
                 ''')
                 test_root_initialization.RootInitializationTests().block_existing_client(lua)
                 lua.execute('''
-                    accountBefore=snapshot(AzerothFieldbookAccountDB)
-                    AzerothFieldbookDB={version=1}
+                    accountBefore=snapshot(ForeverFieldbookAccountDB)
+                    ForeverFieldbookDB={version=1}
                     ns.InitializeSectionTracking({accountTrackingKey=99})
                     assert(not ns.SelectSectionStorage(section,saved))
                     if section=='angling' then ns.Angling.PrepareOrigins(saved);ns.CreateAnglingJournal(saved)
                     elseif section=='atlas' then ns.Atlas.EnsureReferences(saved);ns.CreateAtlasJournal(saved)
                     else ns.Ledger.ReconcileReports(saved);ns.CreateLedgerJournal(saved) end
                     assert(snapshot(saved)==localBefore and snapshot(localShared)==sharedBefore)
-                    assert(snapshot(AzerothFieldbookAccountDB)==accountBefore and ns.InitializationBlocked)
+                    assert(snapshot(ForeverFieldbookAccountDB)==accountBefore and ns.InitializationBlocked)
                 ''')
 
 

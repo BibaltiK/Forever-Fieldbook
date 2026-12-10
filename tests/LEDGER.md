@@ -50,7 +50,7 @@ Necessary integration outside Ledger files: one initializer in
 in the TOC; removal of only the merchant placeholder definition from
 `FieldbookSections.lua`; updated tab regression tests and documentation.
 The complete modified-file list outside the new Ledger modules/tests is
-`AzerothFieldbook.lua`, `Azeroth-Fieldbook-rework.toc`, `FieldbookSections.lua`,
+`AzerothFieldbook.lua`, `Forever-Fieldbook.toc`, `FieldbookSections.lua`,
 `tests/test_fieldbook_tabs.py`, `README.md`, `CHANGELOG.md`, `AGENTS.md` and
 `tests/ARCHITECTURE.md`.
 Bestiary, gathering, Atlas, Almanac, Treasure and Lore implementation files are
@@ -257,7 +257,7 @@ active links. Item links for personal data are canonical ID references.
 
 ## Migration and bounds
 
-`AzerothFieldbookLedgerDB` is per character and schema 1. Initialization adds
+`ForeverFieldbookLedgerDB` is per character and schema 1. Initialization adds
 missing owned stores; it does not touch existing SavedVariables. Unknown future
 schemas use an empty read-only working view without changing the saved table.
 Other sections' reset, account progress and backup scopes do not include Ledger.

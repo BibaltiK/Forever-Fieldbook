@@ -7,7 +7,7 @@ layout can grow module folders without rewriting every call site.
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TOC = ROOT / 'Azeroth-Fieldbook-rework.toc'
+TOC = ROOT / 'Forever-Fieldbook.toc'
 
 
 def manifest():
@@ -59,13 +59,13 @@ def read_lua(name, encoding='utf-8'):
 SHARED_CORE = ('Util.lua', 'Identity.lua', 'Modules.lua')
 
 
-def load_shared_core(lua, addon='AzerothFieldbook'):
+def load_shared_core(lua, addon='ForeverFieldbook'):
     """Load the shared foundation every journal may reference."""
     for name in SHARED_CORE:
         lua.execute(read_lua(name), addon, lua.globals().ns)
     return lua
 
 
-def execute_lua(lua, name, addon='AzerothFieldbook'):
+def execute_lua(lua, name, addon='ForeverFieldbook'):
     lua.execute(read_lua(name), addon, lua.globals().ns)
     return lua

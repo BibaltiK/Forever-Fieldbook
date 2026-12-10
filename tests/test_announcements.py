@@ -40,12 +40,12 @@ class AnnouncementTests(unittest.TestCase):
     def test_level_and_location_use_current_observation_even_when_locked(self):
         self.lua.execute('''
             observe(); messages={}
-            AzerothFieldbookDB.bestiary.entries[42].confirmed=true
+            ForeverFieldbookDB.bestiary.entries[42].confirmed=true
             units.target.level=10; observe(); observe()
             zone='The Twisting Nether'; observe(); observe()
         ''')
         self.assertEqual(self.messages(), [])
-        self.assertEqual(self.lua.eval('AzerothFieldbookDB.bestiary.entries[42].levelMin'), 11)
+        self.assertEqual(self.lua.eval('ForeverFieldbookDB.bestiary.entries[42].levelMin'), 11)
 
     def test_level_and_location_together_keep_one_point(self):
         self.lua.execute("observe(); messages={}; units.target.level=10; zone='The Twisting Nether'; observe()")
@@ -55,15 +55,15 @@ class AnnouncementTests(unittest.TestCase):
     def test_levels_update_without_rewards_and_preserve_old_balances(self):
         self.lua.execute('''
             observe();messages={}
-            local ledger=AzerothFieldbookDB.bestiary.points
+            local ledger=ForeverFieldbookDB.bestiary.points
             -- Simulate an already-earned level reward from an earlier release.
             ledger.earned=ledger.earned+1;ledger.credits[42].points=1
             ledger.credits[42].levels[12]=true
             for level=10,15 do units.target.level=level;observe() end
             assert(points()==1 and #messages==0)
-            local entry=AzerothFieldbookDB.bestiary.entries[42]
+            local entry=ForeverFieldbookDB.bestiary.entries[42]
             assert(entry.levelMin==10 and entry.levelMax==15)
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             units.target.level=16;observe()
             assert(points()==1 and #messages==0)
             zone='New place';observe();observe()
@@ -85,7 +85,7 @@ class AnnouncementTests(unittest.TestCase):
             for discoveries in (True, False):
                 with self.subTest(points=points, discoveries=discoveries):
                     self.setUp()
-                    settings = self.lua.globals().AzerothFieldbookDB
+                    settings = self.lua.globals().ForeverFieldbookDB
                     settings.pointAnnouncements = points
                     settings.creatureAnnouncements = discoveries
                     self.lua.execute('observe(); observe()')
@@ -93,21 +93,21 @@ class AnnouncementTests(unittest.TestCase):
                     self.assertEqual(self.messages(), expected)
                     self.lua.execute("messages={}; units.target.level=10; zone='New location'; observe()")
                     self.assertEqual(len(self.messages()), 0)
-                    self.assertEqual(self.lua.eval('#AzerothFieldbookDB.eventLog.entries'), 1)
-                    self.assertEqual(self.lua.eval('AzerothFieldbookDB.eventLog.entries[1].details.points'), None)
+                    self.assertEqual(self.lua.eval('#ForeverFieldbookDB.eventLog.entries'), 1)
+                    self.assertEqual(self.lua.eval('ForeverFieldbookDB.eventLog.entries[1].details.points'), None)
 
     def test_log_survives_reload_and_bestiary_reset_without_replaying(self):
         self.lua.execute('''
-            AzerothFieldbookDB.pointAnnouncements=false
-            AzerothFieldbookDB.creatureAnnouncements=false
+            ForeverFieldbookDB.pointAnnouncements=false
+            ForeverFieldbookDB.creatureAnnouncements=false
             observe()
-            local log=AzerothFieldbookDB.eventLog
-            fire('ADDON_LOADED','AzerothFieldbook')
+            local log=ForeverFieldbookDB.eventLog
+            fire('ADDON_LOADED','ForeverFieldbook')
             observe()
-            assert(AzerothFieldbookDB.eventLog==log and #log.entries==1)
+            assert(ForeverFieldbookDB.eventLog==log and #log.entries==1)
             SlashCmdList.AZEROTHFIELDBOOK('wipe')
             SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
-            assert(AzerothFieldbookDB.eventLog==log and #log.entries==1)
+            assert(ForeverFieldbookDB.eventLog==log and #log.entries==1)
         ''')
 
     def test_unresolved_names_are_silent_and_repair_announces_once(self):
@@ -135,7 +135,7 @@ class AnnouncementTests(unittest.TestCase):
         self.lua.execute("""
             local create=ns.CreateBestiaryJournal
             ns.CreateBestiaryJournal=function(...) activeJournal=create(...);return activeJournal end
-            fire('ADDON_LOADED','AzerothFieldbook');observe()
+            fire('ADDON_LOADED','ForeverFieldbook');observe()
             units.mouseover=units.target
             assert(activeJournal:DeleteEntry(42))
             for i=1,10 do tick();fire('PLAYER_TARGET_CHANGED');fire('UPDATE_MOUSEOVER_UNIT') end
@@ -154,7 +154,7 @@ class AnnouncementTests(unittest.TestCase):
             ns.CreateBestiaryJournal=function(...)
                 activeJournal=create(...);return activeJournal
             end
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             units.mouseover=spawn('same-mob',false)
             fire('UPDATE_MOUSEOVER_UNIT')
             local original=activeJournal.entries[42]
@@ -174,7 +174,7 @@ class AnnouncementTests(unittest.TestCase):
             fire('UPDATE_MOUSEOVER_UNIT');tick()
             assert(points()==before and #messages==1,'repeat hover does not announce or award twice')
             activeJournal:DeleteEntry(42)
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             assert(not activeJournal.entries[42],'reload alone keeps the entry deleted')
             fire('UPDATE_MOUSEOVER_UNIT');tick()
             assert(not activeJournal.entries[42],'reload must preserve the held-selection deletion guard')
@@ -202,7 +202,7 @@ class AnnouncementTests(unittest.TestCase):
                     SetCostAdjustedCallback=function(_,callback) costAdjusted=callback end,
                 }
             end
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             messages={}
             costAdjusted({recipient='Bob Stonewell',cost=2})
         ''')

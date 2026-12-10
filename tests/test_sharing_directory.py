@@ -16,7 +16,7 @@ function SetItemRef(...)
     references[#references+1]={...}
     -- A native name-click path can bypass InsertLink completely, and its
     -- normal processing can take focus away from the addon field.
-    if AzerothFieldbookShare then AzerothFieldbookShare.recipient:ClearFocus() end
+    if ForeverFieldbookShare then ForeverFieldbookShare.recipient:ClearFocus() end
     return 'native reference','second result'
 end
 function hooksecurefunc(target,key,callback)
@@ -35,7 +35,7 @@ local env={ready=true,addonVersion=buildVersion,character='Alice Sunstrider',now
 local engine=ns.CreateSharing(journal,env)
 local ui=ns.CreateSharingWindow(journal,engine)
 ui:Open(42)
-local composer=AzerothFieldbookShare
+local composer=ForeverFieldbookShare
 composer.recipient.HasFocus=function(self) return self.focus==true end
 shift=true
 composer.recipient:SetFocus()
@@ -86,7 +86,7 @@ assert(engine:IsSavedRecipient('Bob Stonewell'))
 assert(not composer.saveName.enabled and composer.saveName.text=='Name saved')
 composer.recipient:SetText('Alice Sunstrider');assert(not composer.saveName.enabled)
 composer.names.scripts.OnClick()
-local names=AzerothFieldbookRecipients
+local names=ForeverFieldbookRecipients
 assert(names:IsShown() and names.clamped)
 eq(names.rows[1].text.text,'Bob Stonewell')
 names.rows[1].use.scripts.OnClick()
@@ -136,7 +136,7 @@ for i=1,count do
     engine:Receive('AFBShare','4~O~'..value.transaction..'~'..i..'~'..count..'~'..payload:sub((i-1)*180+1,i*180),
         'WHISPER','Carol Riverwind')
 end
-local receiver=AzerothFieldbookReceive
+local receiver=ForeverFieldbookReceive
 assert(receiver:IsShown())
 local function near(a,b) assert(math.abs(a-b)<0.00001,tostring(a)..' ~= '..tostring(b)) end
 for _,frame in ipairs({composer,names,receiver}) do

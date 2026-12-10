@@ -30,7 +30,7 @@ def client():
         end
         killHere()
         e.locations[zone]=true -- retained historical location for colour rendering
-        section=AzerothFieldbookBestiarySection
+        section=ForeverFieldbookBestiarySection
         function summary()
             local text='';for _,row in ipairs(section.summaryBasicRows) do
                 if row:IsShown() then text=text..row.text end

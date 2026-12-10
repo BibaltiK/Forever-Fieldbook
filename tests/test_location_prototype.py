@@ -94,7 +94,7 @@ class LocationPrototypeTests(unittest.TestCase):
         lua.execute('''
             L.SetPrototypeEnabled(false);fire('PLAYER_TARGET_CHANGED')
             entry().locations['Test zone']=true
-            AzerothFieldbookDB.bestiary.points.credits[42].zones['Test zone']=true
+            ForeverFieldbookDB.bestiary.points.credits[42].zones['Test zone']=true
             L.Record(entry(),{mapID=37,name='Test zone',
                 point={x=2000,y=3000,seenAt=stamp-100,approximate=false}},'observations')
             journal:SetCreatureAnnouncement(true);messages={};L.SetPrototypeEnabled(true)
@@ -120,7 +120,7 @@ class LocationPrototypeTests(unittest.TestCase):
             assert(messages[1]:find('Test zone',1,true) and points()==0)
             stamp=stamp+1;px=.25;captureTick();captureTick()
             assert(#messages==1,'additional points and refreshes in this zone stay silent')
-            fire('ADDON_LOADED','AzerothFieldbook');captureTick();assert(#messages==1)
+            fire('ADDON_LOADED','ForeverFieldbook');captureTick();assert(#messages==1)
             mapID=38
             C_Map.GetMapInfoAtPosition=function() return C_Map.GetMapInfo(38) end
             captureTick()
@@ -133,7 +133,7 @@ class LocationPrototypeTests(unittest.TestCase):
         lua.execute('''
             L.SetPrototypeEnabled(false);fire('PLAYER_TARGET_CHANGED')
             entry().locations['Test zone']=true
-            AzerothFieldbookDB.bestiary.points.credits[42].zones['Test zone']=true
+            ForeverFieldbookDB.bestiary.points.credits[42].zones['Test zone']=true
             L.Record(entry(),{mapID=37,name='Test zone',
                 point={x=1000,y=1000,seenAt=stamp,approximate=false}},'observations')
             journal:SetCreatureAnnouncement(true);messages={};L.SetPrototypeEnabled(true)
@@ -201,7 +201,7 @@ class LocationPrototypeTests(unittest.TestCase):
             fire('UPDATE_MOUSEOVER_UNIT');captureTick()
             assert(observations().points[1+2500*10001+3000])
             assert(not next(entry().subzones or {}),'guard does not prove the creature subzone')
-            publicTree(AzerothFieldbookDB)
+            publicTree(ForeverFieldbookDB)
         ''')
 
     def test_40_yard_check_covers_the_35_to_40_band_and_no_range_rejects_before_map_queries(self):
@@ -298,7 +298,7 @@ class LocationPrototypeTests(unittest.TestCase):
                     fire('PLAYER_TARGET_CHANGED')
                     assert(not observations() and not next(entry().locations))
                     assert(not check(true).allowed and not report():find('private payload',1,true))
-                    publicTree(AzerothFieldbookDB)
+                    publicTree(ForeverFieldbookDB)
                 ''')
 
     def test_secret_error_and_unknown_range_results_never_establish_proximity(self):
@@ -315,7 +315,7 @@ class LocationPrototypeTests(unittest.TestCase):
 
     def test_uniform_wetlands_lookup_records_locked_squirrel_in_loch_modan(self):
         lua=prototype_client()
-        lua.execute(lua_path('SharingReport.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('SharingReport.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         lua.execute('''
             ns.InstallSharingRecords(journal)
             units.target.name='Squirrel';units.target.effective=1
@@ -480,7 +480,7 @@ class LocationPrototypeTests(unittest.TestCase):
             assert(text:find('Saved observer points for this creature on player map: 2',1,true))
             stamp=stamp+1;captureTick();captureTick()
             assert(journal.prototypeLocationStats.added==1 and journal.prototypeLocationStats.refreshed==0)
-            assert(not AzerothFieldbookDB.prototypeLocationStats and not entry().prototypeLocationStats)
+            assert(not ForeverFieldbookDB.prototypeLocationStats and not entry().prototypeLocationStats)
         ''')
 
     def test_full_map_capacity_does_not_report_unsaved_point_as_written(self):

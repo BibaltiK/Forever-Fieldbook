@@ -214,7 +214,7 @@ small `Select(id)` method. Deleted/unavailable references retain their historica
 labels. Ledger/Treasure references and Angling identity aliases support remapping;
 unsupported moves fail closed rather than resolve by a reused numeric ID.
 
-The TOC adds six modules and `AzerothFieldbookAnnalsDB` to
+The TOC adds six modules and `ForeverFieldbookAnnalsDB` to
 `SavedVariablesPerCharacter`. Initialization runs after the seven source journals.
 `AccountSections.lua` only adds the explicit character-scope label; Annals never
 enters shared stores, import/reset paths, or report/network protocols.

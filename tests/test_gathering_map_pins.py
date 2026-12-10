@@ -181,7 +181,7 @@ class GatheringMapPinsTests(unittest.TestCase):
             local check=gathering.frame.mapOptions.worldMap
             check:SetChecked(true);check.scripts.OnClick(check)
             assert(journal:ShowNodesOn('worldMap') and not journal:ShowNodesOn('minimap'))
-            local reloaded=ns.CreateGatheringJournal(AzerothFieldbookGatheringDB)
+            local reloaded=ns.CreateGatheringJournal(ForeverFieldbookGatheringDB)
             assert(reloaded:ShowNodesOn('worldMap') and not reloaded:ShowNodesOn('minimap'))
             assert(#pins.worldPins==1 and #pins.miniPins==0,'hover-only zones have no pin')
             check:SetChecked(false);check.scripts.OnClick(check)

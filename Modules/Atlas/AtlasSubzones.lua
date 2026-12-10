@@ -1720,7 +1720,7 @@ function S.InstallMap(map,journal,cursorPoint)
                     cells[cell]=true;n=n+1
                     local t=dots[n] or target.frame:CreateTexture(nil,"ARTWORK",nil,-6);dots[n]=t
                     t:ClearAllPoints();t:SetPoint("CENTER",self.canvas,"TOPLEFT",p.x/10000*width,-p.y/10000*height)
-                    t:SetSize(3/self.zoom,3/self.zoom);t:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\GatheringDot.png")
+                    t:SetSize(3/self.zoom,3/self.zoom);t:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\GatheringDot.png")
                     if p.excluded then t:SetVertexColor(0.55,0.55,0.55,0.85)
                     else t:SetVertexColor(1,0.94,0.72,0.85) end
                     t:Show()

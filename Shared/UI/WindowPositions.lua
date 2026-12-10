@@ -35,8 +35,8 @@ local function applyDefault(frame, registration)
         -- A report can arrive before the book has been built. Once it exists,
         -- centered fallback dialogs use it as their origin too.
         if point == "CENTER" and (not relative or relative == UIParent)
-            and AzerothFieldbookBestiary and frame ~= AzerothFieldbookBestiary then
-            relative, relativePoint = AzerothFieldbookBestiary, "CENTER"
+            and ForeverFieldbookBestiary and frame ~= ForeverFieldbookBestiary then
+            relative, relativePoint = ForeverFieldbookBestiary, "CENTER"
         end
         frame:SetPoint(point, relative, relativePoint, x, y)
     end
@@ -127,7 +127,7 @@ end
 -- Compare all addon windows in UIParent coordinates. Never move existing
 -- neighbours to make room; the opening window must fit around them.
 function positions:AvoidWindowOverlap(frame)
-    local book = AzerothFieldbookBestiary
+    local book = ForeverFieldbookBestiary
     local parentScale = UIParent:GetEffectiveScale()
     local screenWidth, screenHeight = UIParent:GetWidth(), UIParent:GetHeight()
     if not finite(parentScale) or parentScale <= 0 or not finite(screenWidth)
@@ -312,7 +312,7 @@ function positions:AvoidWindowOverlap(frame)
 end
 
 function positions:ReflowBookWindows(keepBookPosition)
-    local book=AzerothFieldbookBestiary
+    local book=ForeverFieldbookBestiary
     if not book or not shown(book) then return end
     if not keepBookPosition then self:AvoidWindowOverlap(book) end
     local function anchoredToBook(window)

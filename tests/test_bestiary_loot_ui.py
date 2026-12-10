@@ -3,14 +3,14 @@ from test_locations import LocationsWindowTests, ROOT
 from lua_files import lua_path
 lua = LocationsWindowTests().client(book=True)
 for module in ['SharingReport.lua', 'RumoursWindow.lua']:
-    lua.execute(lua_path(module).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path(module).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
 lua.execute(r"""
     ns.InstallSharingRecords(j)
     e.loot={samples=10,items={[100]={quantity=3,drops=2},[101]={quantity=1,drops=1},[102]={quantity=2,drops=2}}}
     local qualities={[100]=0,[101]=3}
     C_Item=C_Item or {};function C_Item.GetItemInfo(id) return 'Item '..id,nil,qualities[id] end
     book=ns.CreateBestiaryBook(j);book:OpenAtUnit('target')
-    local b=AzerothFieldbookBestiarySection
+    local b=ForeverFieldbookBestiarySection
     eq(b.spine.point[2],306)
     eq(b.rows[1].point[2],42);eq(b.rows[1]:GetWidth(),236)
     eq(b.creatureScrollBar.point[2],282)
@@ -130,7 +130,7 @@ lua.execute(r"""
     b.review.scripts.OnClick()
     assert(not b.lootFilter:IsShown() and not b.lootFilterMenu:IsShown(),'Empty observed corpses have no loot to filter')
     b.rumoursButton.scripts.OnClick()
-    local rumours=AzerothFieldbookRumours
+    local rumours=ForeverFieldbookRumours
     rumours.scripts.OnShow(rumours) -- Dispatch the native visibility event in this harness.
     assert(rumours:IsShown() and rumours.parent==b.damageBorder)
     eq(rumours:GetWidth(),b.damageBorder:GetWidth());eq(rumours:GetHeight(),b.damageBorder:GetHeight())
@@ -170,7 +170,7 @@ lua.execute(r"""
         return names[id]
     end}
     book=ns.CreateBestiaryBook(j);book:OpenAtUnit('target')
-    local b=AzerothFieldbookBestiarySection
+    local b=ForeverFieldbookBestiarySection
     assert(not b.lootFilter:IsShown(),'the selected creature has no drops')
     b.search:SetText('LiGhT LeA')
     b.scripts.OnUpdate(b,0.1)

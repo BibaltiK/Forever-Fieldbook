@@ -4,7 +4,7 @@ from lua_files import lua_path
 
 lua=new_ui_client()
 for name in ['Scrollbars.lua','ActionButtons.lua','WindowFocus.lua','WindowPositions.lua','UIScale.lua','SharingReport.lua','PlayerNames.lua','BestiaryBackups.lua','BestiaryJournal.lua','Sharing.lua','SharingWindow.lua','CreatureNotes.lua','RumoursWindow.lua','BackupWindow.lua','FieldbookShell.lua','BestiaryPages.lua','BestiaryBook.lua','DebugReport.lua']:
-    lua.execute(lua_path(name).read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+    lua.execute(lua_path(name).read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
 
 lua.execute(r'''
 local S=ns.SharingReport
@@ -146,7 +146,7 @@ do
     local ui=ns.CreateSharingWindow(j,e)
     local refreshDriver=objects[#objects]
     ui:Open(42)
-    local window=AzerothFieldbookShare
+    local window=ForeverFieldbookShare
     window.recipient:SetText('Bob Stonewell');window.send.scripts.OnClick()
     local pending=e:GetOutgoing()
     assert(window.status.text:find('20s remaining',1,true) and not window.send.enabled)
@@ -194,7 +194,7 @@ local env={ready=true,addonVersion=buildVersion,character='Alice Sunstrider',now
 local engine=ns.CreateSharing(j,env)
 local book=ns.CreateBestiaryBook(j)
 book:OpenAtUnit('target')
-local main=AzerothFieldbookBestiarySection
+local main=ForeverFieldbookBestiarySection
 assert(j:GetMapClickNavigation() and ns.IsMapClickNavigationEnabled())
 main.options.mapClickNavigation:SetChecked(false)
 main.options.mapClickNavigation.scripts.OnClick(main.options.mapClickNavigation)
@@ -242,7 +242,7 @@ assert(not j:GetBlockIncomingOffers(),'checkbox can allow offers again')
 assert(window.windowTitle.text:find(buildVersion,1,true),'book displays the installed TOC version')
 assert(main.shareButton.enabled)
 main.shareButton.scripts.OnClick()
-local composer=AzerothFieldbookShare
+local composer=ForeverFieldbookShare
 assert(composer.shown and composer.clamped)
 local function checkShareLayout()
     local function top(widget) return -widget.point[3] end
@@ -346,7 +346,7 @@ book:Refresh();assert(main.shareButton.enabled,'active transfer remains accessib
 composer.cancel.scripts.OnClick();eq(tx.stage,'cancelled');eq(select(4,j:GetSharingBalance()),0)
 
 npcID=43;j:UpdateDeletedSelections();npcID=42;book:OpenAtUnit('target');book:OpenNotes()
-local notes=AzerothFieldbookCreatureNotes
+local notes=ForeverFieldbookCreatureNotes
 notes.scripts.OnShow(notes) -- Native Show dispatch, before any pin interaction.
 assert(main.creatureNotesButton.afbSelected,'first notes opening highlights its launcher without pinning')
 notes:Hide()
@@ -363,13 +363,13 @@ eq(main.creatureLocationsButton.point[2],main)
 eq(main.creatureNotesButton.point[2],main.rumoursButton)
 eq(main.killCount.point[2],main.creatureNotesButton,'Kills sits immediately left of Notes')
 main.rumoursButton.scripts.OnClick()
-local rumours=AzerothFieldbookRumours
+local rumours=ForeverFieldbookRumours
 assert(rumours.shown and rumours.parent==main.damageBorder and notes.shown)
 eq(rumours.point[2],main.damageBorder,'Rumours overlays the loot panel')
 eq(main.offensePicker.point[2],main.detail,'observations belong to the main detail page')
 eq(main.rankFrame.point[2],main.filterControls.Ranks.control,'rank submenu anchors to its filter row')
 local escapeRegistered=false
-for _,name in ipairs(UISpecialFrames) do if name=='AzerothFieldbookRumours' then escapeRegistered=true end end
+for _,name in ipairs(UISpecialFrames) do if name=='ForeverFieldbookRumours' then escapeRegistered=true end end
 assert(escapeRegistered,'Escape closes the separate Rumours window')
 assert(rumours.rows[1].text.text:find('No unverified rumours',1,true))
 main.rumoursButton.scripts.OnClick();assert(not rumours.shown,'button toggles closed')
@@ -439,7 +439,7 @@ local encoded=assert(S.Encode(offered))
 b:Receive('AFBShare','4~H~'..offered.transaction..'~'..buildVersion,'WHISPER','Alice Sunstrider')
 local n=math.ceil(#encoded/180)
 for i=1,n do b:Receive('AFBShare','4~O~'..offered.transaction..'~'..i..'~'..n..'~'..encoded:sub((i-1)*180+1,i*180),'WHISPER','Alice Sunstrider') end
-local receiver=AzerothFieldbookReceive
+local receiver=ForeverFieldbookReceive
 assert(receiver.shown and receiver.clamped and receiver.accept.enabled)
 assert(receiver.from.text:find('Alice Sunstrider',1,true))
 assert(receiver.preview.text:find('unverified rumour',1,true) and receiver.preview.text:find('Adds new information',1,true))
@@ -561,9 +561,9 @@ end
 ns.ShowDebugReport('Position test')
 assert(main.deleteForm.parent==main,'Delete warning inherits the journal page scale and visibility')
 local windows={window,main.help,main.options,
-    notes,composer,receiver,AzerothFieldbookDebugReport}
+    notes,composer,receiver,ForeverFieldbookDebugReport}
 for _,frame in ipairs({window,main.help,main.options,
-    main.effectPicker,notes,composer,receiver,AzerothFieldbookDebugReport}) do
+    main.effectPicker,notes,composer,receiver,ForeverFieldbookDebugReport}) do
     assert(frame.parent==UIParent and frame.strata=='MEDIUM' and frame.toplevel,
         'independent window state: '..tostring(frame.name)..'; strata='..tostring(frame.strata)..'; toplevel='..tostring(frame.toplevel))
     frame.scripts.OnMouseDown(frame); eq(focusedWindow,frame)
@@ -618,7 +618,7 @@ assert(not db.windowPositions.DamageObservation,'in-page damage observations do 
 GetCursorPosition=function() return 10,20 end
 window.titleBar.scripts.OnDragStart()
 window.left=360; window.top=740; window.titleBar.scripts.OnDragStop()
-eq(db.windowPositions.AzerothFieldbookBestiary.left,360*window:GetEffectiveScale(),'titlebar drag saves the book')
+eq(db.windowPositions.ForeverFieldbookBestiary.left,360*window:GetEffectiveScale(),'titlebar drag saves the book')
 
 -- Short reports shrink; long metadata and many wrapped claims keep scrolling
 -- without allowing footer controls to overlap the report contents.
@@ -765,7 +765,7 @@ do
     fundingDB.bestiary.points.earned=2
     for i=1,35 do local entry=j:Ensure(i,false,string.format('Creature %02d',i));entry.category='Beast' end
     local book=ns.CreateBestiaryBook(j);book:Toggle()
-    local main=AzerothFieldbookBestiarySection
+    local main=ForeverFieldbookBestiarySection
 local window=book:GetShell():GetFrame()
     eq(#main.rows,18);assert(main.creatureScrollBar.shown)
     eq(-main.rows[18].point[3]+main.rows[18]:GetHeight(),625,'expanded list stays above the legend')
@@ -782,7 +782,7 @@ local window=book:GetShell():GetFrame()
     assert(main.creatureScrollBar.shown)
     local review=ns.CreateRumoursWindow(j,nil,function() return main end)
     review:Toggle(1)
-    local frame=AzerothFieldbookRumours
+    local frame=ForeverFieldbookRumours
     frame.area.GetVerticalScrollRange=function() return math.max(0,frame.body:GetHeight()-frame.area:GetHeight()) end
     local empty=frame:GetHeight()
     local base={creatureID=1,name='Creature 01',category='Beast',levelMin=8,levelMax=8,locations={'Elwynn Forest'},
@@ -842,7 +842,7 @@ do
     eq(#sources,2);eq(sources[1],'Erna Lionguard');eq(sources[2],'Peww Pewz')
     eq(#j:GetSharedSources(99),0)
     local book=ns.CreateBestiaryBook(j);book:Toggle()
-    local main=AzerothFieldbookBestiarySection
+    local main=ForeverFieldbookBestiarySection
 local window=book:GetShell():GetFrame()
     main.rows[1].scripts.OnClick(main.rows[1])
     assert(main.modelUnknown.shown and not main.model.shown,'shared-only portrait is a question mark')
@@ -887,7 +887,7 @@ local window=book:GetShell():GetFrame()
     assert(main.sourceStatus.text:find('+5 others',1,true),'many sources use a compact label')
     for _,name in ipairs(j:GetSharedSources(42)) do assert(main.sourceTooltip.text:find(name,1,true)) end
     main.rumoursButton.scripts.OnClick()
-    local rumours=AzerothFieldbookRumours
+    local rumours=ForeverFieldbookRumours
     assert(plain(rumours.rows[2].text.text):find('Shared basics from Erna Lionguard:',1,true))
     assert(main.sourceStatus.text:find('|cff8c9494',1,true),'unknown names are grey')
     local oldPlayer,oldName,oldClass=UnitIsPlayer,UnitNameUnmodified,UnitClass

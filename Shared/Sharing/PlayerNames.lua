@@ -8,9 +8,9 @@ local function savedClasses()
     -- Observe, Remember and even Format can default or write this store.
     -- Retained callers must check the session latch before touching the root.
     if ns.InitializationBlocked then return end
-    if type(AzerothFieldbookDB)~="table" then return end
-    if type(AzerothFieldbookDB.sourceClasses)~="table" then AzerothFieldbookDB.sourceClasses={} end
-    return AzerothFieldbookDB.sourceClasses
+    if type(ForeverFieldbookDB)~="table" then return end
+    if type(ForeverFieldbookDB.sourceClasses)~="table" then ForeverFieldbookDB.sourceClasses={} end
+    return ForeverFieldbookDB.sourceClasses
 end
 
 local function read(fn,...)

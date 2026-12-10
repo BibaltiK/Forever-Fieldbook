@@ -238,11 +238,11 @@ function backups.Encode(snapshot)
 end
 function backups.Decode(textValue)
     if not public(textValue) or type(textValue)~="string" or #textValue>backups.MAX_BYTES then
-        return nil,"This backup text is too large. Paste a single Azeroth Fieldbook Rework backup."
+        return nil,"This backup text is too large. Paste a single Forever Fieldbook backup."
     end
     local clean=textValue:gsub("%s","")
     local digest,payload=clean:match("^AFB1:(%x%x%x%x%x%x%x%x):(.*)$")
-    if not payload then return nil,"Paste the complete Azeroth Fieldbook Rework backup text, starting with AFB1:." end
+    if not payload then return nil,"Paste the complete Forever Fieldbook backup text, starting with AFB1:." end
     if checksum(payload)~=digest:lower() then return nil,"The backup text is incomplete or changed. Copy the whole backup and try again." end
     local ok,value=pcall(unpackData,payload)
     if not ok then return nil,"This backup text is not valid. Your Bestiary has not changed." end

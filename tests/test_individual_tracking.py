@@ -13,11 +13,11 @@ class IndividualTrackingTests(unittest.TestCase):
                                  ',accountTrackingSections={' + section + '=' + other + '}}')
                     lua.execute('''
                         boot();assert(not ns.InitializationBlocked)
-                        local db,account=AzerothFieldbookDB,AzerothFieldbookAccountDB
+                        local db,account=ForeverFieldbookDB,ForeverFieldbookAccountDB
                         assert(db.accountTrackingKey)
-                        local personal={gathering=AzerothFieldbookGatheringDB,atlas=AzerothFieldbookAtlasDB,
-                            angling=AzerothFieldbookAnglingDB,ledger=AzerothFieldbookLedgerDB,
-                            treasure=AzerothFieldbookTreasureDB,lore=AzerothFieldbookLoreDB}
+                        local personal={gathering=ForeverFieldbookGatheringDB,atlas=ForeverFieldbookAtlasDB,
+                            angling=ForeverFieldbookAnglingDB,ledger=ForeverFieldbookLedgerDB,
+                            treasure=ForeverFieldbookTreasureDB,lore=ForeverFieldbookLoreDB}
                         for _,section in ipairs(ns.TrackingSections) do
                             local key=section[1];local on=ns.GetSectionAccountTracking(db,key)
                             if key=='bestiary' then
@@ -40,7 +40,7 @@ class IndividualTrackingTests(unittest.TestCase):
     def test_pending_choices_reset_and_one_time_imports(self):
         lua = client('{version=1,accountWideTracking=false}')
         lua.execute('''
-            boot();local db=AzerothFieldbookDB
+            boot();local db=ForeverFieldbookDB
             local journal=ns.CreateBestiaryJournal(db,function() end)
             local original=ns.ActiveSectionStores.atlas
             journal:SetAccountWideTracking(true,'atlas')
@@ -66,32 +66,32 @@ class IndividualTrackingTests(unittest.TestCase):
         for value in ('false', '{atlas="yes"}', '{annals=true}'):
             lua = client('{version=1,accountTrackingSections=' + value + '}')
             lua.execute('''
-                local before=literal(AzerothFieldbookDB)
+                local before=literal(ForeverFieldbookDB)
                 boot();assert(ns.InitializationBlocked)
-                assert(literal(AzerothFieldbookDB)==before)
+                assert(literal(ForeverFieldbookDB)==before)
             ''')
 
     def test_whole_backup_restores_individual_choices(self):
         from test_fieldbook_backups import client as backup_client, reload_client
         lua = backup_client(account=True)
         lua.execute('''
-            AzerothFieldbookDB.accountTrackingSections={atlas=false,ledger=false,bestiary=true}
+            ForeverFieldbookDB.accountTrackingSections={atlas=false,ledger=false,bestiary=true}
         ''')
         lua = reload_client(lua)
         lua.execute('''
             local wire=assert(B.Create())
             local decoded=assert(B.Decode(wire))
-            assert(decoded.stores.AzerothFieldbookDB.accountTrackingSections.atlas==false)
-            AzerothFieldbookDB.accountTrackingSections={atlas=true,bestiary=false}
+            assert(decoded.stores.ForeverFieldbookDB.accountTrackingSections.atlas==false)
+            ForeverFieldbookDB.accountTrackingSections={atlas=true,bestiary=false}
             assert(B.RequestRestore(wire))
         ''')
         fresh = reload_client(lua)
         fresh.execute('''
-            assert(ns.GetSectionAccountTracking(AzerothFieldbookDB,'bestiary'))
-            assert(not ns.GetSectionAccountTracking(AzerothFieldbookDB,'atlas'))
-            assert(not ns.GetSectionAccountTracking(AzerothFieldbookDB,'ledger'))
-            assert(ns.ActiveSectionStores.atlas==AzerothFieldbookAtlasDB)
-            assert(ns.ActiveSectionStores.ledger==AzerothFieldbookLedgerDB)
+            assert(ns.GetSectionAccountTracking(ForeverFieldbookDB,'bestiary'))
+            assert(not ns.GetSectionAccountTracking(ForeverFieldbookDB,'atlas'))
+            assert(not ns.GetSectionAccountTracking(ForeverFieldbookDB,'ledger'))
+            assert(ns.ActiveSectionStores.atlas==ForeverFieldbookAtlasDB)
+            assert(ns.ActiveSectionStores.ledger==ForeverFieldbookLedgerDB)
         ''')
 
 

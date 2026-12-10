@@ -490,7 +490,7 @@ function ns.CreateAnnalsBook(j,shell)
     local function build(content)
         c.main=content;local m=content;m.rows={}
         local borrowedTime=content:CreateTexture(nil,"BACKGROUND",nil,0)
-        borrowedTime:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\AnnalsBorrowedTimeSketch.png")
+        borrowedTime:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\AnnalsBorrowedTimeSketch.png")
         borrowedTime:SetSize(296,296)
         borrowedTime:SetTexCoord(24/320,1,0,296/320)
         borrowedTime:SetPoint("BOTTOMLEFT",content,"BOTTOMLEFT",6,61)
@@ -502,7 +502,7 @@ function ns.CreateAnnalsBook(j,shell)
             local strip=content:CreateTexture(nil,"BACKGROUND",nil,4)
             strip:SetPoint("BOTTOMLEFT",content,"BOTTOMLEFT",x,y)
             strip:SetSize(width,height)
-            strip:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
+            strip:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
             strip:SetAlpha(alpha)
             shell:AddBackgroundLayer(strip,0.504,0.504,0.48888)
             fades[#fades+1]={texture=strip,x=x,y=y,width=width,height=height}
@@ -955,7 +955,7 @@ function ns.CreateAnnalsBook(j,shell)
         c.sessionRange=true;c.liveRange=true;c.follow=true
     end
     shell:RegisterSection('annals',{title="Adventurer's Annals",icon='Interface\\Icons\\INV_Misc_PocketWatch_02',
-        frameName='AzerothFieldbookAnnalsSection',help=HELP,build=build,onOpen=function()
+        frameName='ForeverFieldbookAnnalsSection',help=HELP,build=build,onOpen=function()
             c:Refresh(true)
             c:RefreshStorage()
             if j.readOnly then c:Message('Unsupported or malformed Annals store: recording disabled; original data preserved.') end

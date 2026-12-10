@@ -7,7 +7,7 @@ from ui_test_harness import ROOT
 
 def loot_client():
     lua = client()
-    lua.execute(lua_path('BestiaryLoot.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path('BestiaryLoot.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
     lua.execute("section.scripts.OnShow(section)")  # Dispatch native visibility in the widget harness.
     return lua
 

@@ -18,8 +18,8 @@ function scale:Apply()
 end
 function scale:Initialize(settings)
     if ns.InitializationBlocked then return end
-    if type(AzerothFieldbookAccountDB) ~= "table" then AzerothFieldbookAccountDB = {} end
-    db = AzerothFieldbookAccountDB
+    if type(ForeverFieldbookAccountDB) ~= "table" then ForeverFieldbookAccountDB = {} end
+    db = ForeverFieldbookAccountDB
     -- The first character after upgrading seeds the shared preference.
     if db.uiScale == nil then
         db.uiScale = math.max(0.5, math.min(1.5, tonumber(settings.uiScale) or 1))

@@ -5,7 +5,7 @@ lua = new_ui_client(['Scrollbars.lua', 'SharingReport.lua', 'BestiaryJournal.lua
                      'ActionButtons.lua', 'WindowPositions.lua', 'UIScale.lua', 'FieldbookShell.lua', 'BestiaryPages.lua', 'BestiaryBook.lua'])
 lua.execute(r'''
 StaticPopupDialogs={};YES='Yes';NO='No'
-db={windowPositions={AzerothFieldbookBestiaryDamageNotes={left=1400,top=700}}}
+db={windowPositions={ForeverFieldbookBestiaryDamageNotes={left=1400,top=700}}}
 journal=ns.CreateBestiaryJournal(db,function() return npcID end)
 controller=ns.CreateBestiaryBook(journal)
 npcID=42;controller:OpenAtUnit('target')
@@ -13,7 +13,7 @@ assert(journal:AddDamage(42,9,10,20,9))
 npcID=43;assert(journal:Observe('target'))
 assert(journal:AddDamage(43,9,70,90,9))
 controller:Refresh()
-local book=AzerothFieldbookBestiarySection
+local book=ForeverFieldbookBestiarySection
 local function selectRow(id)
     for _,row in ipairs(book.rows) do
         if row.id==id then row.scripts.OnClick(row);return end

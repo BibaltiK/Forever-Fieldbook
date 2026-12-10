@@ -37,7 +37,7 @@ local function remindAboutUnboundBookKey()
     bindingReminderShown = true
     local primary, secondary = GetBindingKey("CLASSICBESTIARY_BOOK")
     if not primary and not secondary then
-        env.say("The Azeroth Fieldbook Rework Bestiary has no keybinding. Bind it in Options > Keybindings.")
+        env.say("The Forever Fieldbook Bestiary has no keybinding. Bind it in Options > Keybindings.")
     end
 end
 

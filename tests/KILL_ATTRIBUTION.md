@@ -294,7 +294,7 @@ event compatibility. No code correction was needed for these production captures
 
 ## Automated checks
 
-Run from the AzerothFieldbook repository with the existing Python/lupa runtime:
+Run from the ForeverFieldbook repository with the existing Python/lupa runtime:
 
 ```powershell
 $testPython = 'C:\Users\Spinkler\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe'

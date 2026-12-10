@@ -9,7 +9,7 @@ import test_locations as locations
 
 def observation_client():
     lua = client()
-    lua.execute(lua_path('CreatureLocations.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path('CreatureLocations.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
     lua.execute(MAP_API)
     lua.execute('''
         function GetRealZoneText() return mapName end
@@ -83,7 +83,7 @@ class ObservationTrackingTests(unittest.TestCase):
             C_Map.GetPlayerMapPosition=function() error('unavailable') end
             fire('PLAYER_TARGET_CHANGED');assert(not observations())
             assert(points()==0 and #journal:GetEventLog().entries==1)
-            publicTree(AzerothFieldbookDB)
+            publicTree(ForeverFieldbookDB)
         ''')
 
     def test_locked_target_cannot_record_new_zone(self):
@@ -207,7 +207,7 @@ class ObservationTrackingTests(unittest.TestCase):
             end
             local book=ns.CreateBestiaryBook(j)
             book:OpenAtUnit('mouseover')
-            assert(AzerothFieldbookBestiarySection:IsShown())
+            assert(ForeverFieldbookBestiarySection:IsShown())
             eq(observedUnit,'mouseover');assert(explicit)
             assert(j.entries[42] and not j.entries[42].observationLocations)
         ''')

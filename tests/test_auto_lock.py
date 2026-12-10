@@ -6,11 +6,11 @@ from kill_test_harness import new_client, ROOT
 
 def loot_client():
     lua = new_client()
-    lua.execute(lua_path('BestiaryLoot.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path('BestiaryLoot.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
     lua.execute('''
         local create=ns.CreateBestiaryJournal
         ns.CreateBestiaryJournal=function(...) activeJournal=create(...);return activeJournal end
-        fire('ADDON_LOADED','AzerothFieldbook')
+        fire('ADDON_LOADED','ForeverFieldbook')
         lootItem,lootQuantity=100,1
         function GetNumLootItems() return 1 end
         function GetLootSourceInfo() return units.target.guid,lootQuantity end
@@ -30,14 +30,14 @@ class AutoLockTests(unittest.TestCase):
                 units.target=spawn('observe'..level,false);units.target.level=level
                 fire('PLAYER_TARGET_CHANGED')
             end
-            local e=AzerothFieldbookDB.bestiary.entries[42]
+            local e=ForeverFieldbookDB.bestiary.entries[42]
             assert(e.levelMin==7 and e.levelMax==8 and e.unchangedKills==0)
             for i=1,10 do
                 units.target=spawn('mixed'..i,false);units.target.level=i%2==0 and 8 or 7
                 fire('PLAYER_TARGET_CHANGED');units.target.combat=true;finishKill()
                 assert(e.kills==i and e.unchangedKills==i,
                     'each known level must advance the same auto-lock streak')
-                if i==5 then fire('ADDON_LOADED','AzerothFieldbook') end
+                if i==5 then fire('ADDON_LOADED','ForeverFieldbook') end
             end
             assert(e.confirmed and e.autoLocked)
         ''')
@@ -48,7 +48,7 @@ class AutoLockTests(unittest.TestCase):
             for i,level in ipairs({7,7,8,8,7,8}) do
                 units.target=spawn('newlevel'..i,false);units.target.level=level
                 fire('PLAYER_TARGET_CHANGED');units.target.combat=true;finishKill()
-                local e=AzerothFieldbookDB.bestiary.entries[42]
+                local e=ForeverFieldbookDB.bestiary.entries[42]
                 local expected=i<3 and i or i-2
                 assert(e.kills==i and e.unchangedKills==expected,
                     'a new level resets once, repeated level variants do not')
@@ -60,7 +60,7 @@ class AutoLockTests(unittest.TestCase):
         lua = new_client()
         lua.execute('''
             for i=1,10 do beginKill('origin'..i);finishKill() end
-            local db=AzerothFieldbookDB
+            local db=ForeverFieldbookDB
             local j=ns.CreateBestiaryJournal(db,function() return 42 end)
             local e=j.entries[42]
             assert(e.autoLocked and j:IsEntryAutoLocked(42))
@@ -87,10 +87,10 @@ class AutoLockTests(unittest.TestCase):
 
     def test_pending_casts_and_restricted_hints_do_not_reset_progress(self):
         lua = new_client()
-        lua.execute(lua_path('DetectedAbilities.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('DetectedAbilities.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         lua.execute('''
             beginKill('first');finishKill()
-            local j=ns.CreateBestiaryJournal(AzerothFieldbookDB,function() return 42 end)
+            local j=ns.CreateBestiaryJournal(ForeverFieldbookDB,function() return 42 end)
             local e=j.entries[42];j:SetAutoLockKills(4)
             ns.InstallDetectedAbilities(j)
             local opaque={};issecretvalue=function(value) return value==opaque end
@@ -105,7 +105,7 @@ class AutoLockTests(unittest.TestCase):
             assert(e.confirmed and e.unchangedKills==4)
             j:SetEntryConfirmed(42,false)
             e.unchangedKills=2;e.autoLockSignature='knowledge2:legacy'
-            local reloaded=ns.CreateBestiaryJournal(AzerothFieldbookDB,function() return 42 end)
+            local reloaded=ns.CreateBestiaryJournal(ForeverFieldbookDB,function() return 42 end)
             assert(e.unchangedKills==2,'signature migration preserves progress')
             reloaded:AddManual(42,'Recorded ability','Manual',{},1234)
             assert(e.unchangedKills==0,'actual recording resets progress')
@@ -137,7 +137,7 @@ class AutoLockTests(unittest.TestCase):
             assert(e.unchangedKills==5)
             lootQuantity=4;fire('LOOT_READY');fire('LOOT_OPENED');tick()
             assert(e.unchangedKills==5,'Quantity and duplicate snapshots are bookkeeping')
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             assert(activeJournal.entries[42].unchangedKills==5,'Reload preserves the streak')
             assert(activeJournal.entries[42].autoLockResetReason=='manually unlocked','Reload preserves the reset explanation')
         ''')
@@ -149,9 +149,9 @@ class AutoLockTests(unittest.TestCase):
                 lua.globals().legacySignature = signature
                 lua.execute('''
                     for i=1,8 do beginKill('legacy'..i);finishKill() end
-                    local e=AzerothFieldbookDB.bestiary.entries[42]
+                    local e=ForeverFieldbookDB.bestiary.entries[42]
                     e.autoLockSignature=legacySignature
-                    fire('ADDON_LOADED','AzerothFieldbook')
+                    fire('ADDON_LOADED','ForeverFieldbook')
                     assert(e.unchangedKills==8,'Changing the signature format is not new knowledge')
                     for i=9,10 do beginKill('legacy'..i);finishKill() end
                     assert(e.confirmed and e.unchangedKills==10)
@@ -184,12 +184,12 @@ class AutoLockTests(unittest.TestCase):
         lua = new_client()
         lua.execute('''
             for i=1,9 do beginKill('stable'..i);finishKill() end
-            local entry=AzerothFieldbookDB.bestiary.entries[42]
+            local entry=ForeverFieldbookDB.bestiary.entries[42]
             assert(not entry.confirmed and entry.unchangedKills==9)
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             beginKill('stable10');finishKill()
             assert(entry.confirmed and entry.unchangedKills==10)
-            assert(AzerothFieldbookDB.eventLog.entries[#AzerothFieldbookDB.eventLog.entries].details.kind=='autoLock')
+            assert(ForeverFieldbookDB.eventLog.entries[#ForeverFieldbookDB.eventLog.entries].details.kind=='autoLock')
         ''')
 
     def test_content_cache_releases_deleted_entries_and_handles_replacement(self):
@@ -210,7 +210,7 @@ class AutoLockTests(unittest.TestCase):
         lua = new_client()
         lua.execute('''
             beginKill('first');finishKill()
-            local db=AzerothFieldbookDB
+            local db=ForeverFieldbookDB
             local j=ns.CreateBestiaryJournal(db,function() return 42 end)
             local e=db.bestiary.entries[42]
             assert(j:GetAutoLockEnabled() and j:GetAutoLockKills()==10)
@@ -244,13 +244,13 @@ class AutoLockTests(unittest.TestCase):
 
     def test_new_critter_default_snapshot_and_manual_unlock(self):
         lua = new_client()
-        lua.execute(lua_path('SharingReport.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('SharingReport.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         lua.execute('''
             local create=ns.CreateBestiaryJournal
             ns.CreateBestiaryJournal=function(...)
                 activeJournal=create(...);return activeJournal
             end
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             function UnitCreatureType() return 'Critter' end
             units.mouseover=spawn('critter',false)
             fire('UPDATE_MOUSEOVER_UNIT')
@@ -265,7 +265,7 @@ class AutoLockTests(unittest.TestCase):
             assert(activeJournal:Offer(42,'New ability','Automatic observation',123))
             activeJournal:SetLockNewCritters(false)
             assert(activeJournal:DeleteEntry(42))
-            fire('ADDON_LOADED','AzerothFieldbook')
+            fire('ADDON_LOADED','ForeverFieldbook')
             fire('UPDATE_MOUSEOVER_UNIT')
             assert(not activeJournal:GetLockNewCritters() and not activeJournal.entries[42], 'deletion survives reload while the same creature remains selected')
             units.mouseover=nil;fire('UPDATE_MOUSEOVER_UNIT')
@@ -285,7 +285,7 @@ class AutoLockTests(unittest.TestCase):
             units.mouseover=spawn('unknown-type',false)
             function UnitCreatureType() return secret end
             fire('UPDATE_MOUSEOVER_UNIT')
-            local e=AzerothFieldbookDB.bestiary.entries[42]
+            local e=ForeverFieldbookDB.bestiary.entries[42]
             assert(not e.confirmed and e.category=='Unclassified')
             function UnitCreatureType() return 'Critter' end
             fire('UPDATE_MOUSEOVER_UNIT')
@@ -295,7 +295,7 @@ class AutoLockTests(unittest.TestCase):
         lua.execute('''
             units.mouseover=spawn('beast',false)
             fire('UPDATE_MOUSEOVER_UNIT')
-            assert(not AzerothFieldbookDB.bestiary.entries[42].confirmed)
+            assert(not ForeverFieldbookDB.bestiary.entries[42].confirmed)
         ''')
 
 

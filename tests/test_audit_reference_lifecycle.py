@@ -53,7 +53,7 @@ for section in ('lore','treasure'):
         assert(mine.id==theirs.id and mine.created==theirs.created)
         local originalID=mine.id
         if section=='lore' and legacy then mine.reference=nil;a=create(personal);mine=a:Get(originalID) end
-        if section=='lore' then AzerothFieldbookLoreDB=personal else AzerothFieldbookTreasureDB=personal end
+        if section=='lore' then ForeverFieldbookLoreDB=personal else ForeverFieldbookTreasureDB=personal end
         local link={section=section,key=originalID,identity=section=='lore' and legacy and tostring(mine.created) or mine.reference}
         local function controller(source)
             local shell=ns.CreateFieldbookShell();shell:RegisterSection(section,{title='Source',build=function() end})

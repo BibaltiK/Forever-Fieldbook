@@ -6,7 +6,7 @@ local module=ns.RegisterModule("ledger",{
     order=50,
     initOrder=40,
     section="merchants",
-    savedVariables={"AzerothFieldbookLedgerDB"},
+    savedVariables={"ForeverFieldbookLedgerDB"},
 })
 
 function module.initialize(ctx)

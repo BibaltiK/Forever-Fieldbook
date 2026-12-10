@@ -31,11 +31,11 @@ settings={}; toggles=0
 book={Toggle=function() toggles=toggles+1 end}
 ''')
 root=Path(__file__).resolve().parents[1]
-lua.execute(lua_path('MinimapButton.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
-lua.execute(lua_path('BestiaryJournal.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+lua.execute(lua_path('MinimapButton.lua').read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
+lua.execute(lua_path('BestiaryJournal.lua').read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
 lua.execute(r'''local journal=ns.CreateBestiaryJournal(settings,function() end)
 ns.MinimapButton:Initialize(settings,book)
-local button=AzerothFieldbookMinimapButton
+local button=ForeverFieldbookMinimapButton
 assert(button.shown and journal:GetMinimapButton())
 button.scripts.OnClick(); assert(toggles==1)
 button.scripts.OnMouseDown(); cursorX,cursorY=300,200

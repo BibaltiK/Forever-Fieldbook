@@ -11,7 +11,7 @@ from lupa.lua51 import LuaRuntime
 lua = LuaRuntime(unpack_returned_tuples=True)
 lua.execute("ns={}; function eq(a,b,label) assert(a==b,(label or '')..': '..tostring(a)..' ~= '..tostring(b)) end")
 for name in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryJournal.lua', 'Tracking.lua', 'Sharing.lua']:
-    lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
 lua.execute(r'''
 function character(kills, ability, level, zone)
     local db={version=1,uiScale=0.75,bestiary={creatures={},entries={
@@ -42,7 +42,7 @@ alice.bestiary.sharing={sequence=5,receipts={},incoming={},outgoing={id='outgoin
 local localAlice=alice.bestiary
 local a,account=open(alice)
 assert(a:IsEntryAutoLocked(42),'account import preserves automatic lock origin')
-assert(alice.accountWideTracking and account==AzerothFieldbookAccountDB)
+assert(alice.accountWideTracking and account==ForeverFieldbookAccountDB)
 assert(a.entries~=alice.bestiary.entries and a.entries[42]~=alice.bestiary.entries[42],'imports deep-copy character records')
 eq(a.entries[42].kills,25);eq(select(2,a:GetTotals()),3)
 eq(a:GetSharingStorage().outgoing.id,'outgoing','migrated transfer stays owned by Alice')
@@ -150,7 +150,7 @@ eq(account.bestiary.entries[42].kills,2)
 open(broken);eq(account.bestiary.entries[42].kills,5,'retry imports only once after failure')
 
 -- Combined account kills can cross the crown tier; award only its new credit.
-AzerothFieldbookAccountDB=nil
+ForeverFieldbookAccountDB=nil
 local crownAlice=character(50,'Fireball',9,'Elwynn')
 local crownBob=character(50,'Frostbolt',9,'Elwynn')
 crownAlice.bestiary.entries[42].autoLocked=true
@@ -169,31 +169,31 @@ lua = new_client(tracking=True)
 lua.execute(r'''
 beginKill('account1');finishKill()
 beginKill('account2');finishKill()
-assert(AzerothFieldbookDB.accountWideTracking==true)
-assert(AzerothFieldbookAccountDB.bestiary.entries[42].kills==2)
-assert(AzerothFieldbookDB.bestiary.entries[42]==nil,'live observations do not overwrite the character journal')
-local account=AzerothFieldbookAccountDB
-local alice=AzerothFieldbookDB
-AzerothFieldbookDB={version=1}
-fire('ADDON_LOADED','AzerothFieldbook')
+assert(ForeverFieldbookDB.accountWideTracking==true)
+assert(ForeverFieldbookAccountDB.bestiary.entries[42].kills==2)
+assert(ForeverFieldbookDB.bestiary.entries[42]==nil,'live observations do not overwrite the character journal')
+local account=ForeverFieldbookAccountDB
+local alice=ForeverFieldbookDB
+ForeverFieldbookDB={version=1}
+fire('ADDON_LOADED','ForeverFieldbook')
 beginKill('bob');finishKill()
 assert(account.bestiary.entries[42].kills==3,'another character records into the shared journal')
-AzerothFieldbookDB.accountWideTracking=false
-fire('ADDON_LOADED','AzerothFieldbook')
+ForeverFieldbookDB.accountWideTracking=false
+fire('ADDON_LOADED','ForeverFieldbook')
 beginKill('personal');finishKill()
-assert(AzerothFieldbookDB.bestiary.entries[42].kills==1)
+assert(ForeverFieldbookDB.bestiary.entries[42].kills==1)
 assert(account.bestiary.entries[42].kills==3,'off routes new observations to personal storage')
 SlashCmdList.AZEROTHFIELDBOOK('wipe');SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
-assert(next(AzerothFieldbookDB.bestiary.entries)==nil and account.bestiary.entries[42].kills==3)
-AzerothFieldbookDB=alice;fire('ADDON_LOADED','AzerothFieldbook')
+assert(next(ForeverFieldbookDB.bestiary.entries)==nil and account.bestiary.entries[42].kills==3)
+ForeverFieldbookDB=alice;fire('ADDON_LOADED','ForeverFieldbook')
 SlashCmdList.AZEROTHFIELDBOOK('wipe');SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
 assert(next(account.bestiary.entries)==nil,'slash reset clears the active account journal')
-fire('ADDON_LOADED','AzerothFieldbook')
+fire('ADDON_LOADED','ForeverFieldbook')
 assert(next(account.bestiary.entries)==nil,'reset does not reimport an old character backup')
 ''')
 print('PASS: actual addon event paths use the selected account/character storage across character changes, reloads and slash resets')
 
-toc = (root / 'Azeroth-Fieldbook-rework.toc').read_text()
-assert '## SavedVariables: AzerothFieldbookAccountDB' in toc
-assert '## SavedVariablesPerCharacter: AzerothFieldbookDB' in toc
+toc = (root / 'Forever-Fieldbook.toc').read_text()
+assert '## SavedVariables: ForeverFieldbookAccountDB' in toc
+assert '## SavedVariablesPerCharacter: ForeverFieldbookDB' in toc
 assert toc.index('BestiaryJournal.lua') < toc.index('Tracking.lua') < toc.index('AzerothFieldbook.lua')
