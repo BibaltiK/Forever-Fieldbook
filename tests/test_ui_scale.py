@@ -1,10 +1,11 @@
 from pathlib import Path
+from lua_files import lua_path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'.codex-test-deps'))
 from lupa.lua51 import LuaRuntime
 lua=LuaRuntime()
 lua.execute("ns={}")
-lua.execute((Path(__file__).resolve().parents[1]/'UIScale.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+lua.execute(lua_path('UIScale.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
 lua.execute(r'''local function frame(base)
  return {value=base,GetScale=function(self) return self.value end,SetScale=function(self,v) self.value=v end}
 end

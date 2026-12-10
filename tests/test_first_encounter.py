@@ -5,6 +5,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT.parent / '.codex-test-deps'))
+from lua_files import lua_path
 from lupa.lua51 import LuaRuntime
 
 
@@ -21,8 +22,8 @@ def client():
         function identify() return 42 end
         function open(db,store) return ns.CreateBestiaryJournal(db,identify,store) end
     ''')
-    for filename in ['SharingReport.lua', 'BestiaryBackups.lua', 'BestiaryJournal.lua', 'Tracking.lua']:
-        lua.execute((ROOT / filename).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    for filename in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryBackups.lua', 'BestiaryJournal.lua', 'Tracking.lua']:
+        lua.execute(lua_path(filename).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
     return lua
 
 

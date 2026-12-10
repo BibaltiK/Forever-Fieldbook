@@ -1,5 +1,6 @@
 """Explicit airborne observations, independent map layers and their persistence."""
 import unittest
+from lua_files import lua_path
 from kill_test_harness import ROOT
 from test_discovery_rules import client
 from test_locations import MAP_API
@@ -8,7 +9,7 @@ import test_locations as locations
 
 def observation_client():
     lua = client()
-    lua.execute((ROOT/'CreatureLocations.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path('CreatureLocations.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
     lua.execute(MAP_API)
     lua.execute('''
         function GetRealZoneText() return mapName end

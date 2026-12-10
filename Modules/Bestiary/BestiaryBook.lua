@@ -300,12 +300,12 @@ local function itemInfoField(info,index)
     if info[1] and not (issecretvalue and issecretvalue(value)) then return value end
 end
 local function readLootItem(id)
-    local getInfo=C_Item and C_Item.GetItemInfo or GetItemInfo
+    local getInfo=C_Item and C_Item.GetItemInfo
     local info=type(getInfo)=="function" and {pcall(getInfo,id)} or {}
     local quality=itemInfoField(info,4)
     local classID,subclassID=itemInfoField(info,13),itemInfoField(info,14)
     if classID==nil or subclassID==nil then
-        local instant=C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+        local instant=C_Item and C_Item.GetItemInfoInstant
         if type(instant)=="function" then
             local classes={pcall(instant,id)}
             classID,subclassID=itemInfoField(classes,7),itemInfoField(classes,8)

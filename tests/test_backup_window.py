@@ -27,7 +27,7 @@ def client():
             j:Ensure(id,false,'Creature '..id,{level=9})
             assert(j:SetCreatureNotes(id,string.rep('x',350)..'\nÉlan 熊\t100%'))
         end
-        local _,book=debug.getupvalue(AzerothFieldbookNextEntry,1)
+        local book=ns.BestiaryState.book
         book:GetShell():ShowSection('bestiary',{creatureID=42})
         window=AzerothFieldbookBestiarySection.backupWindow;window:Open(true);f=window.frame
         f.exportButton.scripts.OnClick();wire=f.text:GetText()

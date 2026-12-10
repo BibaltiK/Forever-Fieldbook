@@ -1,5 +1,6 @@
 """Viewed-zone navigation, placement among foreign map controls and the saved switch."""
 import unittest
+from lua_files import lua_path
 
 import test_locations as locations
 
@@ -8,7 +9,7 @@ class WorldMapJournalButtonTests(unittest.TestCase):
     def setUp(self):
         self.lua = locations.LocationsWindowTests().client(book=True)
         for module in ('SectionVisibility.lua', 'WorldMapJournalButtons.lua'):
-            self.lua.execute((locations.ROOT / module).read_text(encoding='utf-8'),
+            self.lua.execute(lua_path(module).read_text(encoding='utf-8'),
                              'AzerothFieldbook', self.lua.globals().ns)
         self.lua.execute('''
             AzerothFieldbookDB=db

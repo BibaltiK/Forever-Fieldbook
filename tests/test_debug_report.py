@@ -1,4 +1,5 @@
 from pathlib import Path
+from lua_files import lua_path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '.codex-test-deps'))
 from lupa.lua51 import LuaRuntime
@@ -52,8 +53,8 @@ function CreateFrame(kind,name,parent)
 end
 function methods:CreateFontString() return CreateFrame('FontString',nil,self) end
 ''')
-lua.execute((Path(__file__).resolve().parents[1] / 'Scrollbars.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
-lua.execute((Path(__file__).resolve().parents[1] / 'DebugReport.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
+lua.execute(lua_path('Scrollbars.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
+lua.execute(lua_path('DebugReport.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
 lua.execute(r'''
 local report=string.rep('A long diagnostic line\n',500)
 ns.ShowDebugReport(report)

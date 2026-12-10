@@ -4,6 +4,9 @@ ignore:
   - Artwork/Sources
   - tests
   - .github
+  - .idea
+  - .wow-api
+  - .git
 
 manual-changelog:
   filename: CHANGELOG.md

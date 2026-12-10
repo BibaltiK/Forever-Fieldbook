@@ -26,8 +26,8 @@ end
 local function fishingSpell(id)
     if not A.Integer(id,1,2147483647) then return false end
     if id==7620 then return true end
-    local name=A.Read(C_Spell and C_Spell.GetSpellName or GetSpellInfo,id)
-    local fishing=A.Read(C_Spell and C_Spell.GetSpellName or GetSpellInfo,7620)
+    local name=A.Read(C_Spell.GetSpellName,id)
+    local fishing=A.Read(C_Spell.GetSpellName,7620)
     return A.Name(name)~=nil and A.Name(fishing)~=nil and name==fishing
 end
 local function clock() local n=A.Read(GetTime);return A.Number(n,0,math.huge-1) and n or A.Now() end
@@ -45,7 +45,7 @@ local function tooltipText(value)
 end
 local function fishingRequirement(value)
     value=tooltipText(value);if not value then return false end
-    local label=tooltipText(A.Read(C_Spell and C_Spell.GetSpellName or GetSpellInfo,7620))
+    local label=tooltipText(A.Read(C_Spell.GetSpellName,7620))
     if not label then return false end
     if value==label then return true end
     local formats={}
@@ -117,7 +117,7 @@ local function slotInfo(slot)
     if not ok or not A.Integer(quantity,1,1000000) then return end
     local label=A.Name(name)
     if not label then
-        label=A.Name(A.Read(C_Item and C_Item.GetItemNameByID,id) or A.Read(GetItemInfo,id))
+        label=A.Name(A.Read(C_Item.GetItemNameByID,id))
         if not label then A.Read(C_Item and C_Item.RequestLoadItemDataByID,id) end
     end
     return {itemID=id,name=label,quantity=quantity,icon=A.Integer(texture,1,2147483647) and texture or nil}
@@ -290,7 +290,7 @@ function ns.CreateAnglingTracking(journal)
         end
         if event=="GET_ITEM_INFO_RECEIVED" then
             if not A.Integer(a,1,2147483647) or not A.Public(b) or not b then return end
-            local name=A.Read(C_Item and C_Item.GetItemNameByID,a) or A.Read(GetItemInfo,a)
+            local name=A.Read(C_Item.GetItemNameByID,a)
             local id=journal.db.itemKeys["item:"..a];local e=id and journal:Get(id)
             if e and e.personal and A.Name(name) then e.name=A.Name(name);journal:Changed() end
             if e and not e.personal then changed() end -- refresh cached icons without changing report provenance

@@ -2,7 +2,7 @@
 
 ## Project
 
-Azeroth Fieldbook Rework is a World of Warcraft addon created by Spinkler.
+“Azeroth Fieldbook Rework” is based on the World of Warcraft add-on “Azeroth Fieldbook” by Spinkler.
 
 Current functionality includes the Bestiary, a personal monster journal, and
 Herbs & Minerals, with mouseover zone discovery and interaction-only coordinate
@@ -47,11 +47,11 @@ World of Warcraft: Forever
 
 ## Authorship
 
-Project author: Spinkler
+Project author: Bibaltik
 
 Git commit identity for this repository:
 
-Spinkler spinkler417@gmail.com
+Bibaltik bibaltik@exdrals.de
 
 The project is developed with AI-assisted coding tools.
 Design, direction, testing, release decisions, and final development decisions
@@ -89,6 +89,16 @@ Do not:
 
 Historical `refs/safety/` references are local recovery data and must remain
 private.
+
+## Target Environment
+- Target interface: 16001 (WoW Forever / Build 1.60+), Lua 5.1.
+- IMPORTANT: Use ONLY the modern mainline API (C_* namespaces)!
+- NO `GetSpellInfo` -> use `C_Spell.GetSpellInfo` instead
+- NO old `UnitAura` -> use `C_UnitAuras` instead
+- NO deprecated globals for items/bags -> use `C_Item`, `C_Container`
+- Be mindful of the modern Secret/Restricted restrictions (C_Secrets, restricted CombatLog during combat).
+- Use the WoW API reference at `.wow-api/Annotations`
+- No XML files: The entire UI is generated programmatically in Lua.
 
 ## Releases
 

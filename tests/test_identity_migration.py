@@ -1,5 +1,6 @@
 """F1-F3 production capture, report, scope and saved-migration regressions."""
 import unittest
+from lua_files import lua_path
 
 from ui_test_harness import ROOT
 from angling_test_harness import new_angling
@@ -11,7 +12,7 @@ import test_root_initialization
 
 def lore_adapter(lua):
     for name in ('LoreJournal.lua', 'LoreReferences.lua', 'LoreIntegration.lua'):
-        lua.execute((ROOT / name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
     lua.execute('''
         function referenceHost(section,journal)
             local owner={journal=journal,Select=function(_,id) opened=journal:Get(id) end}

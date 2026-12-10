@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '.codex-test-deps'))
+from lua_files import lua_path
 from lupa.lua51 import LuaRuntime
 
 root = Path(__file__).resolve().parents[1]
@@ -12,8 +13,8 @@ function InCombatLockdown() return false end
 function eq(a,b,label) assert(a==b,(label or '')..': '..tostring(a)..' ~= '..tostring(b)) end
 C_Spell={GetSpellName=function(id) if id==133 then return 'Fireball' end end}
 ''')
-for name in ['SharingReport.lua', 'BestiaryJournal.lua']:
-    lua.execute((root/name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+for name in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryJournal.lua']:
+    lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
 
 lua.execute(r'''
 local S=ns.SharingReport

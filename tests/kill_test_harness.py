@@ -4,6 +4,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT.parent / '.codex-test-deps'))
+from lua_files import lua_path, load_shared_core
 from lupa.lua51 import LuaRuntime
 
 
@@ -85,16 +86,24 @@ def new_client(diagnostics=False, tracking=False, beast_lore=False, initialize=T
         function points() return AzerothFieldbookDB.bestiary.points.earned end
         function output() return table.concat(messages, '\n') end
     ''')
+    load_shared_core(lua)
     if beast_lore:
         for filename in ['SharingReport.lua', 'BeastLore.lua']:
-            lua.execute(ROOT.joinpath(filename).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
-    lua.execute(ROOT.joinpath('BestiaryJournal.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+            lua.execute(lua_path(filename).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path('BestiaryJournal.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
     if tracking:
-        lua.execute(ROOT.joinpath('Tracking.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('Tracking.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
     if diagnostics:
-        lua.execute(ROOT.joinpath('DebugReport.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('DebugReport.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
         lua.execute('ns.ShowDebugReport = function(text) copiedReport = text end')
-    lua.execute(ROOT.joinpath('AzerothFieldbook.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path('Secrets.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path('BestiaryTargets.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path('BestiaryObserver.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path('BestiaryTooltips.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path('BestiaryJournalSetup.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path('BestiaryEvents.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path('BestiaryStartup.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path('AzerothFieldbook.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
     if initialize:
         lua.execute("fire('ADDON_LOADED', 'AzerothFieldbook')")
     return lua

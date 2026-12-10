@@ -1,11 +1,12 @@
 """Auto-lock uses credited kills and persistent recorded-content changes."""
 import unittest
+from lua_files import lua_path
 from kill_test_harness import new_client, ROOT
 
 
 def loot_client():
     lua = new_client()
-    lua.execute((ROOT/'BestiaryLoot.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path('BestiaryLoot.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
     lua.execute('''
         local create=ns.CreateBestiaryJournal
         ns.CreateBestiaryJournal=function(...) activeJournal=create(...);return activeJournal end
@@ -86,7 +87,7 @@ class AutoLockTests(unittest.TestCase):
 
     def test_pending_casts_and_restricted_hints_do_not_reset_progress(self):
         lua = new_client()
-        lua.execute(ROOT.joinpath('DetectedAbilities.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('DetectedAbilities.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
         lua.execute('''
             beginKill('first');finishKill()
             local j=ns.CreateBestiaryJournal(AzerothFieldbookDB,function() return 42 end)
@@ -243,7 +244,7 @@ class AutoLockTests(unittest.TestCase):
 
     def test_new_critter_default_snapshot_and_manual_unlock(self):
         lua = new_client()
-        lua.execute(ROOT.joinpath('SharingReport.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('SharingReport.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
         lua.execute('''
             local create=ns.CreateBestiaryJournal
             ns.CreateBestiaryJournal=function(...)

@@ -1,5 +1,6 @@
 """Forever's filtered feed and spell evidence through the real event and drawer paths."""
 import unittest
+from lua_files import lua_path
 
 from kill_test_harness import ROOT
 from test_auto_casts import cast_client
@@ -12,7 +13,7 @@ from ui_test_harness import new_ui_client
 
 def load_feed(lua):
     load_log(lua)
-    lua.execute((ROOT / 'BestiaryCombatFeed.lua').read_text(encoding='utf-8'),
+    lua.execute(lua_path('BestiaryCombatFeed.lua').read_text(encoding='utf-8'),
                 'AzerothFieldbook', lua.globals().ns)
     lua.execute('''
         feed=ns.BestiaryCombatFeed

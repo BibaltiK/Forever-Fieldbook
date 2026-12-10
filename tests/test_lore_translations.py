@@ -1,5 +1,6 @@
 """Player translation round trips; synthetic Lua host, no native-language decoding."""
 import unittest
+from lua_files import lua_path
 
 from ui_test_harness import ROOT, new_ui_client
 from test_lore_ui import new_lore_ui
@@ -150,7 +151,7 @@ class TranslationUITests(unittest.TestCase):
         ''')
 
     def test_translation_of_received_page_and_report_reader(self):
-        self.lua.execute((ROOT / 'LoreReports.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', self.lua.globals().ns)
+        self.lua.execute(lua_path('LoreReports.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', self.lua.globals().ns)
         self.lua.execute('''
             local e=writing();local R=ns.LoreReports
             local report=assert(R.Build(j,e.id));local other=ns.CreateLoreJournal({})

@@ -1,4 +1,5 @@
 from pathlib import Path
+from lua_files import lua_path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '.codex-test-deps'))
 from lupa.lua51 import LuaRuntime
@@ -43,7 +44,7 @@ GameTooltipTextLeft2={GetText=function() return 'Spell ID: 6268' end}
 GameTooltipTextRight2={GetText=function() return nil end}
 lineCount=2
 ''')
-lua.execute((Path(__file__).resolve().parents[1]/'AuraTooltipSnapshot.lua').read_text(),'AzerothFieldbook',lua.globals().ns)
+lua.execute(lua_path('AuraTooltipSnapshot.lua').read_text(),'AzerothFieldbook',lua.globals().ns)
 lua.execute(r'''db={displaySpellIDWindow=true,spellIDWindowAlpha=0.35}
 local function eligible(unit,kind)
     if unit=='target' and kind=='buff' and not playerTarget then return 'Buff on target' end

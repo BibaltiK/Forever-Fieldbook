@@ -1,12 +1,13 @@
 """Retained combat sessions must not resurrect explicitly deleted creatures."""
 import unittest
+from lua_files import lua_path
 from kill_test_harness import new_client, ROOT
 from test_zone_colours import client as ui_client
 
 class DeletedReloadTests(unittest.TestCase):
     def test_old_meter_roster_cannot_discover_or_replay_after_delete(self):
         lua=new_client(initialize=False)
-        lua.execute((ROOT/'BestiaryEncounterReader.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+        lua.execute(lua_path('BestiaryEncounterReader.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
         lua.execute("""
             local create=ns.CreateBestiaryJournal
             ns.CreateBestiaryJournal=function(...) journal=create(...);return journal end

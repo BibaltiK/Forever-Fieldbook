@@ -1132,7 +1132,7 @@ class AnnalsTests(unittest.TestCase):
 
     def test_hearth_and_teleport_success_cancellation_and_departure(self):
         l=client();l.execute('''
-            function GetSpellInfo(id) return id==8690 and 'Hearthstone' or 'Teleport: Stormwind' end
+            C_Spell.GetSpellInfo=function(id) return {name=id==8690 and 'Hearthstone' or 'Teleport: Stormwind'} end
             function IsInInstance() return false,'none' end
             t:Event('UNIT_SPELLCAST_START','player','cancel',8690)
             t:Event('UNIT_SPELLCAST_INTERRUPTED','player','cancel',8690)

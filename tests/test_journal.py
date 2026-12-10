@@ -1,4 +1,5 @@
 from pathlib import Path
+from lua_files import lua_path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '.codex-test-deps'))
 from lupa.lua51 import LuaRuntime
@@ -26,8 +27,8 @@ db = {bestiary={creatures={[42]={spells={[123]={name='Test Trap'}},names={}}},en
 function check(v,msg) assert(v,msg) end
 ''')
 root = Path(__file__).resolve().parents[1]
-lua.execute(root.joinpath('BestiarySpellIDs.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
-lua.execute(root.joinpath('BestiaryJournal.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
+lua.execute(lua_path('BestiarySpellIDs.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
+lua.execute(lua_path('BestiaryJournal.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
 lua.execute(r'''
 journal = ns.CreateBestiaryJournal(db,identify)
 check(not journal.entries[42],'migration waits for a usable creature name')
@@ -270,9 +271,9 @@ UIParent=CreateFrame('Frame'); UIParent:SetSize(1920,1080)
 UISpecialFrames={}
 ''')
 for name in ['Scrollbars.lua','ActionButtons.lua','FieldbookShell.lua','BestiaryPages.lua']:
-    lua.execute(root.joinpath(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
-lua.execute(root.joinpath('CreatureNotes.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
-lua.execute(root.joinpath('BestiaryBook.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+lua.execute(lua_path('CreatureNotes.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
+lua.execute(lua_path('BestiaryBook.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
 lua.execute(r'''
 -- Property grouping measures rendered text, preserving school color markup.
 do
@@ -304,9 +305,9 @@ local function click(text)
 end
 do
     local book=AzerothFieldbookBestiarySection
-    local prior,priorItemAPI=GetItemInfo,C_Item
+    local priorItemAPI=C_Item
     local function itemInfo(id) return 'Test drop','|cffffffff[Test drop]|r',1,nil,nil,nil,nil,nil,nil,123 end
-    GetItemInfo=nil;C_Item={GetItemInfo=itemInfo}
+    C_Item={GetItemInfo=itemInfo}
     journal.entries[42].loot={samples=4,items={[123]={quantity=6,drops=2}},recent={}}
     check(book.lootMode,'loot is the default view')
     check(click('Show Damage') and not book.lootMode,'Show Damage opens damage')
@@ -316,10 +317,8 @@ do
     check(book.lootButton:GetWidth()==book.behaviourButton:GetWidth(),'matching button widths')
     check(click('Show Damage') and not book.lootMode,'loot toggles off')
     check(book.damageHeading.text=='Damage taken' and not book.lootRows[1]:IsShown(),'damage view restored')
-    C_Item=nil;GetItemInfo=itemInfo
-    check(click('Show Damage') and book.lootRows[1].name.text=='|cffffffff[Test drop]|r','legacy item API fallback')
-    click('Show Damage');GetItemInfo=nil
-    check(click('Show Damage') and book.lootRows[1].name.text=='Item 123','missing item APIs use placeholder')
+    C_Item=nil
+    check(click('Show Damage') and book.lootRows[1].name.text=='Item 123','missing item API uses placeholder')
     click('Show Damage');C_Item={GetItemInfo=function() return nil end}
     check(click('Show Damage') and book.lootRows[1].name.text=='Item 123','uncached item uses placeholder')
     click('Show Damage')
@@ -336,7 +335,7 @@ do
     C_Item={GetItemInfo=itemInfo};journal.entries[42].loot.items[50]=nil
     click('Show Damage');check(not book.skinningHeading:IsShown(),'heading hidden when no skinning items remain')
     click('Show Damage')
-    journal.entries[42].loot=nil;GetItemInfo=prior;C_Item=priorItemAPI
+    journal.entries[42].loot=nil;C_Item=priorItemAPI
 end
 check(click('Record damage taken'),'damage form opens')
 check(click('Cancel'),'damage form closes')

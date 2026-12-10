@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 import re
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '.codex-test-deps'))
+from lua_files import lua_path
 from lupa.lua51 import LuaRuntime
 
 root = Path(__file__).resolve().parents[1]
@@ -24,8 +25,8 @@ function GetRealZoneText() return zone end
 function identify() return npcID end
 function eq(actual,expected,why) assert(actual==expected,(why or '')..': '..tostring(actual)..' ~= '..tostring(expected)) end
 ''')
-for name in ['SharingReport.lua', 'BestiaryJournal.lua', 'Sharing.lua']:
-    lua.execute((root/name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+for name in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryJournal.lua', 'Sharing.lua']:
+    lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
 
 lua.execute(r'''
 S=ns.SharingReport

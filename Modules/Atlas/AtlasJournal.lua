@@ -15,49 +15,10 @@ A.categories={
     {id="other",label="Other",short="Other",icon="Interface\\Icons\\INV_Misc_QuestionMark"},
 }
 A.category={};for _,c in ipairs(A.categories) do A.category[c.id]=c end
-function A.Public(v) return not (issecretvalue and issecretvalue(v)) end
-function A.Number(v,lo,hi) return A.Public(v) and type(v)=="number" and v>=lo and v<=hi end
-function A.Integer(v,lo,hi) return A.Number(v,lo,hi) and v==math.floor(v) end
-function A.Text(v,max,empty)
-    return A.Public(v) and type(v)=="string" and #v<=max and (empty or v:find("%S")~=nil)
-        and not v:find("[|%z\1-\8\11\12\14-\31\127]")
-end
-function A.Safe(v)
-    if not A.Public(v) or type(v)~="string" then return "Unavailable" end
-    -- gsub also returns a replacement count. Never forward that as an extra
-    -- argument to UI methods when Safe is the final argument in a call.
-    local cleaned=v:gsub("|","¦"):gsub("[%z\1-\8\11\12\14-\31\127]","")
-    return cleaned
-end
-function A.AutomaticLabel(name,automatic)
-    return A.Safe(name)..(automatic and " |cff80d0ff[A]|r" or "")
-end
-function A.Read(fn,...)
-    if type(fn)~="function" then return end
-    local ok,v=pcall(fn,...);if ok and A.Public(v) then return v end
-end
-function A.Copy(v)
-    if type(v)~="table" then return v end
-    local t={};for k,x in pairs(v) do t[k]=A.Copy(x) end;return t
-end
-function A.Count(t) local n=0;for _ in pairs(t) do n=n+1 end;return n end
-function A.Array(t,max,checkpoint)
-    if not A.Public(t) or type(t)~="table" or getmetatable(t) then return false end
-    local n=0
-    for k in pairs(t) do
-        if checkpoint then checkpoint() end
-        if not A.Integer(k,1,max) then return false end
-        n=n+1
-    end
-    -- Lua 5.1's length operator is undefined for lists with holes. Check every
-    -- index so normalization cannot silently truncate a route or report.
-    for i=1,n do
-        if checkpoint then checkpoint() end
-        if t[i]==nil then return false end
-    end
-    return true
-end
-function A.Now() local v=A.Read(time);return A.Integer(v,0,9999999999) and v or 0 end
+-- Generic validators live in Shared/Core/Util.lua. Re-export them so the rest
+-- of the addon can keep calling A.Text/A.Safe and pillar code stays unchanged.
+for _,key in ipairs({"Public","Number","Integer","Text","Safe","AutomaticLabel",
+    "Read","Copy","Count","Array","Now","Position"}) do A[key]=ns.Util[key] end
 function A.LegacyLoreKey(id,e)
     -- Match the old adapter's immutable creation stamp (not update time).
     local stamp=e.reference or e.created or e.firstSeen or e.firstEncounter or e.first
@@ -91,10 +52,6 @@ function A.EnsureReferences(saved)
             end
         end
     end
-end
-function A.Position(p)
-    return type(p)=="table" and A.Integer(p.mapID,1,2147483647)
-        and A.Integer(p.x,0,10000) and A.Integer(p.y,0,10000)
 end
 function A.Coordinates(x,y)
     if x=="" and y=="" then return nil,nil end

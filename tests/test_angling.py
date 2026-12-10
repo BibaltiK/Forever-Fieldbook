@@ -1,5 +1,6 @@
 """Fishing data, capture, provenance, reports and real section widget tests."""
 import unittest
+from lua_files import lua_path
 from angling_test_harness import new_angling
 from atlas_test_harness import ATLAS_MODULES
 from ui_test_harness import ROOT
@@ -473,6 +474,7 @@ class AnglingCaptureTests(unittest.TestCase):
 
     def test_missing_item_name_resolves_without_another_catch(self):
         self.lua.execute('''
+            C_Item={GetItemNameByID=function() return nil end}
             catch('uncached',{{itemID=1001,quantity=2}})
             local e=j:List('catches')[1];assert(e.name=='Item #1001')
             C_Item={GetItemNameByID=function() return 'Resolved fish' end}
@@ -971,7 +973,7 @@ class AnglingUITests(unittest.TestCase):
     def test_exact_atlas_geometry_aspect_fit_tiles_scales_and_isolated_selection(self):
         for module in ATLAS_MODULES:
             if module not in {'AtlasJournal.lua', 'AtlasUI.lua', 'AtlasMap.lua'}:
-                self.lua.execute((ROOT/module).read_text(encoding='utf-8'),'AzerothFieldbook',self.lua.globals().ns)
+                self.lua.execute(lua_path(module).read_text(encoding='utf-8'),'AzerothFieldbook',self.lua.globals().ns)
         self.lua.execute('''
             local aj=ns.CreateAtlasJournal({});local refs=ns.CreateAtlasReferences(nil,function() return {} end,shell)
             local atlas=ns.CreateAtlasBook(aj,shell,refs);shell:ShowSection('atlas')

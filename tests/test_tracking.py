@@ -5,12 +5,13 @@ from kill_test_harness import new_client
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root.parent / '.codex-test-deps'))
+from lua_files import lua_path
 from lupa.lua51 import LuaRuntime
 
 lua = LuaRuntime(unpack_returned_tuples=True)
 lua.execute("ns={}; function eq(a,b,label) assert(a==b,(label or '')..': '..tostring(a)..' ~= '..tostring(b)) end")
-for name in ['SharingReport.lua', 'BestiaryJournal.lua', 'Tracking.lua', 'Sharing.lua']:
-    lua.execute((root / name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+for name in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryJournal.lua', 'Tracking.lua', 'Sharing.lua']:
+    lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
 lua.execute(r'''
 function character(kills, ability, level, zone)
     local db={version=1,uiScale=0.75,bestiary={creatures={},entries={

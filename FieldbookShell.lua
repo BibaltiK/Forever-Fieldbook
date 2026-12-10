@@ -5,7 +5,12 @@ local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or b
 -- the legacy root name preserves saved positions and external window anchors.
 local ink, inkShadow = {0.75,0.8,0.8}, {0.05,0.05,0.05}
 -- Display order is independent of initialization dependencies between journals.
-local sectionOrder={bestiary=1,gathering=2,atlas=3,annals=4,merchants=5,treasure=6,angling=7,lore=8}
+-- Tab order comes from each journal's registry manifest. Sections without a
+-- registered module sort after the known journals, in registration order.
+local function sectionRank(id)
+    local module=ns.GetModuleForSection and ns.GetModuleForSection(id)
+    return module and module.order or math.huge
+end
 local function addonVersion()
     if C_AddOns and type(C_AddOns.GetAddOnMetadata) == "function" then
         local ok, version = pcall(C_AddOns.GetAddOnMetadata, addonName, "Version")
@@ -896,7 +901,7 @@ function ns.CreateFieldbookShell(settings)
         self.sections[id]={definition=definition,width=definition.width or 960,height=definition.height or 740}
         local position=#self.order+1
         for index,other in ipairs(self.order) do
-            if (sectionOrder[id] or math.huge)<(sectionOrder[other] or math.huge) then position=index;break end
+            if sectionRank(id)<sectionRank(other) then position=index;break end
         end
         table.insert(self.order,position,id)
         if ns.RegisterSectionVisibilityListener then

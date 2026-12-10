@@ -1,5 +1,6 @@
 """Control-flow tests only: Lua mocks cannot reproduce WoW's secret-value engine."""
 from pathlib import Path
+from lua_files import lua_path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '.codex-test-deps'))
 from lupa.lua51 import LuaRuntime
@@ -73,7 +74,7 @@ end
 function flush() advance(0) end
 exists, enemy, controlled = true, true, false
 ''')
-lua.execute((Path(__file__).resolve().parents[1] / 'TargetCastIDs.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
+lua.execute(lua_path('TargetCastIDs.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
 lua.execute(r'''
 assert(#frames == 1) -- Disabled: no visual created.
 db = {}

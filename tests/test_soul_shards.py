@@ -1,5 +1,6 @@
 """Exercise warlock casts, item-instance attribution and logout using the addon event path."""
 import unittest
+from lua_files import lua_path
 from kill_test_harness import ROOT, new_client
 
 
@@ -84,7 +85,7 @@ def client(saved="", player_class="WARLOCK"):
         end
     """)
     for file in ["BestiaryBackups.lua", "SoulShards.lua"]:
-        lua.execute((ROOT / file).read_text(encoding="utf-8"), "AzerothFieldbook", lua.globals().ns)
+        lua.execute(lua_path(file).read_text(encoding="utf-8"), "AzerothFieldbook", lua.globals().ns)
     lua.execute(saved)
     lua.execute("fire('ADDON_LOADED','AzerothFieldbook'); fire('PLAYER_ENTERING_WORLD')")
     return lua

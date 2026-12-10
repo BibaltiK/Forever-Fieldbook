@@ -1,5 +1,6 @@
 """Early protected-action diagnostics stay bounded and ignore other addons."""
 from pathlib import Path
+from lua_files import lua_path
 import unittest
 from ui_test_harness import LuaRuntime
 
@@ -16,7 +17,7 @@ class BlockedActionsTests(unittest.TestCase):
             function print(s) output[#output+1]=s end
             function issecretvalue(v) return v=='SECRET' end
         ''')
-        source = Path(__file__).resolve().parents[1] / 'BlockedActions.lua'
+        source = lua_path('BlockedActions.lua')
         lua.execute(source.read_text(), 'AzerothFieldbook')
         lua.execute('''
             assert(registrations.ADDON_ACTION_BLOCKED and registrations.ADDON_ACTION_FORBIDDEN)

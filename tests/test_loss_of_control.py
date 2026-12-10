@@ -1,5 +1,6 @@
 """Player LOC through the real addon event, identity, storage and UI paths."""
 import unittest
+from lua_files import lua_path
 
 from kill_test_harness import ROOT, new_client
 from ui_test_harness import new_ui_client
@@ -13,7 +14,7 @@ TYPES = ['STUN', 'STUN_MECHANIC', 'FEAR', 'FEAR_MECHANIC', 'ROOT', 'CHARM',
 def client(account=False):
     lua = new_client(tracking=account, initialize=False)
     for name in ['SharingReport.lua', 'BestiaryBackups.lua', 'BestiaryBuffs.lua', 'LossOfControl.lua']:
-        lua.execute((ROOT / name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
     lua.execute('''
         local create=ns.CreateBestiaryJournal
         ns.CreateBestiaryJournal=function(...) journal=create(...);return journal end

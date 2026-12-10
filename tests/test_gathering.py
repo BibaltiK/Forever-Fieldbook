@@ -1,6 +1,7 @@
 """Mouseover zones, interaction-only coordinates and the real section/map UI."""
 import unittest
 from ui_test_harness import ROOT, new_ui_client
+from lua_files import lua_path
 from atlas_test_harness import ATLAS_MODULES
 
 
@@ -213,7 +214,7 @@ class GatheringTrackingTests(unittest.TestCase):
             local id=journal:Discover('herb','Silverleaf',100,'Elwynn')
             journal:ObserveLoot(id,{[765]={name='Silverleaf',quantity=2}},100)
             ITEM_QUALITY_COLORS={[2]={r=.1,g=1,b=.1}}
-            function GetItemInfo() return 'Silverleaf',nil,2,nil,nil,nil,nil,nil,nil,123 end
+            C_Item=C_Item or {};function C_Item.GetItemInfo() return 'Silverleaf',nil,2,nil,nil,nil,nil,nil,nil,123 end
             shell:ShowSection('gathering');local book=gathering.frame
             assert(book.note:GetWidth()==242 and book.lootScroll:GetWidth()==230)
             assert(book.lootRows[1].itemID==765 and book.lootRows[1].name:GetText()=='Silverleaf')
@@ -959,7 +960,7 @@ class GatheringUITests(unittest.TestCase):
 
     def test_bestiary_reset_and_backups_cannot_remove_or_include_gathering(self):
         for name in ['SharingReport.lua', 'BestiaryBackups.lua', 'BestiaryJournal.lua']:
-            self.lua.execute((ROOT / name).read_text(encoding='utf-8'), 'AzerothFieldbook', self.lua.globals().ns)
+            self.lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', self.lua.globals().ns)
         self.lua.execute('''
             gather('Silverleaf','silver');journal:SetNote('herb:silverleaf','Keep this')
             local root=AzerothFieldbookGatheringDB
@@ -974,8 +975,8 @@ class GatheringUITests(unittest.TestCase):
     def test_bootstrap_registers_gathering_and_tracks_without_opening_page(self):
         # Exercise the actual addon initialization hook, without building the book.
         self.lua.execute('SlashCmdList={};ns.CreateBestiaryBook=nil;ns.UIScale=nil')
-        for name in ['BestiaryJournal.lua', 'AzerothFieldbook.lua']:
-            self.lua.execute((ROOT / name).read_text(encoding='utf-8'), 'AzerothFieldbook', self.lua.globals().ns)
+        for name in ['Modules.lua', 'Secrets.lua', 'Gathering.lua', 'BestiaryJournal.lua', 'BestiaryTargets.lua', 'BestiaryObserver.lua', 'BestiaryTooltips.lua', 'BestiaryJournalSetup.lua', 'BestiaryEvents.lua', 'BestiaryStartup.lua', 'AzerothFieldbook.lua']:
+            self.lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', self.lua.globals().ns)
         self.lua.execute('''
             local initialize=ns.InitializeGathering
             ns.InitializeGathering=function(shell,brightness)

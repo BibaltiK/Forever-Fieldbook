@@ -1,4 +1,5 @@
 from pathlib import Path
+from lua_files import lua_path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '.codex-test-deps'))
 from lupa.lua51 import LuaRuntime
@@ -44,7 +45,7 @@ function GameTooltip:Show() end
 function GameTooltip:Hide() end
 ''')
 for name in ['Scrollbars.lua','BestiaryJournal.lua','CreatureNotes.lua']:
-    lua.execute((root/name).read_text(),'AzerothFieldbook',lua.globals().ns)
+    lua.execute(lua_path(name).read_text(),'AzerothFieldbook',lua.globals().ns)
 lua.execute(r'''journal=ns.CreateBestiaryJournal(db,function() return nil end)
 journal:Ensure(1,false,'Mountain Boar')
 journal:Ensure(2,false,'Geomancer')

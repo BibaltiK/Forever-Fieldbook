@@ -57,7 +57,7 @@ local function defaultAdapter(journal)
         end
     end
     local function cachedItemInfo(id)
-        local fn=C_Item and C_Item.GetItemInfo or GetItemInfo
+        local fn=C_Item and C_Item.GetItemInfo
         if type(fn)~="function" then return end
         -- pcall prepends its success flag to the native name, link, class ID
         -- and item description (GetItemInfo results 1, 2, 12 and 18).
@@ -80,7 +80,7 @@ local function defaultAdapter(journal)
             or a.softObject and a.softObject.name==title)
         if otherOpener and name~=title then return end
         if name==nil and link==nil then
-            local instant=C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+            local instant=C_Item and C_Item.GetItemInfoInstant
             local questItem=false
             if type(instant)=="function" then
                 local loaded,instantID,_,_,_,_,instantClass=pcall(instant,id)
@@ -177,7 +177,7 @@ local function defaultAdapter(journal)
         local id=type(info)=="table" and info.itemID
         if not public(id) then return nil,true end
         if not number(id,1,2147483647) then
-            local lookup=C_Container and C_Container.GetContainerItemID or GetContainerItemID
+            local lookup=C_Container and C_Container.GetContainerItemID
             if type(lookup)=="function" then
                 local ok,slotID=value(lookup,bag,slot)
                 if not ok then return nil,true end
@@ -458,7 +458,7 @@ local function defaultAdapter(journal)
                 local id=readerItemID(guid)
                 if number(id,1,2147483647) and id~=SAVED_MAIL_ITEM_ID then
                     -- The panel itself identifies the item that supplied this text.
-                    local name=label(read(C_Item and C_Item.GetItemInfo or GetItemInfo,id)) or title
+                    local name=label(read(C_Item and C_Item.GetItemInfo,id)) or title
                         or (english() and L.ReadableItemTitle(id))
                     if name then d.writing=true;d.sourceTitle=name;d.identity="item:"..id end
                 end

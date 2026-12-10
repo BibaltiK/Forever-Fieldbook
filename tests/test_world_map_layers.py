@@ -1,5 +1,6 @@
 """Native filter integration and recorded merchant/node layers (widget host)."""
 import unittest
+from lua_files import lua_path
 from ui_test_harness import new_ui_client
 from ledger_test_harness import new_ledger
 from test_gathering import client
@@ -89,7 +90,7 @@ class WorldMapLayerTests(unittest.TestCase):
         ''')
         # Reload the module with the same saved account preference.
         from ui_test_harness import ROOT
-        lua.execute((ROOT/'WorldMapLayers.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('WorldMapLayers.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
         lua.execute("HelpTip.Show=function() error('Tutorial repeated after reload') end; ns.RegisterWorldMapLayer('Nodes',function() return false end,function() end);nextFrame()")
 
     def test_suppressed_tutorial_does_not_consume_first_display(self):

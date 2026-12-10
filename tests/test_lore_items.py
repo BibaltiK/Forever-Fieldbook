@@ -1,5 +1,6 @@
 """Native item-source adapters, quest labels and correspondence boundaries."""
 import re
+from lua_files import lua_path
 import unittest
 
 from test_lore_tracking import client
@@ -7,7 +8,7 @@ from ui_test_harness import ROOT
 
 
 def catalogue_ids():
-    source = (ROOT / 'LoreTooltips.lua').read_text(encoding='utf-8')
+    source = lua_path('LoreTooltips.lua').read_text(encoding='utf-8')
     return sorted({int(i) for i in re.findall(r'^\s*\[(\d+)\]\s*=', source, re.MULTILINE)})
 
 
@@ -734,15 +735,15 @@ class LoreItemTests(unittest.TestCase):
             assert(not writing() and t:GetStatus():find('source changed'))
         ''')
 
-    def test_master_switch_and_legacy_bag_api(self):
+    def test_master_switch_without_container_api_cannot_identify_items(self):
         lua = item_client()
         lua.execute('''
             openerGUID=nil;UseContainerItem=C_Container.UseContainerItem
-            GetContainerItemID=C_Container.GetContainerItemID;GetItemInfo=C_Item.GetItemInfo
-            C_Item=nil;C_Container=nil;settings.autoArchiveLore=false
+            GetContainerItemID=function() return itemID end
+            C_Container=nil;settings.autoArchiveLore=false
             t=ns.CreateLoreTracking(j,settings);useBag();begin();step(1);assert(not writing())
             assert(t:CaptureCurrent());step(1)
-            assert(writing().identity=='item:3248' and writing().subtype=='Quest item')
+            assert(writing().identity~='item:3248','no container API must not identify the item')
         ''')
 
     def test_new_bag_use_cannot_reuse_a_quest_item_identity(self):
@@ -758,7 +759,7 @@ class LoreItemTests(unittest.TestCase):
 
     def test_predefined_nonquest_readable_uses_the_shared_registry(self):
         lua = item_client()
-        lua.execute((ROOT / 'LoreTooltips.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('LoreTooltips.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
         lua.execute('''
             itemClass=0;begin();step(1)
             assert(writing() and writing().subtype=='' and writing().identity=='item:3248')

@@ -2,6 +2,7 @@
 import unittest
 from kill_test_harness import new_client
 from ui_test_harness import ROOT, new_ui_client
+from lua_files import lua_path
 
 
 SNAPSHOT = r'''
@@ -33,7 +34,14 @@ end
 class RootInitializationTests(unittest.TestCase):
     def block_existing_client(self, lua):
         lua.execute('SlashCmdList=SlashCmdList or {}')
-        lua.execute((ROOT/'AzerothFieldbook.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('Secrets.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('BestiaryTargets.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('BestiaryObserver.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('BestiaryTooltips.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('BestiaryJournalSetup.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('BestiaryEvents.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('BestiaryStartup.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('AzerothFieldbook.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
         lua.execute(r'''
             AzerothFieldbookDB={version=2,marker='KEEP'}
             local main=objects[#objects]
@@ -127,7 +135,7 @@ class RootInitializationTests(unittest.TestCase):
         lua = new_ui_client()
         lua.execute('SlashCmdList={}')
         for name in modules:
-            lua.execute((ROOT/name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+            lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
         lua.execute(SNAPSHOT + r'''
             function GetTime() return now end
             function SetCVar() error('blocked initialization must not change a CVar') end
@@ -167,7 +175,7 @@ class RootInitializationTests(unittest.TestCase):
                     messages={};DEFAULT_CHAT_FRAME={AddMessage=function(_,text) messages[#messages+1]=text end}
                 ''')
                 for name in modules:
-                    lua.execute((ROOT/name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+                    lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
                 lua.globals().action = action
                 lua.execute(SNAPSHOT + r'''
                     local main=objects[#objects]
@@ -178,7 +186,7 @@ class RootInitializationTests(unittest.TestCase):
                     main.scripts.OnEvent(main,'ADDON_LOADED','AzerothFieldbook')
                     -- Inspect the real binding's controller only to select the
                     -- synthetic entry; no production function is substituted.
-                    local name,book=debug.getupvalue(AzerothFieldbookNextEntry,1)
+                    local name,book='book',ns.BestiaryState.book
                     assert(name=='book')
                     book:GetShell():ShowSection('bestiary',{creatureID=42})
                     SlashCmdList.AZEROTHFIELDBOOK('notes')
@@ -243,7 +251,14 @@ class RootInitializationTests(unittest.TestCase):
             assert(type(AzerothFieldbookRecordAtlasPoint)=='function')
             previous=AzerothFieldbookAtlasDB;before=snapshot(previous)
         ''')
-        lua.execute((ROOT/'AzerothFieldbook.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('Secrets.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('BestiaryTargets.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('BestiaryObserver.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('BestiaryTooltips.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('BestiaryJournalSetup.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('BestiaryEvents.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('BestiaryStartup.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('AzerothFieldbook.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
         lua.execute(r'''
             AzerothFieldbookDB={version=2,marker='KEEP'}
             local main=objects[#objects]

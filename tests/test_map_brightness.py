@@ -1,5 +1,6 @@
 """Shared terrain preference, cross-screen updates and compact Atlas controls."""
 import unittest
+from lua_files import lua_path
 from atlas_test_harness import new_atlas
 from ui_test_harness import ROOT, new_ui_client
 
@@ -29,7 +30,7 @@ class MapBrightnessTests(unittest.TestCase):
         for name in ['LocationGeometry.lua', 'BestiaryJournal.lua', 'CreatureLocationsWindow.lua', 'GatheringLocationsWindow.lua',
                      'AnglingJournal.lua', 'AnglingMap.lua', 'LedgerJournal.lua', 'LedgerMap.lua',
                      'TreasureJournal.lua', 'TreasureMap.lua', 'LoreJournal.lua', 'LoreMap.lua']:
-            lua.execute((ROOT / name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+            lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
         lua.execute('''
             db={};j.state.mapBrightness=.5
             ns.MapBrightness:Initialize(db,saved)

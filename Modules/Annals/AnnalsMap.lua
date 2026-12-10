@@ -49,7 +49,7 @@ function A.RewardPresentation(v,recordedOnly)
     local name,icon,quality=A.RewardName(v.name),v.icon,v.quality
     local link=v.itemID and (v.link or ('item:'..v.itemID)) or v.currencyID and ('currency:'..v.currencyID) or v.spellID and ('spell:'..v.spellID)
     if v.itemID and not recordedOnly then
-        local fn=C_Item and C_Item.GetItemInfo or GetItemInfo
+        local fn=C_Item and C_Item.GetItemInfo
         if type(fn)=='function' then
             local ok,n,_,q,_,_,_,_,_,_,texture=pcall(fn,v.link or v.itemID)
             if ok then
@@ -202,12 +202,12 @@ local function searchReward(v,cache)
         if A.Public(value) and type(value)=='string' and #value<=4096 then value=value:gsub('%s+',' ') end
         if A.Text(value,4096) then parts[#parts+1]=value:gsub('|c%x%x%x%x%x%x%x%x',''):gsub('|r',''):gsub('|T.-|t',''):gsub('|A.-|a','') end
     end
-    local instant=C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+    local instant=C_Item and C_Item.GetItemInfoInstant
     if type(instant)=='function' then
         local ok,_,kind,subtype,equip=pcall(instant,v.itemID)
         if ok then add(kind);add(subtype);if A.Text(equip,80) then add(_G[equip]) end end
     end
-    local info=C_Item and C_Item.GetItemInfo or GetItemInfo
+    local info=C_Item and C_Item.GetItemInfo
     local name
     if type(info)=='function' then
         local ok,n,_,quality,_,_,kind,subtype,_,equip,_,_,_,_,_,_,_,_,description=pcall(info,v.link or v.itemID)

@@ -1,5 +1,6 @@
 """Automatic live-test observations: <=40-yard proximity and a fixed 42-yard circle."""
 import unittest
+from lua_files import lua_path
 from test_observation_tracking import observation_client
 from kill_test_harness import ROOT
 
@@ -314,7 +315,7 @@ class LocationPrototypeTests(unittest.TestCase):
 
     def test_uniform_wetlands_lookup_records_locked_squirrel_in_loch_modan(self):
         lua=prototype_client()
-        lua.execute((ROOT/'SharingReport.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('SharingReport.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
         lua.execute('''
             ns.InstallSharingRecords(journal)
             units.target.name='Squirrel';units.target.effective=1

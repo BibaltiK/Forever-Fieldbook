@@ -1,5 +1,6 @@
 """Shared stores, ID remapping and one-time imports across characters."""
 import unittest
+from lua_files import lua_path
 from ui_test_harness import ROOT
 from test_gathering import client as gathering_client
 from atlas_test_harness import new_atlas
@@ -8,7 +9,7 @@ from ledger_test_harness import new_ledger
 
 
 def account(lua):
-    lua.execute((ROOT/'AccountSections.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+    lua.execute(lua_path('AccountSections.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
     lua.execute('''
         AzerothFieldbookAccountDB={}
         function scope(key,on)

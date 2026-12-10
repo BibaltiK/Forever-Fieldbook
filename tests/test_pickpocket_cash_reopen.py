@@ -1,5 +1,6 @@
 """Native close/reopen and repeat-cast cash evidence; real Lua/Ledger observers."""
 import unittest
+from lua_files import lua_path
 from ledger_test_harness import new_ledger
 from ui_test_harness import ROOT
 
@@ -12,7 +13,7 @@ class PickpocketCashReopen(unittest.TestCase):
                      'expired_reopen', 'item_window', 'unreadable'):
             with self.subTest(mode=mode):
                 lua = new_ledger()
-                lua.execute((ROOT/'BestiaryLoot.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+                lua.execute(lua_path('BestiaryLoot.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
                 lua.globals().mode = mode
                 lua.execute(r"""
                     AzerothFieldbookLedgerDB={};balance=1000;now=770974.246

@@ -1,5 +1,6 @@
 """Public out-of-combat buffs through the real addon events, storage and book UI."""
 import unittest
+from lua_files import lua_path
 
 from kill_test_harness import ROOT, new_client
 from ui_test_harness import new_ui_client
@@ -8,7 +9,7 @@ from ui_test_harness import new_ui_client
 def client(account=False):
     lua = new_client(tracking=account)
     for name in ['SharingReport.lua', 'BestiaryBackups.lua', 'BestiaryBuffs.lua']:
-        lua.execute((ROOT / name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
     lua.execute('''
         local create = ns.CreateBestiaryJournal
         ns.CreateBestiaryJournal = function(...)

@@ -1,5 +1,6 @@
 """Faction kill objectives are creatures; faction services remain excluded."""
 import unittest
+from lua_files import lua_path
 
 from kill_test_harness import ROOT
 from test_discovery_rules import client
@@ -355,7 +356,7 @@ class FactionQuestEnemies(unittest.TestCase):
     def test_backup_account_import_and_sharing_boundaries(self):
         lua = quest_client()
         for module in ('SharingReport.lua', 'BestiaryBackups.lua', 'Tracking.lua'):
-            lua.execute((ROOT / module).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+            lua.execute(lua_path(module).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
         lua.execute('''
             fire('ADDON_LOADED','AzerothFieldbook')
             fire('PLAYER_TARGET_CHANGED')

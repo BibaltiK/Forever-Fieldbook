@@ -53,7 +53,7 @@ def settings_client(saved="{version=1}"):
         end
         StaticPopupDialogs={};YES='Yes';NO='No'
         mainEvent(main,'ADDON_LOADED','AzerothFieldbook')
-        local _,book=debug.getupvalue(AzerothFieldbookNextEntry,1)
+        local book=ns.BestiaryState.book
         shell=book:GetShell()
     """)
     return lua

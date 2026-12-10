@@ -10,7 +10,7 @@ class StorageScopeTests(unittest.TestCase):
     def client(self, account=True):
         lua=full_client('{version=1,accountWideTracking='+str(account).lower()+'}')
         lua.execute("""
-            local _,book=debug.getupvalue(AzerothFieldbookNextEntry,1)
+            local book=ns.BestiaryState.book
             shell=book:GetShell()
             shell:EnsureSection('bestiary')
         """)
@@ -84,7 +84,7 @@ class StorageScopeTests(unittest.TestCase):
         reloaded.execute(saves)
         reloaded.execute("""
             mainEvent(main,'ADDON_LOADED','AzerothFieldbook')
-            local _,book=debug.getupvalue(AzerothFieldbookNextEntry,1);local shell=book:GetShell()
+            local book=ns.BestiaryState.book;local shell=book:GetShell()
             for _,id in ipairs(shell.order) do
                 shell:ShowSection(id);if id~='annals' then assert(AzerothFieldbookOptions.trackingSections[id=='merchants' and 'ledger' or id].status:GetText()=='Character-specific') end
             end
@@ -95,7 +95,7 @@ class StorageScopeTests(unittest.TestCase):
         lua.execute("""
             AzerothFieldbookLoreDB={schema=99,entries={preserve='future'}}
             mainEvent(main,'ADDON_LOADED','AzerothFieldbook')
-            local _,book=debug.getupvalue(AzerothFieldbookNextEntry,1);local shell=book:GetShell()
+            local book=ns.BestiaryState.book;local shell=book:GetShell()
             shell:EnsureSection('bestiary')
             shell:ShowSection('lore');assert(AzerothFieldbookOptions.trackingSections.lore.status:GetText()=='Character-specific')
             shell:ShowSection('angling');assert(AzerothFieldbookOptions.trackingSections.angling.status:GetText()=='Account-wide')

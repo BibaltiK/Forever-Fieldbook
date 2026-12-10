@@ -1,5 +1,6 @@
 """Creature identity through real encounter, cast, journal and reload paths."""
 from pathlib import Path
+from lua_files import lua_path
 import unittest
 
 from kill_test_harness import new_client
@@ -11,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def client():
     lua = new_client()
     for file in ['SharingReport.lua', 'BestiaryEncounterReader.lua']:
-        lua.execute(ROOT.joinpath(file).read_text(), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path(file).read_text(), 'AzerothFieldbook', lua.globals().ns)
     lua.execute(r'''
         local createJournal=ns.CreateBestiaryJournal
         ns.CreateBestiaryJournal=function(...)
@@ -275,7 +276,7 @@ class CreatureIdentityTests(unittest.TestCase):
             originalEntry=original.entries[1176]
             originalPoints=select(2,journal:GetTotals())
         ''')
-        lua.execute(ROOT.joinpath('Tracking.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('Tracking.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
         lua.execute(r'''
             fire('ADDON_LOADED','AzerothFieldbook')
             assert(journal.entries==AzerothFieldbookAccountDB.bestiary.entries)

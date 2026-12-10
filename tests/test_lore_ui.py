@@ -1,5 +1,6 @@
 """Lore widgets in a synthetic host: control flow, not native Forever rendering."""
 import unittest
+from lua_files import lua_path
 
 from ui_test_harness import ROOT, new_ui_client
 from atlas_test_harness import ENV
@@ -364,8 +365,8 @@ class LoreUITests(unittest.TestCase):
             end
         ''')
         anchor = 'm.map:SetPoint("TOP",m,"TOPLEFT",632,-205)'
-        self.assertIn(anchor, (ROOT / 'LoreBook.lua').read_text(encoding='utf-8'))
-        self.assertIn(anchor, (ROOT / 'AtlasBook.lua').read_text(encoding='utf-8'))
+        self.assertIn(anchor, lua_path('LoreBook.lua').read_text(encoding='utf-8'))
+        self.assertIn(anchor, (ROOT / 'Modules' / 'Atlas' / 'AtlasBook.lua').read_text(encoding='utf-8'))
 
 
 if __name__ == '__main__':

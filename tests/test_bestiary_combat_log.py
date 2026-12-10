@@ -1,5 +1,6 @@
 """Persistent observations, session-only restricted fields and drawer controls."""
 import unittest
+from lua_files import lua_path
 
 from kill_test_harness import ROOT
 from test_auto_casts import cast_client
@@ -9,7 +10,7 @@ from ui_test_harness import new_ui_client
 
 
 def load_log(lua):
-    lua.execute((ROOT / 'BestiaryCombatLog.lua').read_text(encoding='utf-8'),
+    lua.execute(lua_path('BestiaryCombatLog.lua').read_text(encoding='utf-8'),
                 'AzerothFieldbook', lua.globals().ns)
     lua.execute('''
         function date(format) return format == '%Y-%m-%d %H:%M:%S' and '2026-12-01 12:00:01' or 'today' end

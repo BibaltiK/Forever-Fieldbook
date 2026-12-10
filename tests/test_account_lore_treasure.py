@@ -1,5 +1,6 @@
 """F8 uses production initializers, journals, references and report identities."""
 import unittest
+from lua_files import lua_path
 
 from ui_test_harness import ROOT
 from treasure_test_harness import new_treasure
@@ -14,7 +15,7 @@ def client():
                  'LoreJournal.lua', 'LoreSettings.lua', 'LoreTracking.lua',
                  'LoreReports.lua', 'LoreReportUI.lua', 'LoreReferences.lua',
                  'LoreMap.lua', 'LoreEditors.lua', 'LoreBook.lua', 'LoreIntegration.lua'):
-        lua.execute((ROOT / name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
     account(lua)
     lua.execute("""
         L=ns.Lore;LR=ns.LoreReports

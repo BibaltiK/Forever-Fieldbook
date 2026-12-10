@@ -225,7 +225,7 @@ function ns.CreateTreasureJournal(saved)
         if not item.itemID then return item.name end
         local cached=self.metadata[item.itemID]
         if not cached then
-            local name=T.Read(C_Item and C_Item.GetItemNameByID,item.itemID) or T.Read(C_Item and C_Item.GetItemInfo or GetItemInfo,item.itemID)
+            local name=T.Read(C_Item.GetItemNameByID,item.itemID) or T.Read(C_Item.GetItemInfo,item.itemID)
             if T.Name(name) then
                 if self.metadataCount<4096 then self.metadata[item.itemID]=name;self.metadataCount=self.metadataCount+1 end
                 cached=name

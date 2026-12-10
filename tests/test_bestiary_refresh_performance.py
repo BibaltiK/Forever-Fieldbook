@@ -1,12 +1,13 @@
 """Bestiary work stays bounded during scrolling and cold item searches."""
 import unittest
+from lua_files import lua_path
 from test_zone_colours import client
 from ui_test_harness import ROOT
 
 
 def loot_client():
     lua = client()
-    lua.execute((ROOT / 'BestiaryLoot.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path('BestiaryLoot.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
     lua.execute("section.scripts.OnShow(section)")  # Dispatch native visibility in the widget harness.
     return lua
 
@@ -21,7 +22,7 @@ class BestiaryRefreshTests(unittest.TestCase):
             function GetLootSourceInfo() return guid,1 end
             function GetLootSlotLink() return 'item:'..itemID end
             local reads=0
-            function GetItemInfo(id)
+            C_Item=C_Item or {};function C_Item.GetItemInfo(id)
                 reads=reads+1
                 return id==101 and 'Light Leather' or 'Cloth'
             end
@@ -89,7 +90,7 @@ class BestiaryRefreshTests(unittest.TestCase):
             function GetNumLootItems() return 1 end
             function GetLootSourceInfo() return guid,2 end
             function GetLootSlotLink() return 'item:202' end
-            function GetItemInfo() return 'Pocket token' end
+            C_Item=C_Item or {};function C_Item.GetItemInfo() return 'Pocket token' end
             local f=ns.StartBestiaryLoot(j)
             local function event(...) f.scripts.OnEvent(f,...) end
             local function tick() section.scripts.OnUpdate(section,0.5) end

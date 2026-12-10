@@ -1,9 +1,10 @@
 """Native enum adapter and mock widget integration; no claim of visual correctness."""
 from ui_test_harness import ROOT as root, new_ui_client
+from lua_files import lua_path
 
 lua=new_ui_client()
 for name in ['Scrollbars.lua','ActionButtons.lua','WindowFocus.lua','WindowPositions.lua','UIScale.lua','SharingReport.lua','PlayerNames.lua','BestiaryBackups.lua','BestiaryJournal.lua','Sharing.lua','SharingWindow.lua','CreatureNotes.lua','RumoursWindow.lua','BackupWindow.lua','FieldbookShell.lua','BestiaryPages.lua','BestiaryBook.lua','DebugReport.lua']:
-    lua.execute((root/name).read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+    lua.execute(lua_path(name).read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
 
 lua.execute(r'''
 local S=ns.SharingReport

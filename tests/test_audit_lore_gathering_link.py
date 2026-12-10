@@ -1,10 +1,11 @@
 """Regression for the October 2026 audit; synthetic production Lua/UI paths."""
 from test_gathering import client
+from lua_files import lua_path
 from ui_test_harness import ROOT
 from test_account_sections import account
 lua=client()
 for name in ('LoreJournal.lua','LoreReports.lua','LoreReferences.lua','LoreIntegration.lua'):
-    lua.execute((ROOT/name).read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+    lua.execute(lua_path(name).read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
 account(lua)
 lua.execute(r'''
 local first,second,archive={},{},{}

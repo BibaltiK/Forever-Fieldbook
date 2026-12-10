@@ -16,6 +16,7 @@ def client():
             for _,v in ipairs(old) do if v.at<=now then v.fn() else timers[#timers+1]=v end end
         end
         C_Timer={After=function(seconds,fn) timers[#timers+1]={at=now+seconds,fn=fn} end}
+        C_Spell={GetSpellName=function() return nil end,GetSpellInfo=function() return nil end}
         C_QuestLog={GetTitleForQuestID=function(id) return 'Quest '..id end,
             GetNumQuestLogEntries=function() return 0 end}
         function GetQuestID() return quest end

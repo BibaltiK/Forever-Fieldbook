@@ -1,5 +1,6 @@
 """Lifecycle tests; mocks do not emulate WoW's secret-value/rendering engine."""
 from pathlib import Path
+from lua_files import lua_path
 import sys
 import xml.etree.ElementTree as ET
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '.codex-test-deps'))
@@ -88,7 +89,7 @@ function advance(seconds)
     if panel.shown then panel.scripts.OnUpdate(panel,seconds) end
 end
 ''')
-lua.execute((Path(__file__).resolve().parents[1] / 'SpellIDWindow.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
+lua.execute(lua_path('SpellIDWindow.lua').read_text(), 'AzerothFieldbook', lua.globals().ns)
 bindings = {node.attrib['name']: node for node in ET.parse(Path(__file__).resolve().parents[1] / 'Bindings.xml').getroot()}
 for action in ('AZEROTHFIELDBOOK_PIN_CAST', 'AZEROTHFIELDBOOK_UNPIN_CAST'):
     assert bindings[action].attrib['category'] == 'BINDING_HEADER_AZEROTHFIELDBOOK'
@@ -956,7 +957,7 @@ assert(calls==before and not portrait.shown and not castPortrait.shown)
 ''')
 print('PASS: empty/failed/restricted portraits, delayed loading, frozen pins, identity races and retry cleanup')
 
-lua.execute((Path(__file__).resolve().parents[1] / 'BestiaryCombatLog.lua').read_text(encoding='utf-8'),
+lua.execute(lua_path('BestiaryCombatLog.lua').read_text(encoding='utf-8'),
             'AzerothFieldbook', lua.globals().ns)
 lua.execute(r'''
 function date() return '12:34:56' end

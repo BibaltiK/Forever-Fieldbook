@@ -1,9 +1,10 @@
 from atlas_test_harness import new_atlas
+from lua_files import lua_path
 from ui_test_harness import ROOT
 
 lua = new_atlas(ui=True)
 for name in ['AnnalsJournal.lua', 'AnnalsTrail.lua', 'AnnalsTracking.lua', 'AnnalsMap.lua', 'AnnalsBook.lua', 'AnnalsIntegration.lua']:
-    lua.execute((ROOT / name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
 lua.execute('''
     AzerothFieldbookAnnalsDB={}
     local annals=ns.InitializeAnnals(shell,{atlas=c})

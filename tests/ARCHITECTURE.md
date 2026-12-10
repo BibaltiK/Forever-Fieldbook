@@ -1,28 +1,46 @@
 # Fieldbook section integration
 
-Whole-Fieldbook backups cross section boundaries deliberately: `FieldbookBackups.lua`
-captures the eight loaded SavedVariables roots without using report projections.
-`FieldbookBackupWindow.lua` uses shared UI primitives but can open independently
-of the shell and malformed character settings. Restoration happens before normal
-startup, with a latched hold and rollback on initialization failure. Legacy
-Bestiary backup/reset boundaries are unchanged. See [WHOLE_BACKUPS.md](WHOLE_BACKUPS.md).
+## Layout and module registry
 
-`WindowFocus` registers independent addon windows on `MEDIUM`, with native
-top-level raising and hooks on clickable children. This lets normal game windows
-raise above the Fieldbook instead of being trapped below its former `DIALOG`
-layer. Decorative and hover-only frames remain untouched.
+`Shared/` holds infrastructure used by several journals:
 
-`FieldbookShell.lua` owns the main window, artwork, title controls, dragging,
-brightness, section selection and shared scrollable page frames. Its root
-retains the name `AzerothFieldbookBestiary` to preserve existing saved positions,
-Escape handling and other windows' anchors. That legacy name identifies the
-shared window; it does not make its contents a Bestiary-only frame.
+- `Shared/Core/` — validators and helpers (`Util.lua`), character identity
+  (`Identity.lua`), secret-value guards (`Secrets.lua`) and the module registry
+  (`Modules.lua`).
+- `Shared/UI/` — window focus, positions, scrollbars, scale, text size, map
+  brightness and section visibility.
+- `Shared/Sharing/` — report schema, sharing, comparison and rumour windows,
+  and the player-name cache.
+- `Shared/Backups/` — whole-Fieldbook backups and their window.
+- `Shared/Account/` — account-wide store selection and tracking.
 
-`BestiaryBook.lua` registers `bestiary` with the shell. Its content lives in the
-child frame `AzerothFieldbookBestiarySection`. Creature selection, filters,
-editors, models and observation dialogs remain section responsibilities.
-`BestiaryPages.lua` supplies Bestiary Help, Options and Event log contents using
-the shell's page factory and callbacks into the section for reset/restore work.
+Each journal lives in `Modules/<Name>/` with a manifest `Modules/<Name>/<Name>.lua`
+that calls `ns.RegisterModule(id, definition)`, declaring `order` (tab order),
+`initOrder` (initialization dependency), `section` and `savedVariables`. The
+bootstrap creates a module context and calls `ns.InitializeModules(ctx)`; a later
+module reads earlier handles through `ctx.services.<id>`, never by reaching into
+another module's namespace. Tab order is derived from `order`.
+
+The root keeps the shell and the bootstrap: `AzerothFieldbook.lua` (initialization,
+event dispatch, tooltips), `FieldbookShell.lua`, `FieldbookSections.lua`,
+`FieldbookSettings.lua`, `MinimapButton.lua`, `WorldMapJournalButtons.lua` and
+`DebugReport.lua`.
+
+The Bestiary is now split into modules under `Modules/Bestiary/`:
+
+- `BestiaryStartup.lua` runs startup: backup recovery, supported-data checks, journal
+  creation, shell and module wiring. Its state lives in `ns.BestiaryState` (`ST`), so
+  every closure reads the current value after a restore hold.
+- `BestiaryTargets.lua` classifies targets (NPC identity, faction quest eligibility).
+- `BestiaryObserver.lua` records observed casts and probes.
+- `BestiaryTooltips.lua` builds the native tooltips.
+- `BestiaryJournalSetup.lua` wires the journal to its companion features.
+- `BestiaryEvents.lua` dispatches events and runs the periodic scan.
+
+`AzerothFieldbook.lua` remains the addon entry: frame registration, `ADDON_LOADED`,
+the `/fieldbook` slash command and the keybinding functions. Modules attach to the
+bootstrap state through getters or `ns.BestiaryState`, never through each other's
+locals. Secret-value guards come from `Shared/Core/Secrets.lua`.
 
 ## Registration and navigation
 

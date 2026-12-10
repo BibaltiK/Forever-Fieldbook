@@ -1,5 +1,6 @@
 """Ledger data, guarded capture, report boundary and real widget-builder checks."""
 import unittest
+from lua_files import lua_path
 from ledger_test_harness import new_ledger
 from ui_test_harness import ROOT
 
@@ -81,7 +82,7 @@ class LedgerTests(unittest.TestCase):
 
     def test_pickpocket_cash_uses_confirmed_capture_and_separate_runs(self):
         lua=new_ledger()
-        lua.execute((ROOT/'BestiaryLoot.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+        lua.execute(lua_path('BestiaryLoot.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
         lua.execute(r"""
             AzerothFieldbookLedgerDB={};balance=1000
             function GetMoney() return balance end
@@ -131,7 +132,7 @@ class LedgerTests(unittest.TestCase):
         for early, mismatch, failed in [(False,False,False),(True,False,False),(True,True,False),(True,False,True)]:
             with self.subTest(early=early,mismatch=mismatch,failed=failed):
                 lua=new_ledger()
-                lua.execute((ROOT/'BestiaryLoot.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+                lua.execute(lua_path('BestiaryLoot.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
                 lua.globals().early=early;lua.globals().mismatch=mismatch;lua.globals().failed=failed
                 lua.execute(r"""
                     AzerothFieldbookLedgerDB={};balance=1000
@@ -173,7 +174,7 @@ class LedgerTests(unittest.TestCase):
         for ordering in ['no_window','empty_window','early_money','failed','corpse','expired','native_delayed_chat']:
             with self.subTest(ordering=ordering):
                 lua=new_ledger()
-                lua.execute((ROOT/'BestiaryLoot.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+                lua.execute(lua_path('BestiaryLoot.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
                 lua.globals().ordering=ordering
                 lua.execute(r"""
                     AzerothFieldbookLedgerDB={};balance=1000
@@ -1901,8 +1902,8 @@ class LedgerUITests(unittest.TestCase):
         toc = (ROOT / 'Azeroth-Fieldbook-rework.toc').read_text(encoding='utf-8')
         self.assertIn('AzerothFieldbookLedgerDB', toc)
         self.assertIn('LedgerTracking.lua', toc)
-        atlas = (ROOT / 'AtlasBook.lua').read_text(encoding='utf-8')
-        ledger = (ROOT / 'LedgerBook.lua').read_text(encoding='utf-8')
+        atlas = (ROOT / 'Modules' / 'Atlas' / 'AtlasBook.lua').read_text(encoding='utf-8')
+        ledger = (ROOT / 'Modules' / 'Ledger' / 'LedgerBook.lua').read_text(encoding='utf-8')
         anchor = 'm.map:SetPoint("TOP",m,"TOPLEFT",632,-205)'
         self.assertIn(anchor, atlas)
         self.assertIn(anchor, ledger)

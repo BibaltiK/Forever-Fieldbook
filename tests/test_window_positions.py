@@ -1,5 +1,6 @@
 """Saved window lifecycle, scale changes, shared positions and full reset."""
 from pathlib import Path
+from lua_files import lua_path
 import sys
 import unittest
 
@@ -58,7 +59,7 @@ class WindowPositionTests(unittest.TestCase):
 
     def load(self):
         for name in ('WindowPositions.lua', 'UIScale.lua'):
-            self.lua.execute((ROOT / name).read_text(encoding='utf-8'), 'AzerothFieldbook', self.lua.globals().ns)
+            self.lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', self.lua.globals().ns)
 
     def test_reload_and_per_character_storage(self):
         self.lua.execute('a=CreateFrame(); ns.UIScale:Register(a,"Book"); moved(a,140,810)')

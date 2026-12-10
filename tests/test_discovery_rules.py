@@ -1,5 +1,6 @@
 """Flight observation gates and client-authoritative level/Knowledge rules."""
 import unittest
+from lua_files import lua_path
 from kill_test_harness import new_client
 
 
@@ -33,7 +34,7 @@ class DiscoveryRules(unittest.TestCase):
                 with self.subTest(kind=kind,token=token):
                     lua=client()
                     from kill_test_harness import ROOT
-                    lua.execute((ROOT/'CreatureLocations.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+                    lua.execute(lua_path('CreatureLocations.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
                     lua.globals().instanceKind=kind
                     lua.globals().watchedToken=token
                     lua.globals().observedEvent=event

@@ -1,5 +1,6 @@
 """Kill-credit isolation, bounded historical location data, geometry and native-widget calls."""
 import unittest
+from lua_files import lua_path
 from kill_test_harness import new_client, ROOT
 from ui_test_harness import new_ui_client
 
@@ -28,7 +29,7 @@ MAP_API = '''
 
 def kills_client():
     lua = new_client()
-    lua.execute((ROOT/'CreatureLocations.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path('CreatureLocations.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
     lua.execute(MAP_API)
     lua.execute('''
         function entry() return AzerothFieldbookDB.bestiary.entries[42] end

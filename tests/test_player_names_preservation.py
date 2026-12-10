@@ -1,6 +1,7 @@
 """Native F7 PlayerNames bypass, using actual full-TOC callbacks in Lua 5.1."""
 import unittest
 from ui_test_harness import ROOT, new_ui_client
+from lua_files import lua_path
 
 
 SUPPORT = r'''
@@ -45,10 +46,10 @@ def full_client(root="{version=1,spellIDTooltipInitialized=true}", initialize=Tr
     for name in (ROOT / 'Azeroth-Fieldbook-rework.toc').read_text().splitlines():
         if not name.endswith('.lua'):
             continue
-        lua.execute((ROOT / name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
-        if name == 'PlayerNames.lua':
+        lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        if name.endswith('PlayerNames.lua'):
             lua.execute('namesFrame=objects[#objects];namesEvent=namesFrame.scripts.OnEvent')
-        elif name == 'AzerothFieldbook.lua':
+        elif name.endswith('AzerothFieldbook.lua'):
             lua.execute('main=objects[#objects];mainEvent=main.scripts.OnEvent')
     if initialize:
         lua.execute("mainEvent(main,'ADDON_LOADED','AzerothFieldbook');assert(not ns.InitializationBlocked)")
@@ -63,7 +64,7 @@ class PlayerNamesPreservationTests(unittest.TestCase):
             journal:Ensure(42,false,'Synthetic preservation creature')
             journal:SetCreatureNotes(42,'NATIVE KEEP');assert(journal:AddNoteSpell(42,'6268'))
             mainEvent(main,'ADDON_LOADED','AzerothFieldbook')
-            local name,book=debug.getupvalue(AzerothFieldbookNextEntry,1);assert(name=='book')
+            local name,book='book',ns.BestiaryState.book;assert(name=='book')
             book:GetShell():ShowSection('bestiary',{creatureID=42})
             book:OpenNotes()
             local editor=AzerothFieldbookCreatureNotes

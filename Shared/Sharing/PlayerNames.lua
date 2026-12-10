@@ -1,5 +1,5 @@
 local _, ns = ...
-local schema=ns.SharingReport
+local schema=ns.Identity
 local names={revision=0}
 ns.PlayerNames=names
 local classes={}

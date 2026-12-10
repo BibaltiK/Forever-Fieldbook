@@ -1,4 +1,5 @@
 from pathlib import Path
+from lua_files import lua_path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'.codex-test-deps'))
 from lupa.lua51 import LuaRuntime
@@ -30,8 +31,8 @@ settings={}; toggles=0
 book={Toggle=function() toggles=toggles+1 end}
 ''')
 root=Path(__file__).resolve().parents[1]
-lua.execute((root/'MinimapButton.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
-lua.execute((root/'BestiaryJournal.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+lua.execute(lua_path('MinimapButton.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+lua.execute(lua_path('BestiaryJournal.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
 lua.execute(r'''local journal=ns.CreateBestiaryJournal(settings,function() end)
 ns.MinimapButton:Initialize(settings,book)
 local button=AzerothFieldbookMinimapButton

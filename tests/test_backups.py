@@ -6,6 +6,7 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT.parent / '.codex-test-deps'))
+from lua_files import lua_path
 from lupa.lua51 import LuaRuntime
 
 
@@ -19,8 +20,8 @@ def client():
         C_AddOns={GetAddOnMetadata=function() return '0.9.76' end}
         function eq(a,b) assert(a==b,tostring(a)..' ~= '..tostring(b)) end
     ''')
-    for filename in ['SharingReport.lua', 'BestiaryBackups.lua', 'BestiaryJournal.lua', 'Tracking.lua', 'Sharing.lua']:
-        lua.execute((ROOT / filename).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    for filename in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryBackups.lua', 'BestiaryJournal.lua', 'Tracking.lua', 'Sharing.lua']:
+        lua.execute(lua_path(filename).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
     lua.execute('''
         function fresh(account)
             local db={accountWideTracking=account==true}

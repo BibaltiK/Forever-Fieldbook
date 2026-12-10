@@ -3,16 +3,25 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '.codex-test-deps'))
+from lua_files import lua_path
 from lupa.lua51 import LuaRuntime
 
-source = Path(__file__).resolve().parents[1].joinpath('AzerothFieldbook.lua').read_text()
+source = lua_path('AzerothFieldbook.lua').read_text()
 lua = LuaRuntime(unpack_returned_tuples=True)
 validation = lua.table()
-lua.execute(Path(__file__).resolve().parents[1].joinpath('BestiaryJournal.lua').read_text(), 'AzerothFieldbook', validation)
+lua.execute(lua_path('BestiaryJournal.lua').read_text(), 'AzerothFieldbook', validation)
 def execute_source(namespace=None):
     if namespace is None:
         namespace = lua.table()
     namespace.ValidTrackingSections = validation.ValidTrackingSections
+    lua.execute(lua_path('Modules.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', namespace)
+    lua.execute(lua_path('Secrets.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', namespace)
+    lua.execute(lua_path('BestiaryTargets.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', namespace)
+    lua.execute(lua_path('BestiaryObserver.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', namespace)
+    lua.execute(lua_path('BestiaryTooltips.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', namespace)
+    lua.execute(lua_path('BestiaryJournalSetup.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', namespace)
+    lua.execute(lua_path('BestiaryEvents.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', namespace)
+    lua.execute(lua_path('BestiaryStartup.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', namespace)
     lua.execute(source, 'AzerothFieldbook', namespace)
 
 lua.execute(r'''
@@ -307,7 +316,7 @@ check(count() == 4, 'diagnostic failures cannot add abilities')
 ''')
 # Exercise real TOC order and encounter -> SavedVariables -> tooltip integration.
 namespace = lua.table()
-lua.execute(Path(__file__).resolve().parents[1].joinpath('BestiaryEncounterReader.lua').read_text(), 'AzerothFieldbook', namespace)
+lua.execute(lua_path('BestiaryEncounterReader.lua').read_text(), 'AzerothFieldbook', namespace)
 execute_source(namespace)
 lua.execute(r'''
 AzerothFieldbookDB = nil
@@ -349,7 +358,7 @@ assert 'ClassicBestiaryObservedDB' not in toc
 assert 'COMBAT_LOG_EVENT_UNFILTERED' not in source
 assert 'Disabled: Forever marks combat aura payloads as secret' in source
 book_namespace = lua.table()
-lua.execute(Path(__file__).resolve().parents[1].joinpath('BestiaryJournal.lua').read_text(), 'AzerothFieldbook', book_namespace)
+lua.execute(lua_path('BestiaryJournal.lua').read_text(), 'AzerothFieldbook', book_namespace)
 execute_source(book_namespace)
 lua.execute(r'''
 AzerothFieldbookDB = nil

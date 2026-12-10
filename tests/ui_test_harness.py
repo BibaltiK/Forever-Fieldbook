@@ -5,6 +5,8 @@ import sys
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT.parent / '.codex-test-deps'))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lua_files import lua_path, load_shared_core
 from lupa.lua51 import LuaRuntime
 
 
@@ -231,8 +233,9 @@ def new_ui_client(modules=()):
     function eq(a,b,label) assert(a==b,(label or '')..': '..tostring(a)..' ~= '..tostring(b)) end
     function plain(text) return text:gsub('|c%x%x%x%x%x%x%x%x',''):gsub('|r','') end
     ''')
-    lua.execute((ROOT/'MapBrightness.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
-    lua.execute((ROOT/'WorldMapLayers.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+    load_shared_core(lua)
+    lua.execute(lua_path('MapBrightness.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+    lua.execute(lua_path('WorldMapLayers.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
     for name in modules:
-        lua.execute((ROOT/name).read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+        lua.execute(lua_path(name).read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
     return lua

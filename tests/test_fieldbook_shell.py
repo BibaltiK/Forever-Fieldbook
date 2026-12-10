@@ -1,5 +1,6 @@
 """Section navigation and shared-window lifetime, independent of Bestiary data."""
 import unittest
+from lua_files import lua_path
 from ui_test_harness import ROOT, new_ui_client
 
 
@@ -115,7 +116,7 @@ class FieldbookShellTests(unittest.TestCase):
     def test_bestiary_returns_to_same_shell_after_another_section(self):
         for name in ['ActionButtons.lua', 'SharingReport.lua', 'BestiaryJournal.lua',
                      'BestiaryPages.lua', 'BestiaryBook.lua']:
-            self.lua.execute((ROOT / name).read_text(encoding='utf-8'),
+            self.lua.execute(lua_path(name).read_text(encoding='utf-8'),
                              'AzerothFieldbook', self.lua.globals().ns)
         self.lua.execute('''
             local journal=ns.CreateBestiaryJournal(settings,function() return 42 end)

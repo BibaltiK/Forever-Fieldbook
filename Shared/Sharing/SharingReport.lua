@@ -10,43 +10,12 @@ local schools = { Arcane=true, Fire=true, Frost=true, Holy=true, Nature=true, Sh
 local behaviours = { Melee=true, Ranged=true, Caster=true,
     ["Flees at low health"]=true, ["Calls allies"]=true, Patrols=true, Summons=true,
     Heals=true, Enrages=true, Stealths=true }
-function report.Public(value) return not (issecretvalue and issecretvalue(value)) end
-function report.Text(value, limit)
-    return report.Public(value) and type(value)=="string" and #value>0 and #value<=limit
-        and not value:find("[%c|]") and value:match("%S") ~= nil
-end
-local function integer(value, low, high)
-    return report.Public(value) and type(value)=="number" and value>=low and value<=high and value==math.floor(value)
-end
-report.Integer = integer
-function report.Character(value)
-    if not report.Text(value, 100) then return end
-    -- Forever names are realm-free. Keep every surname component; hyphens
-    -- and apostrophes belong to the name, never to an inferred realm suffix.
-    local name=value:gsub("^ +",""):gsub(" +$",""):gsub(" +"," ")
-    if name:find("[^%a\128-\255 '%-]") or not name:match("^[%a\128-\255]")
-        or not name:match("[%a\128-\255]$") or name:find("[ '%-][ '%-]") then return end
-    return name
-end
-function report.SameCharacter(a,b)
-    a,b=report.Character(a),report.Character(b)
-    return a~=nil and b~=nil and a:lower()==b:lower()
-end
-function report.UnitCharacter(unit)
-    -- Forever returns a first name and surname. Keep both for whisper routing
-    -- and for matching the player behind a portrait or report.
-    local getName=UnitNameUnmodified or UnitName
-    if type(getName)~="function" then return end
-    local ok,first,surname=pcall(getName,unit)
-    if not ok or not report.Character(first) or not report.Public(surname) then return end
-    if surname~=nil and surname~="" and not report.Character(surname) then return end
-    if NameUtil and type(NameUtil.GetFullNameWithoutRealm)=="function" then
-        local joined,name=pcall(NameUtil.GetFullNameWithoutRealm,first,surname)
-        if joined then return report.Character(name) end
-    elseif surname==nil or surname=="" then
-        return report.Character(first)
-    end
-end
+-- Identity and generic validators live in Shared/Core. Re-export them so the
+-- report schema and its callers keep one surface.
+report.Public,report.Text,report.Integer=ns.Util.Public,ns.Util.ReportText,ns.Util.Integer
+report.Character,report.SameCharacter,report.UnitCharacter=
+    ns.Identity.Character,ns.Identity.SameCharacter,ns.Identity.UnitCharacter
+local integer=report.Integer
 function report.Transaction(value)
     return report.Text(value,40) and value:match("^%d+%-%d+%-%d+$") ~= nil
 end

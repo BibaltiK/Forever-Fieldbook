@@ -1,6 +1,7 @@
 """Verified, surname-aware class colours without trusting report identity claims."""
 import unittest
 from kill_test_harness import ROOT, LuaRuntime
+from lua_files import lua_path
 
 
 def client():
@@ -32,8 +33,8 @@ def client():
         end
         function grey(name) return '|cff8c9494'..name..'|r' end
     ''')
-    for name in ['SharingReport.lua', 'PlayerNames.lua']:
-        lua.execute(ROOT.joinpath(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    for name in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'PlayerNames.lua']:
+        lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
     return lua
 
 
@@ -49,7 +50,7 @@ class PlayerNameTests(unittest.TestCase):
             assert(AzerothFieldbookDB.sourceClasses['later player']==false)
             units.party1=nil
         ''')
-        lua.execute(ROOT.joinpath('PlayerNames.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('PlayerNames.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
         lua.execute('''
             assert(ns.PlayerNames:Format('Erna Lionguard')=='|cff40c7ebErna Lionguard|r')
             assert(ns.PlayerNames:Format('Later Player')==grey('Later Player'))
@@ -80,7 +81,7 @@ class PlayerNameTests(unittest.TestCase):
             units.target.player=true;fire('PLAYER_TARGET_CHANGED')
             assert(names:Format('Peww Pewz')=='|cffc79c6ePeww Pewz|r')
         ''')
-        lua.execute(ROOT.joinpath('PlayerNames.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path('PlayerNames.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
         lua.execute("assert(ns.PlayerNames:Format('Erna Lionguard')==grey('Erna Lionguard'),'a new session has no saved class guesses')")
 
     def test_restricted_missing_and_erroring_api_values_stay_grey(self):

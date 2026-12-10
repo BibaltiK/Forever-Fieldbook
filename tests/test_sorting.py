@@ -1,14 +1,15 @@
 """Creature sorting uses effective displayed levels and stable, reversible ordering."""
 import unittest
 from kill_test_harness import ROOT, LuaRuntime
+from lua_files import lua_path
 
 
 class SortingTests(unittest.TestCase):
     def test_skulls_are_highest_maximum_level_and_resolve_to_observed_levels(self):
         lua = LuaRuntime(unpack_returned_tuples=True)
         lua.execute('ns={};db={}')
-        for filename in ['SharingReport.lua', 'BestiaryJournal.lua']:
-            lua.execute((ROOT / filename).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        for filename in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryJournal.lua']:
+            lua.execute(lua_path(filename).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
         lua.execute('''
             local j=ns.CreateBestiaryJournal(db,function() end)
             for id,name in ipairs({'Wolf','Skull B','Skull A','Shared unknown'}) do
@@ -28,8 +29,8 @@ class SortingTests(unittest.TestCase):
     def test_sort_orders_filters_unknown_levels_and_saved_preference(self):
         lua = LuaRuntime(unpack_returned_tuples=True)
         lua.execute('ns={};db={}')
-        for filename in ['SharingReport.lua', 'BestiaryJournal.lua']:
-            lua.execute((ROOT / filename).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        for filename in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryJournal.lua']:
+            lua.execute(lua_path(filename).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
         lua.execute('''
             local j=ns.CreateBestiaryJournal(db,function() end)
             for id,name in ipairs({'zebra','Alpha','beta','Alpha'}) do

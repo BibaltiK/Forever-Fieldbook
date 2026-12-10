@@ -5,6 +5,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT.parent / '.codex-test-deps'))
+from lua_files import lua_path
 from lupa.lua51 import LuaRuntime
 
 
@@ -20,8 +21,8 @@ def journal():
             GetSpellIDForSpellIdentifier=function(name) if name=='Canonical Spell' then return 123 end end,
         }
     ''')
-    for file in ['SharingReport.lua', 'BestiaryJournal.lua']:
-        lua.execute(ROOT.joinpath(file).read_text(), 'AzerothFieldbook', lua.globals().ns)
+    for file in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryJournal.lua']:
+        lua.execute(lua_path(file).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
     lua.execute(r'''
         journal=ns.CreateBestiaryJournal(db,function() end)
         entry=journal:Ensure(42,false,'Test creature')

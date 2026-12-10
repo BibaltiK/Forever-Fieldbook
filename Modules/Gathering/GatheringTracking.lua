@@ -9,7 +9,7 @@ local function read(fn,...)
     local ok,v=pcall(fn,...);if ok and public(v) then return v end
 end
 local function spellName(id)
-    return read(C_Spell and C_Spell.GetSpellName or GetSpellInfo,id)
+    return read(C_Spell.GetSpellName,id)
 end
 local function gatheringKind(id)
     if not public(id) or type(id)~="number" or id<=0 or id>=math.huge or id~=math.floor(id) then return end

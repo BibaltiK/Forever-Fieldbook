@@ -8,19 +8,28 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT.parent / '.codex-test-deps'))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lua_files import manifest, lua_path
 from lupa.lua51 import LuaRuntime
+
+DEVELOPMENT_DIRECTORIES = {'Artwork', 'tests', '.wow-api'}
 
 
 def validate_addon():
-    toc = (ROOT / 'Azeroth-Fieldbook-rework.toc').read_text(encoding='utf-8')
-    manifest = [line.strip() for line in toc.splitlines()
-                if line.strip() and not line.startswith('#')]
-    runtime = LuaRuntime()
-    assert len(manifest) == len(set(manifest)), 'Duplicate TOC entry'
-    assert set(manifest) == {p.name for p in ROOT.glob('*.lua')}, 'TOC/runtime file mismatch'
-    for name in manifest:
-        runtime.compile((ROOT / name).read_text(encoding='utf-8'), name=name)
+    entries = manifest()
+    assert entries, 'Empty TOC manifest'
+    assert len(entries) == len(set(entries)), 'Duplicate TOC entry'
+    runtime_files = {
+        p.relative_to(ROOT).as_posix()
+        for p in ROOT.rglob('*.lua')
+        if p.relative_to(ROOT).parts[0] not in DEVELOPMENT_DIRECTORIES
+    }
+    assert set(entries) == runtime_files, 'TOC/runtime file mismatch'
+    lua = LuaRuntime()
+    for name in entries:
+        lua.compile((ROOT / name.replace('\\', '/')).read_text(encoding='utf-8'), name=name)
     ET.parse(ROOT / 'Bindings.xml')
+    toc = (ROOT / 'Azeroth-Fieldbook-rework.toc').read_text(encoding='utf-8')
     version = re.search(r'^## Version: (\S+)$', toc, re.MULTILINE).group(1)
     readme = (ROOT / 'README.md').read_text(encoding='utf-8')
     changelog = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
@@ -31,7 +40,7 @@ def validate_addon():
         assert tag.removeprefix('refs/tags/') in {
             f'v{version}', f'v{version}-alpha', f'v{version}-beta'
         }, 'Release tag does not match the TOC version/channel'
-    print(f'PASS: {len(manifest)} Lua 5.1 files, manifest, bindings and version {version}', flush=True)
+    print(f'PASS: {len(entries)} Lua 5.1 files, manifest, bindings and version {version}', flush=True)
 
 
 def main():

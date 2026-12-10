@@ -1882,7 +1882,7 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
         return true
     end
     function journal:GetLootSearchName(itemID)
-        local name = read(C_Item and C_Item.GetItemInfo or GetItemInfo, itemID)
+        local name = read(C_Item and C_Item.GetItemInfo, itemID)
         if str(name) then return name:lower() end
     end
     function journal:List(category, query, reviewOnly, initial, locations, ranks, lootSearchName)

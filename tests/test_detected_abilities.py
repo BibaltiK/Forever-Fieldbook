@@ -1,5 +1,6 @@
 """Per-creature display hints: opaque relay, live events, manual acknowledgement."""
 import unittest
+from lua_files import lua_path
 from test_auto_casts import cast_client
 from kill_test_harness import ROOT
 from ui_test_harness import new_ui_client
@@ -7,7 +8,7 @@ from ui_test_harness import new_ui_client
 
 def client():
     lua = cast_client()
-    lua.execute((ROOT/'DetectedAbilities.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    lua.execute(lua_path('DetectedAbilities.lua').read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
     lua.execute('''
         function date(format) assert(format=='%Y-%m-%d %H:%M:%S');return '2026-09-27 12:00:00' end
         C_Spell.GetSpellName=function(id)

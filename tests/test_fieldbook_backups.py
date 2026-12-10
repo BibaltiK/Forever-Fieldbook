@@ -672,7 +672,7 @@ class WholeFieldbookBackupTests(unittest.TestCase):
         ''')
         lua=self.populated()
         lua.execute(r'''
-            local _,book=debug.getupvalue(AzerothFieldbookNextEntry,1)
+            local book=ns.BestiaryState.book
             local shell=book:GetShell();shell:ShowSection('bestiary',{creatureID=42})
             book:OpenNotes();local notes=AzerothFieldbookCreatureNotes
             local edit=notes.notes.scripts.OnTextChanged

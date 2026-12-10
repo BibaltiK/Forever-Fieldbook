@@ -1,5 +1,6 @@
 """Visibility, empty-book recovery and real observer pause/resume boundaries."""
 import unittest
+from lua_files import lua_path
 from unittest.mock import patch
 
 from ui_test_harness import ROOT, new_ui_client
@@ -32,7 +33,7 @@ def book_client():
     lua = visibility_client(tabs, lambda: (fixture.setUp(), fixture.lua)[1])
     for name in ['AnnalsJournal.lua', 'AnnalsTrail.lua', 'AnnalsTracking.lua',
                  'AnnalsMap.lua', 'AnnalsBook.lua', 'AnnalsIntegration.lua']:
-        lua.execute((ROOT / name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+        lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
     lua.execute('''
         AzerothFieldbookDB=settings
         ns.InitializeAnnals(shell,{bestiary=journal,gathering=gathering,atlas=atlas,
@@ -112,7 +113,7 @@ class SectionVisibilityTests(unittest.TestCase):
             function UnitCastingInfo() castReads=castReads+1 end
             mainEvent(main,'ADDON_LOADED','AzerothFieldbook')
             assert(castReads==0,'Hidden journals must not query live casts during startup')
-            local _,book=debug.getupvalue(AzerothFieldbookNextEntry,1)
+            local book=ns.BestiaryState.book
             local shell=book:GetShell()
             AzerothFieldbookToggleBestiary()
             local root=shell:GetFrame()
@@ -191,7 +192,7 @@ class SectionVisibilityTests(unittest.TestCase):
 
     def test_main_bestiary_dispatch_pauses_and_resumes_kills(self):
         lua = new_client(initialize=False)
-        lua.execute((ROOT / 'SectionVisibility.lua').read_text(encoding='utf-8'),
+        lua.execute(lua_path('SectionVisibility.lua').read_text(encoding='utf-8'),
                     'AzerothFieldbook', lua.globals().ns)
         lua.execute('''
             fire('ADDON_LOADED','AzerothFieldbook')

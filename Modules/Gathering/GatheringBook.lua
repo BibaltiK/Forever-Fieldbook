@@ -339,7 +339,7 @@ function ns.CreateGatheringBook(journal,shell)
         local loot={}
         for itemID,item in pairs(entry.loot or {}) do
             local name,quality,icon
-            local info=C_Item and C_Item.GetItemInfo or GetItemInfo
+            local info=C_Item and C_Item.GetItemInfo
             if type(info)=="function" then
                 local ok,n,_,q,_,_,_,_,_,_,texture=pcall(info,itemID)
                 if ok then

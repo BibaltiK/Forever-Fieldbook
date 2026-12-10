@@ -1,5 +1,6 @@
 """Stationary Share entry points and retained actions in the synthetic widget host."""
 import unittest
+from lua_files import lua_path
 
 from ui_test_harness import ROOT, new_ui_client
 from atlas_test_harness import new_atlas
@@ -201,7 +202,7 @@ class ShareFooterTests(unittest.TestCase):
     def test_lore_export_import_and_capture_remain_available_from_both_views(self):
         lua = new_lore_ui()
         for name in ('LoreReports.lua', 'LoreReportUI.lua'):
-            lua.execute((ROOT / name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+            lua.execute(lua_path(name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
         lua.execute(FOOTER + '''
             c.reportUI=ns.CreateLoreReportUI(c.frame,j,function() return c.state.selected end,nil,shell)
             assert(m.import==nil and m.capture==nil)

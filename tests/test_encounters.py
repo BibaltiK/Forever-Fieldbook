@@ -1,5 +1,6 @@
 """Encounter fixtures model Blizzard's documented direction and field names."""
 from pathlib import Path
+from lua_files import lua_path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '.codex-test-deps'))
 from lupa.lua51 import LuaRuntime
@@ -72,7 +73,7 @@ function count()
 end
 function check(v, msg) assert(v, msg) end
 ''')
-source = Path(__file__).resolve().parents[1].joinpath('BestiaryEncounterReader.lua').read_text()
+source = lua_path('BestiaryEncounterReader.lua').read_text()
 lua.execute(source, 'AzerothFieldbook', lua.globals().ns)
 lua.execute(r'''
 reader = ns.CreateBestiaryEncounterReader(record)

@@ -519,8 +519,8 @@ function ns.CreateAnnalsTracking(j,shell)
                 local recent=t.travelPosition and A.Now()-t.travelPosition.at<=4 and t.travelPosition
                 -- Never label an already-updated destination as the departure.
                 local location=matched and cast.location or recent or {}
-                local info=A.Read(C_Spell and C_Spell.GetSpellInfo,money)
-                local name=type(info)=='table' and A.Read(function() return info.name end) or A.Read(GetSpellInfo,money)
+                local info=A.Read(C_Spell.GetSpellInfo,money)
+                local name=type(info)=='table' and A.Read(function() return info.name end)
                 if not A.Text(name,200) then name=kind=='hearth' and 'Hearth / recall' or 'Teleport' end
                 j:Append(kind,name..' — departure',{spellID=money},location,A.Now())
                 t.lastTravel={kind=kind,name=name,at=A.Now()}

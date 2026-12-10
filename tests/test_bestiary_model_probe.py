@@ -1,5 +1,6 @@
 """A7 probe isolation and bounds, not proof of native renderer semantics."""
 import unittest
+from lua_files import lua_path
 from ui_test_harness import new_ui_client, ROOT
 from kill_test_harness import new_client
 
@@ -180,7 +181,7 @@ class ModelProbeTests(unittest.TestCase):
 
     def test_slash_dispatch_enables_reports_and_disables(self):
         lua = new_client(diagnostics=True)
-        lua.execute((ROOT/'BestiaryModelProbe.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
+        lua.execute(lua_path('BestiaryModelProbe.lua').read_text(encoding='utf-8'),'AzerothFieldbook',lua.globals().ns)
         lua.execute('''
             SlashCmdList.AZEROTHFIELDBOOK('debug bestiary model on')
             assert(ns.BestiaryModelProbe.enabled and not ns.BestiaryModelProbe.model)

@@ -1,6 +1,7 @@
 """Beast Lore capture from public native tooltips, identity binding and persistence."""
 import unittest
 from kill_test_harness import ROOT, LuaRuntime, new_client
+from lua_files import lua_path
 
 
 def client():
@@ -18,8 +19,8 @@ def client():
         rows={{leftText='Forest Wolf'},{leftText='Level 12 Beast'}}
         C_TooltipInfo={GetUnit=function() return {lines=rows} end}
     ''')
-    for filename in ['SharingReport.lua', 'BeastLore.lua', 'BestiaryJournal.lua']:
-        lua.execute((ROOT / filename).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
+    for filename in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BeastLore.lua', 'BestiaryJournal.lua']:
+        lua.execute(lua_path(filename).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)
     lua.execute('''
         db={};j=ns.CreateBestiaryJournal(db,identify)
         e=j:Ensure(42,true,'Forest Wolf');e.category='Beast'

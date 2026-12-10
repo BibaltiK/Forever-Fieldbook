@@ -1,5 +1,6 @@
 """Font isolation, exact defaults and consistent reload semantics."""
 from pathlib import Path
+from lua_files import lua_path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '.codex-test-deps'))
 from lupa.lua51 import LuaRuntime
@@ -19,7 +20,7 @@ end
 base=CreateFont('GameFontHighlight')
 heading=CreateFont('GameFontNormalLarge');heading.size=16
 ''')
-source = (Path(__file__).resolve().parents[1] / 'TextSize.lua').read_text(encoding='utf-8')
+source = lua_path('TextSize.lua').read_text(encoding='utf-8')
 lua.execute(source, 'AzerothFieldbook', lua.globals().ns)
 lua.execute('''
 local t=ns.TextSize
