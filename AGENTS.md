@@ -1,8 +1,8 @@
-# AGENTS.md — Azeroth Fieldbook
+# AGENTS.md — Azeroth Fieldbook Rework
 
 ## Project
 
-Azeroth Fieldbook is a World of Warcraft addon created by Spinkler.
+Azeroth Fieldbook Rework is a World of Warcraft addon created by Spinkler.
 
 Current functionality includes the Bestiary, a personal monster journal, and
 Herbs & Minerals, with mouseover zone discovery and interaction-only coordinate
@@ -35,11 +35,12 @@ guidance is optional, off by default, and never grants observed knowledge.
 
 Canonical public repository:
 
-[https://github.com/spinkler/Azeroth-Fieldbook](https://github.com/spinkler/Azeroth-Fieldbook)
+[https://github.com/BibaltiK/Azeroth-Fieldbook](https://github.com/BibaltiK/Azeroth-Fieldbook)
 
 CurseForge project ID:
 
-1708795
+None configured for this fork yet. Add your own project ID to
+`Azeroth-Fieldbook-rework.toc` before publishing to CurseForge.
 
 Current target client:
 World of Warcraft: Forever
@@ -112,7 +113,7 @@ The BigWigsMods packager determines release type from the tag name.
 
 The normal release sequence is:
 
-1. Verify the version already recorded in `AzerothFieldbook.toc` and `README.md`.
+1. Verify the version already recorded in `Azeroth-Fieldbook-rework.toc` and `README.md`.
    Do not increment it again solely to publish an already-versioned batch.
 2. Finalize the cumulative changelog for the entire batch since the previous
    push, following Changelog coverage below, and run the required checks.
@@ -194,15 +195,16 @@ accumulated batch. This requirement does not itself authorize a push or release.
 
 Packaging is handled by BigWigsMods/packager.
 
-CurseForge project metadata is stored in `AzerothFieldbook.toc`:
+CurseForge project metadata is stored in `Azeroth-Fieldbook-rework.toc`.
+This fork has no CurseForge project ID yet. Add your own with:
 
-`## X-Curse-Project-ID: 1708795`
+`## X-Curse-Project-ID: <your-project-id>`
 
 Packaging configuration is stored in `.pkgmeta`.
 
 The distributable addon must be packaged as:
 
-AzerothFieldbook/
+Azeroth-Fieldbook-rework/
 
 Development-only content such as `tests/` and `.github/` must not be included
 in the addon package.
@@ -214,7 +216,7 @@ secrets.
 
 ## Version consistency
 
-Azeroth Fieldbook uses semantic-style versioning while pre-1.0. Choose the
+Azeroth Fieldbook Rework uses semantic-style versioning while pre-1.0. Choose the
 version number and release channel separately; `0.` does not imply Beta.
 
 - Recommend a patch increment (`0.x.Y`, e.g. `0.17.0` → `0.17.1`) for bugs,
@@ -253,7 +255,7 @@ recommendations do not replace existing testing, Git or publication safeguards.
 
 When a version change is authorized:
 
-- Update `## Version:` in `AzerothFieldbook.toc` to the agreed release version.
+- Update `## Version:` in `Azeroth-Fieldbook-rework.toc` to the agreed release version.
   Internal edits and test-fix iterations do not independently require bumps.
 - Keep the README's current version and a versioned `CHANGELOG.md` entry in sync.
   Mark local versions unreleased until publication; preserve historical entries.
@@ -376,10 +378,10 @@ Treasure Journal as 0.15.0, and Lorekeeper's Chronicle as 0.16.0.
 Recommend subsequent patch or minor versions by accumulated scope under Version
 consistency; apply version changes only when authorized.
 
-Azeroth Fieldbook may later add further gathering or collection journals,
+Azeroth Fieldbook Rework may later add further gathering or collection journals,
 such as skinning, beyond its eight implemented sections.
 
 Do not implement speculative future sections unless explicitly requested.
 
 The existing monster journal should conceptually remain the Bestiary section of
-the broader Azeroth Fieldbook.
+the broader Azeroth Fieldbook Rework.

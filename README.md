@@ -1,4 +1,4 @@
-# Azeroth Fieldbook 0.52.2 (Pre-1.0)
+# Azeroth Fieldbook Rework 0.52.2 (Pre-1.0)
 
 Bestiary Options includes a master AFB tooltip switch (on by default) and separate
 spell observation/ID chat feedback (off by default). Player debuffs and Loss of
@@ -199,7 +199,7 @@ automatic position. For overlapping markers, select the intended spot first.
 
 *A personal monster journal for World of Warcraft.*
 
-Azeroth Fieldbook currently contains the **Bestiary**, a personal record of
+Azeroth Fieldbook Rework currently contains the **Bestiary**, a personal record of
 creatures encountered by the player, with individually accepted reports from
 other players. It starts empty and records only readable personal observations
 or explicitly accepted shared information. It does not ship with creature or
@@ -219,7 +219,7 @@ Hover a tab for its name; the selected tab has a gold border. Switching
 tabs retains the Bestiary's creature selection, filters, list/ability browsing
 positions and unfinished fields. Creature-entry actions select the Bestiary.
 
-Open **Options → AddOns → Azeroth Fieldbook** in WoW to show or hide any of the
+Open **Options → AddOns → Azeroth Fieldbook Rework** in WoW to show or hide any of the
 eight journals. The same **Fieldbook tabs** controls are in the book under
 **Options → Journals**. All tabs start enabled. Hiding a tab immediately pauses its automatic
 features and keeps its recorded data; showing it resumes tracking with fresh
@@ -345,7 +345,7 @@ observed automatically.
   already assigned, retaining existing colours as the visible map updates.
   The main map overlay defaults off and reuses the cached, time-budgeted renderer.
   Enable its layers through the main map's **Filters** dropdown, which
-  has an **Azeroth Fieldbook** group with independent **Points**, **Labels**,
+  has an **Azeroth Fieldbook Rework** group with independent **Points**, **Labels**,
   **Zones**, **Merchants** and **Nodes** checkboxes. Its sub-zone layers initially
   follow the Atlas selections; changing a main-map filter saves separate choices.
   Main-map Points off hides all survey dots. Nodes uses the existing world-map
@@ -516,8 +516,15 @@ records their first basic information, then locks the page. Turn it off to start
 new critter pages unlocked. Existing pages and manual unlocks are respected;
 shared-only pages stay available for review until a personal encounter.
 
-Install the addon as `Interface/AddOns/AzerothFieldbook` and enable
-**Azeroth Fieldbook** in the addon list.
+Install the addon as `Interface/AddOns/Azeroth-Fieldbook-rework` and enable
+**Azeroth Fieldbook Rework** in the addon list.
+
+> **Fork note:** This is the **Azeroth Fieldbook Rework** fork. WoW names each
+> addon's SavedVariables file after its folder, so the client now reads and
+> writes `SavedVariables/Azeroth-Fieldbook-rework.lua`. The SavedVariables
+> variable names are unchanged. To keep existing journals, close WoW and rename
+> the old `AzerothFieldbook.lua` files (account and per-character) to
+> `Azeroth-Fieldbook-rework.lua`; back them up first.
 
 - `/fieldbook` or `/fieldbook book` toggles the journal, reopening its last section.
 - The minimap button opens or closes the journal; its visibility is optional.
@@ -525,8 +532,8 @@ Install the addon as `Interface/AddOns/AzerothFieldbook` and enable
 - `/bestiary` remains available as a compatibility alias.
 - The Bestiary starts on its title page each session. After selecting a creature,
   reopening the book or returning to its tab keeps that entry and unfinished inputs.
-- Under the **Azeroth Fieldbook** keybinding heading, **Toggle Azeroth Fieldbook**
-  opens/closes the journal at its last selected tab. **Open Azeroth Fieldbook at mouseover**
+- Under the **Azeroth Fieldbook Rework** keybinding heading, **Toggle Azeroth Fieldbook Rework**
+  opens/closes the journal at its last selected tab. **Open Azeroth Fieldbook Rework at mouseover**
   opens the Gatherer’s Compendium for a hovered herb/mining node, a matching
   remembered Merchant’s Ledger contact, or the Bestiary entry for a creature. Existing key assignments remain valid.
 - Assign **Next Bestiary entry** and **Previous Bestiary entry**
@@ -630,8 +637,8 @@ not require the exact addon version used by report sharing.
 
 **For large archives or every character at once:** exit WoW normally, then copy
 the client's **WTF** folder to a separate location. For focused copies, keep the
-account's `SavedVariables/AzerothFieldbook.lua` and each realm/character's
-`SavedVariables/AzerothFieldbook.lua` together, including available `.lua.bak`
+account's `SavedVariables/Azeroth-Fieldbook-rework.lua` and each realm/character's
+`SavedVariables/Azeroth-Fieldbook-rework.lua` together, including available `.lua.bak`
 files. The account file contains the shared journals and the whole-backup archive;
 each character file contains its settings and eight retained journals. To recover,
 close WoW, preserve the damaged/current files separately, and replace the matching
@@ -744,7 +751,7 @@ Bestiary, Gatherer's Compendium, Traveller’s Atlas, Angler’s Almanac,
 Merchant’s Ledger, Treasure Journal and Lorekeeper's Chronicle. Uncheck a journal to use
 this character’s separate data. Existing choices inherit the previous global setting;
 new characters default to account-wide. Annals always remains character-specific.
-Expand **Azeroth Fieldbook** in WoW’s AddOns settings for the same **General**,
+Expand **Azeroth Fieldbook Rework** in WoW’s AddOns settings for the same **General**,
 **Journals** and **Data** options as the book. Each menu immediately reflects
 edits made in the other. A journal’s storage scope switches after `/reload`.
 Shell appearance and Bestiary display options
@@ -1396,7 +1403,7 @@ portrait to pin it; the next cast uses another slot. Pinned rows show **[Pinned]
 and remain until removed. Left-click an already pinned row or portrait to open its captured creature in the Bestiary. **Right-click** first unpins a pinned row and restarts its timer; a second right-click removes it. If all four
 are pinned, new casts are ignored until you clear a slot. **Ctrl+Click** a cast
 row or portrait opens its captured creature's Bestiary page without pinning it.
-Under **Key Bindings > Azeroth Fieldbook**, assign **Pin latest enemy cast** to
+Under **Key Bindings > Azeroth Fieldbook Rework**, assign **Pin latest enemy cast** to
 pin the live slot and **Unpin last pinned enemy cast** to remove the most recent
 pin while leaving the live slot intact. Neither action has a default key.
 Separate rows retain the latest

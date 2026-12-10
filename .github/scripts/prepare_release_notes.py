@@ -34,7 +34,7 @@ def main(tag, destination):
     ref = f'refs/tags/{tag}'
     def read_file(name):
         return subprocess.check_output(['git', 'show', f'{ref}:{name}']).decode('utf-8').replace('\r\n', '\n')
-    notes = release_notes(tag, read_file('AzerothFieldbook.toc'), read_file('CHANGELOG.md'))
+    notes = release_notes(tag, read_file('Azeroth-Fieldbook-rework.toc'), read_file('CHANGELOG.md'))
     Path(destination).write_text(notes, encoding='utf-8', newline='\n')
     print(f'Prepared {tag} release notes: {len(notes)} characters')
 

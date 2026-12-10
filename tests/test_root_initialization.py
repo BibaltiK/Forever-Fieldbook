@@ -122,7 +122,7 @@ class RootInitializationTests(unittest.TestCase):
         ''')
 
     def test_real_toc_blocks_all_section_and_ui_initialization(self):
-        modules = [line.strip() for line in (ROOT/'AzerothFieldbook.toc').read_text().splitlines()
+        modules = [line.strip() for line in (ROOT/'Azeroth-Fieldbook-rework.toc').read_text().splitlines()
                    if line.strip() and not line.startswith('#')]
         lua = new_ui_client()
         lua.execute('SlashCmdList={}')
@@ -153,7 +153,7 @@ class RootInitializationTests(unittest.TestCase):
         ''')
 
     def test_full_toc_blocked_transition_closes_pinned_notes_and_stale_writes(self):
-        modules = [line.strip() for line in (ROOT/'AzerothFieldbook.toc').read_text().splitlines()
+        modules = [line.strip() for line in (ROOT/'Azeroth-Fieldbook-rework.toc').read_text().splitlines()
                    if line.strip() and not line.startswith('#')]
         for action in ('shutdown', 'text', 'add spell', 'remove spell', 'reopen'):
             with self.subTest(action=action):

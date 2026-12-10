@@ -42,7 +42,7 @@ SUPPORT = r'''
 def full_client(root="{version=1,spellIDTooltipInitialized=true}", initialize=True):
     lua = new_ui_client()
     lua.execute(SUPPORT + '\nAzerothFieldbookDB=' + root + '\nboot=capture()')
-    for name in (ROOT / 'AzerothFieldbook.toc').read_text().splitlines():
+    for name in (ROOT / 'Azeroth-Fieldbook-rework.toc').read_text().splitlines():
         if not name.endswith('.lua'):
             continue
         lua.execute((ROOT / name).read_text(encoding='utf-8'), 'AzerothFieldbook', lua.globals().ns)

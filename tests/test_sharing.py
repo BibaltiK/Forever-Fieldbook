@@ -7,7 +7,7 @@ from lupa.lua51 import LuaRuntime
 
 root = Path(__file__).resolve().parents[1]
 lua = LuaRuntime(unpack_returned_tuples=True)
-lua.globals().buildVersion = re.search(r"^## Version: (\S+)", (root / "AzerothFieldbook.toc").read_text(encoding="utf-8"), re.MULTILINE).group(1)
+lua.globals().buildVersion = re.search(r"^## Version: (\S+)", (root / "Azeroth-Fieldbook-rework.toc").read_text(encoding="utf-8"), re.MULTILINE).group(1)
 lua.execute(r'''
 ns={}; secret={}
 function issecretvalue(value) return rawequal(value,secret) end

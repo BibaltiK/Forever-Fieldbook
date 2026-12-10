@@ -192,7 +192,7 @@ assert(next(account.bestiary.entries)==nil,'reset does not reimport an old chara
 ''')
 print('PASS: actual addon event paths use the selected account/character storage across character changes, reloads and slash resets')
 
-toc = (root / 'AzerothFieldbook.toc').read_text()
+toc = (root / 'Azeroth-Fieldbook-rework.toc').read_text()
 assert '## SavedVariables: AzerothFieldbookAccountDB' in toc
 assert '## SavedVariablesPerCharacter: AzerothFieldbookDB' in toc
 assert toc.index('BestiaryJournal.lua') < toc.index('Tracking.lua') < toc.index('AzerothFieldbook.lua')

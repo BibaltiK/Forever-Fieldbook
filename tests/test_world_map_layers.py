@@ -14,7 +14,7 @@ MENU = r'''
     end}
     entries={};order={};root={}
     function root:CreateDivider() end
-    function root:CreateTitle(title) assert(title=='Azeroth Fieldbook') end
+    function root:CreateTitle(title) assert(title=='Azeroth Fieldbook Rework') end
     function root:CreateCheckbox(label,selected,toggle)
         order[#order+1]=label
         local entry={selected=selected}
@@ -69,7 +69,7 @@ class WorldMapLayerTests(unittest.TestCase):
             HelpTip={ButtonStyle={Close=2},Point={LeftEdgeCenter=7}}
             function HelpTip:Show(parent,info,anchor)
                 assert(parent==WorldMapFrame and anchor==filter)
-                assert(info.text=='Click the drop down list for Azeroth Fieldbook filters')
+                assert(info.text=='Click the drop down list for Azeroth Fieldbook Rework filters')
                 assert(info.targetPoint==7 and info.autoHideWhenTargetHides)
                 shows=shows+1;return true
             end

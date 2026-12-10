@@ -1898,7 +1898,7 @@ class LedgerUITests(unittest.TestCase):
         ''')
 
     def test_runtime_loading_and_exact_map_anchor_reference(self):
-        toc = (ROOT / 'AzerothFieldbook.toc').read_text(encoding='utf-8')
+        toc = (ROOT / 'Azeroth-Fieldbook-rework.toc').read_text(encoding='utf-8')
         self.assertIn('AzerothFieldbookLedgerDB', toc)
         self.assertIn('LedgerTracking.lua', toc)
         atlas = (ROOT / 'AtlasBook.lua').read_text(encoding='utf-8')

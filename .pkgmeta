@@ -1,4 +1,4 @@
-package-as: AzerothFieldbook
+package-as: Azeroth-Fieldbook-rework
 
 ignore:
   - Artwork/Sources

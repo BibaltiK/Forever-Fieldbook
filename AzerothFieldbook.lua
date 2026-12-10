@@ -1,4 +1,4 @@
--- Azeroth Fieldbook Bestiary section for Forever 1.60.1.
+-- Azeroth Fieldbook Rework Bestiary section for Forever 1.60.1.
 -- Original monster-tooltip concept by Urbit @ Benediction.
 -- No bundled spell list or creature database. Sharing requires explicit acceptance.
 local addonName, ns = ...
@@ -933,7 +933,7 @@ local function remindAboutUnboundBookKey()
     bindingReminderShown = true
     local primary, secondary = GetBindingKey("CLASSICBESTIARY_BOOK")
     if not primary and not secondary then
-        say("The Azeroth Fieldbook Bestiary has no keybinding. Bind it in Options > Keybindings.")
+        say("The Azeroth Fieldbook Rework Bestiary has no keybinding. Bind it in Options > Keybindings.")
     end
 end
 
@@ -1140,7 +1140,7 @@ SlashCmdList.AZEROTHFIELDBOOK = function(message)
         if encounters then encounters:ForgetHistory() end
         if book then book:Refresh() end
         afterWipeHold = true
-        say((trackingDB ~= db and "The account-wide" or "This character's") .. " Azeroth Fieldbook Bestiary has been wiped. Retarget an NPC to begin again.")
+        say((trackingDB ~= db and "The account-wide" or "This character's") .. " Azeroth Fieldbook Rework Bestiary has been wiped. Retarget an NPC to begin again.")
     elseif command == "wipe cancel" then
         wipeDeadline = 0
         say("Wipe cancelled. Nothing deleted.")
@@ -1305,7 +1305,7 @@ SlashCmdList.AZEROTHFIELDBOOK = function(message)
         say("Unreadable spell IDs this session: " .. skipped .. " (readable active cast names can still be learned).")
         say("/fieldbook debug explains discovery checks (no hidden spell data).")
         say("/fieldbook alerts toggles discovery messages; /fieldbook wipe starts the double-confirmed wipe.")
-        say("/fieldbook opens the Azeroth Fieldbook Bestiary; confirm entries and add your own ability notes there.")
+        say("/fieldbook opens the Azeroth Fieldbook Rework Bestiary; confirm entries and add your own ability notes there.")
         say("/fieldbook notes opens ID Logs and Notes for the selected Bestiary creature.")
     end
 end

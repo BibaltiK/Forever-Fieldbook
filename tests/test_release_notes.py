@@ -46,7 +46,7 @@ class ReleaseNotesTests(unittest.TestCase):
             notes = destination.read_text(encoding='utf-8')
             self.assertEqual(notes, self.summary)
             self.assertEqual(read.call_args_list, [
-                call(['git', 'show', f'refs/tags/{self.tag}:AzerothFieldbook.toc']),
+                call(['git', 'show', f'refs/tags/{self.tag}:Azeroth-Fieldbook-rework.toc']),
                 call(['git', 'show', f'refs/tags/{self.tag}:CHANGELOG.md']),
             ])
 
@@ -62,7 +62,7 @@ class ReleaseNotesTests(unittest.TestCase):
                     module.main(tag, destination)
                     self.assertEqual(destination.read_text(encoding='utf-8'), notes)
                     self.assertEqual(read.call_args_list, [
-                        call(['git', 'show', f'refs/tags/{tag}:AzerothFieldbook.toc']),
+                        call(['git', 'show', f'refs/tags/{tag}:Azeroth-Fieldbook-rework.toc']),
                         call(['git', 'show', f'refs/tags/{tag}:CHANGELOG.md']),
                     ])
 

@@ -188,8 +188,8 @@ For a large archive, use a file copy rather than hundreds of clipboard actions:
 2. Copy the client's entire `WTF` folder to another location (ideally another
    device). This is the simplest way to retain every character and account mapping.
 3. Focused copies must include both
-   `WTF/Account/<account>/SavedVariables/AzerothFieldbook.lua` and each
-   `WTF/Account/<account>/<realm>/<character>/SavedVariables/AzerothFieldbook.lua`,
+   `WTF/Account/<account>/SavedVariables/Azeroth-Fieldbook-rework.lua` and each
+   `WTF/Account/<account>/<realm>/<character>/SavedVariables/Azeroth-Fieldbook-rework.lua`,
    together with available `.lua.bak` files. Use one consistent backup set.
 4. To recover, close WoW, first keep the current/damaged files separately, then
    replace the matching files from that set. Reopen and inspect both tracking

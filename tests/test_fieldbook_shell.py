@@ -47,7 +47,7 @@ class FieldbookShellTests(unittest.TestCase):
             assert(root.point[2]==UIParent and root.point[4]==300/1.25,
                 'existing saved position is restored onto the shell')
             assert(builds==1 and opens==1 and lastContext=='context')
-            assert(root.windowTitle:GetText()=='Azeroth Fieldbook - First - v'..buildVersion)
+            assert(root.windowTitle:GetText()=='Azeroth Fieldbook Rework - First - v'..buildVersion)
             local escape=0
             for _,name in ipairs(UISpecialFrames) do if name==root:GetName() then escape=escape+1 end end
             assert(escape==1,'Escape closes the shared root exactly once')

@@ -64,7 +64,7 @@ class AddonSettingsTests(unittest.TestCase):
         lua = settings_client("{version=1,darkMode=true,autoLockKills=17,"
                               "sectionVisibility={lore=false},accountTrackingSections={atlas=false}}")
         lua.execute("""
-            assert(root.name=='Azeroth Fieldbook' and root.expanded)
+            assert(root.name=='Azeroth Fieldbook Rework' and root.expanded)
             assert(table.concat(root.children,',')=='General,Journals,Data')
             ns.RegisterFieldbookSettings(shell.options);assert(registrations==1)
             for _,panel in pairs(panels) do assert(not panel.scroll) end

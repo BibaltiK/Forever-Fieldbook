@@ -190,7 +190,7 @@ The Spell ID is never passed to C_Secrets queries or a spell lookup API.
 ## Changes and safeguards
 
 - `TargetCastIDProbe.lua`: isolated, session-only `/afbcastid` diagnostic.
-- `AzerothFieldbook.toc`: one line loads the diagnostic.
+- `Azeroth-Fieldbook-rework.toc`: one line loads the diagnostic.
 - `tests/test_cast_id_probe.py`: mock control-flow checks for both layouts,
   restricted-value passthrough, rejection, public/absent ID, API failure, target
   filtering, target loss, stop/interruption cleanup and repeated casts.

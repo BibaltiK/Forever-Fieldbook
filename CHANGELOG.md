@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Forked and renamed the project to **Azeroth Fieldbook Rework** (`Azeroth-Fieldbook-rework`). The addon folder and TOC, artwork paths, packaging name, documentation and tests use the new name. SavedVariables variable names and Lua globals are unchanged, so existing data can be carried over by renaming the SavedVariables files.
+
 ## v0.52.2 - 2026-12-09
 
 - Fixed a case where world books stayed **Unread** with Dialogue UI enabled. Lorekeeper’s Chronicle keeps the next book’s click when the previous book closes twice or supplies a late page. It also preserves the opening text when the interact key opens a hidden reader or page numbering is delayed. The tooltip updates after capture even if the cursor stays on the book.

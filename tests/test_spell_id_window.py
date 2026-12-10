@@ -717,7 +717,7 @@ fire('UNIT_SPELLCAST_SUCCEEDED','target',nil,123,113)
 pinBinding();assert(count()==4 and not AzerothFieldbookPinLatestCast())
 frames[6].scripts.OnEnter()
 assert(table.concat(GameTooltip.lines,' '):find('All four slots are pinned',1,true))
-assert(not table.concat(GameTooltip.lines,' '):find('Key Bindings > Azeroth Fieldbook',1,true))
+assert(not table.concat(GameTooltip.lines,' '):find('Key Bindings > Azeroth Fieldbook Rework',1,true))
 for token=114,160 do fire('UNIT_SPELLCAST_SUCCEEDED','target',nil,456,token) end
 assert(count()==4 and id(frames[4])==99 and id(frames[6])==123, 'full pinned history cannot be replaced')
 advance(500);assert(count()==4, 'pins survive the normal timeout')

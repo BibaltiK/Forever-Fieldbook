@@ -341,9 +341,9 @@ SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
 frames[4].OnUpdate(frames[4], 4)
 check(count() == 0, 'main reset stops queued reimport')
 ''')
-toc = Path(__file__).resolve().parents[1].joinpath('AzerothFieldbook.toc').read_text()
+toc = Path(__file__).resolve().parents[1].joinpath('Azeroth-Fieldbook-rework.toc').read_text()
 assert 'db.lua' not in toc
-assert '## Title: Azeroth Fieldbook' in toc
+assert '## Title: Azeroth Fieldbook Rework' in toc
 assert '## SavedVariablesPerCharacter: AzerothFieldbookDB' in toc
 assert 'ClassicBestiaryObservedDB' not in toc
 assert 'COMBAT_LOG_EVENT_UNFILTERED' not in source

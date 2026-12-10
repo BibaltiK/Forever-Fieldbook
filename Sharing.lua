@@ -168,7 +168,7 @@ function ns.CreateSharing(journal, env)
         local tx=store.outgoing
         if tx and tx.stage=="preflight" and preflightDeadline and clock()>=preflightDeadline then
             finish(tx,"failed","No response from " .. tx.recipient .. " after " .. PREFLIGHT_SECONDS ..
-                " seconds. Azeroth Fieldbook may be missing or disabled, or the player may be offline, restricted or lagging. No knowledge spent. Check their name and try again.")
+                " seconds. Azeroth Fieldbook Rework may be missing or disabled, or the player may be offline, restricted or lagging. No knowledge spent. Check their name and try again.")
         end
     end
     local function unknown(tx,message)

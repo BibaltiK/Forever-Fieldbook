@@ -32,8 +32,8 @@ colours as they are revisited for the current faction.
 Next / Previous keybindings reuse the existing `cycleEntry` path and wrap at list
 ends. They never create/open a window, change section or act while a text field
 has keyboard focus. Both are unassigned until configured by the player.
-All bindings appear under Azeroth Fieldbook. Toggle Azeroth Fieldbook uses the
-shared shell, preserving the last selected tab; Open Azeroth Fieldbook at mouseover now prefers remembered Ledger contacts and otherwise
+All bindings appear under Azeroth Fieldbook Rework. Toggle Azeroth Fieldbook Rework uses the
+shared shell, preserving the last selected tab; Open Azeroth Fieldbook Rework at mouseover now prefers remembered Ledger contacts and otherwise
 selects the Bestiary explicitly. Existing action IDs and assigned keys are retained.
 
 The operator's 0.10.5 screenshot showed the legacy XML `header` becoming a bindable
@@ -63,6 +63,6 @@ Pending in-game checks after `/reload`:
 4. Assign both entry bindings in WoW's keybinding options. Check Next/Previous with
    filters, descending sorts, a list longer than one page, empty results and wrapping.
    Close the book, select a future section or focus search/notes: no navigation.
-5. Confirm the Azeroth Fieldbook heading and exact toggle/mouseover labels. Select
+5. Confirm the Azeroth Fieldbook Rework heading and exact toggle/mouseover labels. Select
    a wishlist tab and toggle closed/open: that tab must remain active. Mouseover
    opening should instead select the Bestiary and the pointed creature.

@@ -177,7 +177,7 @@ and combat-time clicks remain for operator testing.
 
 - `LossOfControl.lua`: event-driven observer, safety gates, transient deduplication
   and bounded diagnostics.
-- `AzerothFieldbook.lua`, `AzerothFieldbook.toc`: event wiring, shared identity
+- `AzerothFieldbook.lua`, `Azeroth-Fieldbook-rework.toc`: event wiring, shared identity
   validation, module loading and debug report integration.
 - `BestiaryBuffs.lua`, `BestiaryJournal.lua`, `BestiaryBackups.lua`: existing
   recorder, source-checked discovery, additive provenance and backup validation.

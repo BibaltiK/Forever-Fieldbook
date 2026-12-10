@@ -109,7 +109,7 @@ Existing saved observations gain the display tag without replaying old notices.
 - Integration: `AtlasJournal.lua` attaches the extension; `AccountSections.lua`
   imports it safely; `AtlasBook.lua`, `AtlasEditors.lua`, `AtlasMap.lua` and
   `AtlasUI.lua` present its controls, evidence and classification.
-- Version/docs: `AzerothFieldbook.toc`, `README.md` and `CHANGELOG.md` carry
+- Version/docs: `Azeroth-Fieldbook-rework.toc`, `README.md` and `CHANGELOG.md` carry
   0.20.1; the TOC loads the new modules; `tests/ARCHITECTURE.md` describes the
   independent observers.
 - Tests: new `tests/test_atlas_entrances.py`; harness module loading and the

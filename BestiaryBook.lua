@@ -4,9 +4,9 @@ local defaultModelRotation = math.rad(25)
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
 -- Keep the copper circle at the calibrated elite position for every rank.
 local portraitHeaderX=314-(24+(-15*48/58-10-24)*1.20)
-BINDING_HEADER_AZEROTHFIELDBOOK = "Azeroth Fieldbook"
-BINDING_NAME_CLASSICBESTIARY_BOOK = "Toggle Azeroth Fieldbook"
-BINDING_NAME_CLASSICBESTIARY_MOUSEOVER_BOOK = "Open Azeroth Fieldbook at mouseover"
+BINDING_HEADER_AZEROTHFIELDBOOK = "Azeroth Fieldbook Rework"
+BINDING_NAME_CLASSICBESTIARY_BOOK = "Toggle Azeroth Fieldbook Rework"
+BINDING_NAME_CLASSICBESTIARY_MOUSEOVER_BOOK = "Open Azeroth Fieldbook Rework at mouseover"
 BINDING_NAME_CLASSICBESTIARY_NEXT_ENTRY = "Next Bestiary entry"
 BINDING_NAME_CLASSICBESTIARY_PREVIOUS_ENTRY = "Previous Bestiary entry"
 BINDING_NAME_AZEROTHFIELDBOOK_NEXT_PAGE = "Next Page"
@@ -84,10 +84,10 @@ local function createKillReward(parent,crownOffset)
     local function artwork(name,parts)
         local texture=reward:CreateTexture(nil,"ARTWORK")
         texture:SetAllPoints(reward)
-        texture:SetTexture("Interface\\AddOns\\AzerothFieldbook\\Artwork\\" .. name)
+        texture:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\" .. name)
         texture:SetVertexColor(1,0.82,0.14,1)
         local shadow=reward:CreateTexture(nil,"BACKGROUND")
-        shadow:SetTexture("Interface\\AddOns\\AzerothFieldbook\\Artwork\\" .. name)
+        shadow:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\" .. name)
         shadow:SetPoint("TOPLEFT",texture,"TOPLEFT",1,-1)
         shadow:SetPoint("BOTTOMRIGHT",texture,"BOTTOMRIGHT",1,-1)
         shadow:SetVertexColor(0,0,0,0.7)
@@ -1431,7 +1431,7 @@ local ink = { 0.75, 0.8, 0.8 }
         local function addBackgroundLayer(...) shell:AddBackgroundLayer(...) end
         -- Rebuild from retained sources/layout with tests/composite_bestiary_art.py.
         local collage=book:CreateTexture(nil,"BACKGROUND",nil,3)
-        collage:SetTexture("Interface\\AddOns\\AzerothFieldbook\\Artwork\\BestiaryCollage.png")
+        collage:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\BestiaryCollage.png")
         collage:SetPoint("TOPLEFT",book,"TOPLEFT",0,0)
         collage:SetSize(960,740)
         collage:SetTexCoord(0,960/1024,0,740/1024)
@@ -2039,7 +2039,7 @@ local ink = { 0.75, 0.8, 0.8 }
         book.confirm:SetFrameLevel(detail:GetFrameLevel() + 5)
         -- One raster texture keeps the shackle, body and keyhole together.
         local lockIcon = book.confirm:CreateTexture(nil, "ARTWORK")
-        lockIcon:SetTexture("Interface\\AddOns\\AzerothFieldbook\\Artwork\\BestiaryLock.png")
+        lockIcon:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\BestiaryLock.png")
         lockIcon:SetTexCoord(8/32, 23/32, 7/32, 25/32)
         lockIcon:SetSize(15, 18)
         lockIcon:SetPoint("TOP", 0, -4)
@@ -2570,7 +2570,7 @@ local ink = { 0.75, 0.8, 0.8 }
         effectPicker:SetScript("OnHide",function(self) self:StopMovingOrSizing() end)
         local effectPaper=effectPicker:CreateTexture(nil,"BACKGROUND",nil,1)
         effectPaper:SetPoint("TOPLEFT",effectPicker,"TOPLEFT",6,-6); effectPaper:SetPoint("BOTTOMRIGHT",effectPicker,"BOTTOMRIGHT",-6,6)
-        effectPaper:SetTexture("Interface\\AddOns\\AzerothFieldbook\\Artwork\\ParchmentBook.png")
+        effectPaper:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
         effectPaper:SetTexCoord(0,1,0,1)
         addBackgroundLayer(effectPaper, 0.504,0.504,0.48888)
         label(effectPicker,"Effects",25,-25,350,"GameFontNormalLarge"):SetTextColor(1,0.82,0.14)
@@ -2988,7 +2988,7 @@ local ink = { 0.75, 0.8, 0.8 }
             if book then
                 for location in pairs(locationFilters) do locationFilters[location]=nil end
                 refresh()
-                message("The Azeroth Fieldbook Bestiary was reset.")
+                message("The Azeroth Fieldbook Rework Bestiary was reset.")
             end
         end,
         onRestored=function()

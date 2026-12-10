@@ -295,7 +295,7 @@ function ns.CreateGatheringBook(journal,shell)
         end
         book.entryCount:SetCounts(#journal:List(),#rows)
         book.noMatches:SetShown(#rows==0)
-        book.noMatches:SetText(journal.readOnly and "Saved by a newer addon version.\nUpdate Azeroth Fieldbook to view this journal.\nYour data has been left untouched."
+        book.noMatches:SetText(journal.readOnly and "Saved by a newer addon version.\nUpdate Azeroth Fieldbook Rework to view this journal.\nYour data has been left untouched."
             or next(journal.entries) and "No matching entries.\nTry clearing your filters."
             or "No herbs or minerals recorded yet.")
         local entry=selected and journal.entries[selected]
@@ -411,7 +411,7 @@ function ns.CreateGatheringBook(journal,shell)
         book=content;controller.frame=book
         -- Match the Bestiary's lower-left parchment illustration treatment.
         local mill=content:CreateTexture(nil,"BACKGROUND",nil,3)
-        mill:SetTexture("Interface\\AddOns\\AzerothFieldbook\\Artwork\\GatheringTwilightJasmine.png")
+        mill:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\GatheringTwilightJasmine.png")
         -- Let the full sprig extend below the page, cropping at the paper inset.
         mill:SetSize(281,284)
         mill:SetPoint("BOTTOMLEFT",content,"BOTTOMLEFT",6,6)
@@ -425,7 +425,7 @@ function ns.CreateGatheringBook(journal,shell)
             local strip=content:CreateTexture(nil,"BACKGROUND",nil,4)
             strip:SetPoint("BOTTOMLEFT",content,"BOTTOMLEFT",x,y)
             strip:SetSize(width,height)
-            strip:SetTexture("Interface\\AddOns\\AzerothFieldbook\\Artwork\\ParchmentBook.png")
+            strip:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
             strip:SetAlpha(alpha)
             shell:AddBackgroundLayer(strip,0.504,0.504,0.48888)
             fades[#fades+1]={texture=strip,x=x,y=y,width=width,height=height}
@@ -449,7 +449,7 @@ function ns.CreateGatheringBook(journal,shell)
         book.jasmineCornerFade=ui.IllustrationCornerFade(content,shell,6)
         -- Large mining sketch nestles into the opposite parchment corner.
         local pick=content:CreateTexture(nil,"BACKGROUND",nil,3)
-        pick:SetTexture("Interface\\AddOns\\AzerothFieldbook\\Artwork\\GatheringMiningPickSketch.png")
+        pick:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\GatheringMiningPickSketch.png")
         pick:SetSize(380,380)
         pick:SetPoint("BOTTOMRIGHT",content,"BOTTOMRIGHT",-6,6)
         pick:SetAlpha(0.33)
@@ -460,7 +460,7 @@ function ns.CreateGatheringBook(journal,shell)
             local strip=content:CreateTexture(nil,"BACKGROUND",nil,4)
             strip:SetPoint("BOTTOMRIGHT",content,"BOTTOMRIGHT",-6-offset,y)
             strip:SetSize(width,height)
-            strip:SetTexture("Interface\\AddOns\\AzerothFieldbook\\Artwork\\ParchmentBook.png")
+            strip:SetTexture("Interface\\AddOns\\Azeroth-Fieldbook-rework\\Artwork\\ParchmentBook.png")
             strip:SetAlpha(alpha)
             shell:AddBackgroundLayer(strip,0.504,0.504,0.48888)
             pickFades[#pickFades+1]={texture=strip,offset=offset,y=y,width=width,height=height}

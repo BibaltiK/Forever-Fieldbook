@@ -10,7 +10,7 @@ from lupa.lua51 import LuaRuntime
 
 def new_ui_client(modules=()):
     lua=LuaRuntime(unpack_returned_tuples=True)
-    lua.globals().buildVersion=re.search(r'^## Version: (\S+)', (ROOT/'AzerothFieldbook.toc').read_text(encoding='utf-8'), re.MULTILINE).group(1)
+    lua.globals().buildVersion=re.search(r'^## Version: (\S+)', (ROOT/'Azeroth-Fieldbook-rework.toc').read_text(encoding='utf-8'), re.MULTILINE).group(1)
     lua.execute(r'''
     ns,objects,UISpecialFrames={},{},{}
     secret={}; now=1000000; combat=false; chatState=0; npcID=42; playerName='Alice Sunstrider'

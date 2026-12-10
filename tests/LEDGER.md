@@ -50,7 +50,7 @@ Necessary integration outside Ledger files: one initializer in
 in the TOC; removal of only the merchant placeholder definition from
 `FieldbookSections.lua`; updated tab regression tests and documentation.
 The complete modified-file list outside the new Ledger modules/tests is
-`AzerothFieldbook.lua`, `AzerothFieldbook.toc`, `FieldbookSections.lua`,
+`AzerothFieldbook.lua`, `Azeroth-Fieldbook-rework.toc`, `FieldbookSections.lua`,
 `tests/test_fieldbook_tabs.py`, `README.md`, `CHANGELOG.md`, `AGENTS.md` and
 `tests/ARCHITECTURE.md`.
 Bestiary, gathering, Atlas, Almanac, Treasure and Lore implementation files are

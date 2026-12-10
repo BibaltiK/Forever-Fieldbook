@@ -762,7 +762,7 @@ function ns.CreateAnnalsTracking(j,shell)
             end
         end
         if DEFAULT_CHAT_FRAME then
-            DEFAULT_CHAT_FRAME:AddMessage("|cffffd100Azeroth Fieldbook:|r Reload your UI when convenient (/reload) to save all addon data to disk, including every Fieldbook journal and settings. This helps protect recent data from crashes or disconnects. Logging out normally also saves it.")
+            DEFAULT_CHAT_FRAME:AddMessage("|cffffd100Azeroth Fieldbook Rework:|r Reload your UI when convenient (/reload) to save all addon data to disk, including every Fieldbook journal and settings. This helps protect recent data from crashes or disconnects. Logging out normally also saves it.")
             reminderShown()
         end
     end

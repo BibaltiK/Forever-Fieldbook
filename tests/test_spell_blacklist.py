@@ -3,7 +3,7 @@ from pathlib import Path
 from ui_test_harness import new_ui_client
 root=Path(__file__).resolve().parents[1]
 assert not (root/'SpellBlacklist.lua').exists()
-assert 'SpellBlacklist.lua' not in (root/'AzerothFieldbook.toc').read_text()
+assert 'SpellBlacklist.lua' not in (root/'Azeroth-Fieldbook-rework.toc').read_text()
 lua=new_ui_client(['Scrollbars.lua','BestiaryJournal.lua','ActionButtons.lua','FieldbookShell.lua','BestiaryPages.lua','BestiaryBook.lua'])
 lua.execute("journal=ns.CreateBestiaryJournal({},function() return 42 end);controller=ns.CreateBestiaryBook(journal);controller:OpenAtUnit('target');assert(AzerothFieldbookOptions.spellIDBlacklist==nil)")
 print('PASS: retired spell blacklist has no runtime or Options entry')

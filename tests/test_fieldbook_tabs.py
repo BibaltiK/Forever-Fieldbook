@@ -293,9 +293,9 @@ class FieldbookTabsTests(unittest.TestCase):
         lua.execute('assert(#directions==2 and directions[1]==1 and directions[2]==-1)')
         lua.execute("assert(shellToggles==1 and openedUnit=='mouseover')")
         self.lua.execute('''
-            assert(BINDING_HEADER_AZEROTHFIELDBOOK=='Azeroth Fieldbook')
-            assert(BINDING_NAME_CLASSICBESTIARY_BOOK=='Toggle Azeroth Fieldbook')
-            assert(BINDING_NAME_CLASSICBESTIARY_MOUSEOVER_BOOK=='Open Azeroth Fieldbook at mouseover')
+            assert(BINDING_HEADER_AZEROTHFIELDBOOK=='Azeroth Fieldbook Rework')
+            assert(BINDING_NAME_CLASSICBESTIARY_BOOK=='Toggle Azeroth Fieldbook Rework')
+            assert(BINDING_NAME_CLASSICBESTIARY_MOUSEOVER_BOOK=='Open Azeroth Fieldbook Rework at mouseover')
         ''')
 
     def test_page_navigation_wraps_in_display_order(self):

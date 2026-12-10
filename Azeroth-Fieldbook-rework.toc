@@ -1,10 +1,9 @@
 ## Interface: 16001
-## Title: Azeroth Fieldbook
+## Title: Azeroth Fieldbook Rework
 ## IconTexture: Interface\Icons\INV_Misc_Book_02
 ## Notes: A personal monster journal for World of Warcraft.
 ## Author: Spinkler
 ## Version: 0.52.2
-## X-Curse-Project-ID: 1708795
 ## OptionalDeps: ShardSource
 ## SavedVariablesPerCharacter: AzerothFieldbookDB, AzerothFieldbookGatheringDB, AzerothFieldbookAtlasDB, AzerothFieldbookAnglingDB, AzerothFieldbookLedgerDB, AzerothFieldbookTreasureDB, AzerothFieldbookLoreDB, AzerothFieldbookAnnalsDB
 ## SavedVariables: AzerothFieldbookAccountDB, AzerothFieldbookBackupDB

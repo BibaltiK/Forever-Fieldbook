@@ -87,7 +87,7 @@ native visual/layout verification remains a live-client check.
 | `AtlasBook.lua` | Registration, lazy page construction, map/index synchronization, layers, selectors and browsing lifetime |
 | `AtlasEditors.lua` | Places/entrances, routes/waypoints, expeditions and connection pickers |
 | `AtlasReportUI.lua` | Persistent report selections, private-note opt-ins, expedition excerpts and preview |
-| `AzerothFieldbook.toc` | Load Atlas modules; register `AzerothFieldbookAtlasDB`; version 0.12.1 |
+| `Azeroth-Fieldbook-rework.toc` | Load Atlas modules; register `AzerothFieldbookAtlasDB`; version 0.12.1 |
 | `AzerothFieldbook.lua` | One additive initialization call after gathering and before future sections |
 | `FieldbookSections.lua` | Remove only Atlas's placeholder; retain the other four definitions verbatim |
 | `README.md`, `CHANGELOG.md`, `AGENTS.md`, `tests/ARCHITECTURE.md` | Current-version, feature, integration and ownership documentation |
@@ -739,7 +739,7 @@ when switched on during an in-flight legacy cleanup. Legacy cleanup remains
 available and can remove evidence relevant to a later return to traced fill.
 
 The native Filters menu gains Points, Labels, Zones, Merchants and Nodes under
-Azeroth Fieldbook. Integration extends `MENU_WORLD_MAP_TRACKING` through
+Azeroth Fieldbook Rework. Integration extends `MENU_WORLD_MAP_TRACKING` through
 `Menu.ModifyMenu`; the target client's [Blizzard menu source](https://github.com/Gethe/wow-ui-source/blob/bd2470aed543f72697a044e989285b6c83e63f73/Interface/AddOns/Blizzard_WorldMap/Blizzard_WorldMapTemplates.lua#L212)
 declares that tag. Registration handles delayed menu loading without replacing
 Blizzard's menu generator. Main-map survey filters become independent of Atlas

@@ -16,6 +16,6 @@ frame:SetScript("OnEvent", function(_, event, owner, action)
 end)
 SLASH_AZEROTHFIELDBOOKBLOCKED1 = "/afbblocked"
 SlashCmdList.AZEROTHFIELDBOOKBLOCKED = function()
-    print("Azeroth Fieldbook blocked actions (this session): " .. #rows)
+    print("Azeroth Fieldbook Rework blocked actions (this session): " .. #rows)
     for _, row in ipairs(rows) do print(row) end
 end

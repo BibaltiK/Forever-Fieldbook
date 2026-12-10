@@ -76,9 +76,9 @@ function ns.InitializeWorldMapJournalButtons(journal,shell)
         local shortcut=ownButtons[button]
         if not zone or not shortcut then return end
         GameTooltip:SetOwner(button,"ANCHOR_RIGHT")
-        GameTooltip:SetText("Azeroth Fieldbook • "..shell.sections[shortcut.section].definition.title)
+        GameTooltip:SetText("Azeroth Fieldbook Rework • "..shell.sections[shortcut.section].definition.title)
         if showingZone(shortcut,zone) then
-            GameTooltip:AddLine("Already showing "..zone..". Click to close Azeroth Fieldbook.",1,1,1,true)
+            GameTooltip:AddLine("Already showing "..zone..". Click to close Azeroth Fieldbook Rework.",1,1,1,true)
         else
             GameTooltip:AddLine("Click to see "..shortcut.subjects.." recorded in "..zone..".",1,1,1,true)
         end
