@@ -255,6 +255,14 @@ SLASH_AZEROTHFIELDBOOK2 = "/bestiary"
 SlashCmdList.AZEROTHFIELDBOOK = function(message)
     local command = message:lower():match("^%s*(.-)%s*$"):gsub("%s+", " ")
     if command=="backups" and ns.OpenFieldbookBackups then ns.OpenFieldbookBackups();return end
+    if (command=="lorever" or command=="lorever confirm") and ns.LoreverImport then
+        for _,line in ipairs(ns.LoreverImport.Run(command=="lorever confirm")) do say(line) end
+        return
+    end
+    if (command=="diary" or command=="diary confirm") and ns.DiaryImport then
+        for _,line in ipairs(ns.DiaryImport.RunAll(command=="diary confirm")) do say(line) end
+        return
+    end
     if not ST.db then return end
     if command == "wipe" or command == "reset" or command == "reset confirm" then
         ST.wipeDeadline = GetTime() + 60

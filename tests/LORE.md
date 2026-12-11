@@ -775,3 +775,52 @@ Add these to the later combined O3/O4/O8 acceptance batch:
   recorded sender remains visible, and blocked imports disable Accept.
 - [ ] With Lore and Bestiary open in turn, confirm the shared scope text near
   the top right and Lore capacity at lower left do not compete or overlap.
+
+## Lorever import
+
+Options → Data → **Lorever import** (or `/fieldbook lorever`) plans an import of
+Lorever's `LoreverDB` and writes nothing. **Import Lorever** (or
+`/fieldbook lorever confirm`) writes it. Run `/reload` afterwards.
+The import goes into the storage the Chronicle uses (`ns.SelectSectionStorage("lore")`):
+the account-wide archive when Lorekeeper's Chronicle is account-wide, otherwise
+this character's `ForeverFieldbookLoreDB`. `Forever-Fieldbook.toc` declares
+`SavedVariablesOptional: LoreverDB`, so the archive is readable with Lorever
+disabled after one login with it enabled.
+
+Rules, all covered by `tests/test_lore_lorever_import.py`:
+
+- Discoveries come only from Lorever characters whose name equals the importing
+  character's (`Name-` and `Name-Realm`). Other characters' keys are ignored.
+- Texts and found places are account-level in Lorever and go to the importing
+  character. Topics are skipped. Favourites, notes, Adventure Journal, flight
+  points, sightings, reports, rank and settings are not imported.
+- Entries come from the catalogue `Modules/Lore/LoreverCatalogue.lua`
+  (figure → person, region → landmark, book → writing). The catalogue holds
+  identifiers, kinds, English titles and categories only. Regenerate it with
+  `lua tests/build_lorever_catalogue.lua "<Lorever folder>" > Modules/Lore/LoreverCatalogue.lua`.
+  Localized names from Lorever's own `localNames` are used for display.
+- A title resolves to a catalogue entry only when exactly one non-topic entry
+  carries it (English title or any localized name). Ambiguous titles are not merged.
+- Each entry keeps `parts` (Lorever's discovered keys with their times) and
+  `importedFrom` (`lorever:<id>` or `lorever:text:<title>`). A repeat run matches
+  on `importedFrom`, then on a unique title and kind, and adds only what is missing.
+- Pages keep numeric order. Two Lorever titles for one writing (for example
+  English and German) are merged: identical copies are counted as duplicates,
+  differing text keeps the first in title order and is counted as a conflict.
+- Found places become `found-here` locations with origin `imported`, method
+  `observed`; coordinates are converted from percent (×100) and only kept when
+  a map ID is present.
+- Writes go to the active Chronicle storage, account-wide or character-specific,
+  as chosen in Options → Data. Changes apply after `/reload`.
+- Any failure restores a full deep copy of the archive. The dry run plans on a
+  copy, so it cannot write.
+
+Lorever data is never written. The import uses origin `imported` and does not
+change the schema number, so the existing backup and account-store checks are
+unaffected. Fieldbook builds older than this version keep such entries as
+invalid, preserved records.
+
+Live check, not yet performed: enable Lorever once, log in on the target character,
+run `/fieldbook lorever`, check the counts, run `/fieldbook lorever confirm`, `/reload`,
+then open the Chronicle and check a known figure, a writing with pages, a found
+place and a mail entry. Repeat `/fieldbook lorever confirm` and confirm no duplicates.

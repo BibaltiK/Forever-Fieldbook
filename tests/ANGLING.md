@@ -407,3 +407,21 @@ Acceptance checks again against current data. Nothing is written by preview.
   cumulative, mixed and conflicting reports; verify readability and scrolling
   in the narrow report panel with large payloads and supported text sizes.
   Confirm original attribution stays visible and blocked reports cannot accept.
+
+## WoW Forever Diary fish
+
+Options → Data → **WoW Forever Diary** (or `/fieldbook diary`, with `confirm` to write)
+imports the logged-in character's fish records (`WFDiaryChar.gather`, `k = "fish"`).
+
+- One observation per record, through `CreateAnglingJournal` and its own `Context` and
+  `RecordCatch` calls (method `observed`). Waters come from the diary's zone names and
+  map IDs. The observation token `wfdiary:<map>:<index>` makes a repeated import count nothing twice.
+- Items use the diary's `catch` table: a name that matches an entry gets its item ID
+  (`item:<id>`); other names stay name-identified in the diary's locale.
+- Records without an item name, a time, a zone name or a usable position are skipped.
+- The import runs once per storage (`store.diaryImport.angling`). A failed import restores
+  the store exactly.
+
+Tests: `python -B -X utf8 tests/test_diary_angling_import.py`. Live check, not yet performed:
+enable WoW Forever Diary, log in, `/fieldbook diary`, then `confirm`, `/reload`, and check
+the waters and the catch counts in the Almanac.

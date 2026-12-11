@@ -1,7 +1,7 @@
 local _,ns=...
 local Tr=ns.Tr
 -- Lore owns the selected archive. These utilities never select an account store.
-local L={SCHEMA=1,MAX_ENTRIES=2000,MAX_PAGES=256,MAX_PAGE_BYTES=131072,MAX_WORK_BYTES=4194304,
+local L={SCHEMA=1,MAX_PARTS=2000,MAX_ENTRIES=2000,MAX_PAGES=256,MAX_PAGE_BYTES=131072,MAX_WORK_BYTES=4194304,
     MAX_ARCHIVE_BYTES=33554432,MAX_PASSAGES=256,MAX_LOCATIONS=100,MAX_LINKS=100,MAX_TAGS=32,MAX_REPORTS=32}
 ns.Lore=L
 L.MAIL_ICON='Interface\\Icons\\INV_Letter_15'
@@ -18,7 +18,7 @@ function L.IsAutomatic(entry)
 end
 L.kinds={writing=Tr('Writings'),landmark=Tr('Landmarks'),person=Tr('People'),mystery=Tr('Mysteries')}
 local aliases={writings='writing',landmarks='landmark',people='person',mysteries='mystery'}
-local origins={captured=true,manual=true,reported=true}
+local origins={captured=true,manual=true,reported=true,imported=true}
 local natures={source=true,translation=true,observation=true,account=true,interpretation=true,annotation=true,paraphrase=true,rumour=true,theory=true}
 local methods={displayed=true,automatic=true,manual=true,reported=true,observed=true,transcribed=true,gossip=true,quest=true,dialogue=true}
 local meanings={['read-here']=true,['found-here']=true,landmark=true,observation=true,encounter=true,reported=true,mentioned=true}
@@ -206,14 +206,17 @@ local function tags(value)
     return out
 end
 local fieldLimits={title=200,sourceTitle=200,subtype=80,description=16000,notes=32000,theory=16000,nextStep=4000,
-    sourceName=200,sourceKind=80,locale=40,identity=200,captureReason=1000}
+    sourceName=200,sourceKind=80,locale=40,identity=200,captureReason=1000,importedFrom=200}
 local function fields(value,kind)
     if not plainTable(value) then return nil,Tr("Invalid entry fields.") end
     local out={kind=aliases[kind] or kind}
     if not L.kinds[out.kind] then return nil,Tr("Choose writings, landmarks, people or mysteries.") end
     for key,max in pairs(fieldLimits) do
-        if not L.Text(value[key] or '',max,key~='title') then return nil,string.format(Tr('Invalid or oversized %s.'),key) end
-        out[key]=value[key] or ''
+        -- Optional import link: absent on every archive entry that was not imported.
+        if key~='importedFrom' or value[key]~=nil then
+            if not L.Text(value[key] or '',max,key~='title') then return nil,string.format(Tr('Invalid or oversized %s.'),key) end
+            out[key]=value[key] or ''
+        end
     end
     out.tags=tags(value.tags);if not out.tags then return nil,Tr("Use at most 32 plain tags, each up to 80 bytes.") end
     if value.revisit~=nil and type(value.revisit)~='boolean' then return nil,Tr("Invalid revisit flag.") end
@@ -227,6 +230,18 @@ local function fields(value,kind)
         if value[key]~=nil then if not L.Integer(value[key],1,L.MAX_PAGES) then return nil,Tr("Invalid known page boundary.") end;out[key]=value[key] end
     end
     if out.firstPage and out.lastPage and out.lastPage<out.firstPage then return nil,Tr("Page boundaries are inconsistent.") end
+    return out
+end
+-- Lorever-style discovery parts of an imported entry: [part key] = time it was found.
+local function discoveredParts(values)
+    if values==nil then return {} end
+    if not plainTable(values) then return nil end
+    local out,count={},0
+    for key,at in pairs(values) do
+        if not L.Text(key,200) or not L.Integer(at,0,9999999999) then return nil end
+        out[key]=at;count=count+1
+        if count>L.MAX_PARTS then return nil end
+    end
     return out
 end
 local function reports(values)
@@ -287,6 +302,9 @@ function L.ValidateEntry(value,id)
         out.pages[key]=p;bytes=bytes+#p.raw
     end
     out.reports,err=reports(value.reports);if not out.reports then return nil,err end
+    if value.parts~=nil then
+        out.parts=discoveredParts(value.parts);if not out.parts then return nil,Tr("Invalid discovered parts.") end
+    end
     if bytesOf(out)>L.MAX_WORK_BYTES then return nil,Tr("Work exceeds 4 MiB; nothing was truncated.") end
     if value.variantOf~=nil then if not L.Text(value.variantOf,64) then return nil,Tr("Invalid variant identity.") end;out.variantOf=value.variantOf end
     return out

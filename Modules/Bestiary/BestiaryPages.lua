@@ -477,6 +477,30 @@ local function buildOptionsView(model,options,body,category)
         end
         function options:RefreshStorageScope() self:RefreshValues("storage") end
     end)
+    if ns.LoreverImport then
+        section("Data","Lorever import",function()
+            description("Imports this character's Lorever archive into Lorekeeper's Chronicle: writings, people, landmarks and found places. It goes into the Chronicle storage chosen above, account-wide or this character's. Preview writes nothing; a repeated import adds only what is missing. Enable Lorever once and log in so its data is loaded.",30)
+            button("loreverPreview","Preview import",30,118,180,function() options.showLoreverResult(ns.LoreverImport.Run(false)) end)
+            button("loreverImport","Import Lorever",222,118,180,function()
+                if StaticPopup_Show then StaticPopup_Show("AZEROTHFIELDBOOK_LOREVER_IMPORT") end
+            end)
+            local result=description("",160)
+            function options.showLoreverResult(lines) result:SetText(table.concat(lines,"\n")) end
+            ns.LoreverImport.onResult=options.showLoreverResult
+        end)
+    end
+    if ns.DiaryImport then
+        section("Data","WoW Forever Diary",function()
+            description("Imports this character's WoW Forever Diary herbs, fish, landmarks, traders and creatures into the Gatherer's Compendium, Angler's Almanac, Traveller's Atlas, Merchant's Ledger and Bestiary. Imported Bestiary kills count in the totals but earn no points. Each storage imports once. Enable WoW Forever Diary once, log in, then /reload before importing.",30)
+            button("diaryPreview","Preview import",30,118,180,function() options.showDiaryResult(ns.DiaryImport.RunAll(false)) end)
+            button("diaryImport","Import diary",222,118,180,function()
+                if StaticPopup_Show then StaticPopup_Show("AZEROTHFIELDBOOK_DIARY_IMPORT") end
+            end)
+            local result=description("",160)
+            function options.showDiaryResult(lines) result:SetText(table.concat(lines,"\n")) end
+            ns.DiaryImport.onResult=options.showDiaryResult
+        end)
+    end
     -- Backup windows opened from a Blizzard canvas share its strata so the
     -- player can interact with them above Settings.
     local function windowStrata()
@@ -572,6 +596,26 @@ function ns.CreateFieldbookOptions(journal,shell,callbacks)
                 end
                 callbacks.onReset()
                 model:Refresh()
+            end,
+            timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+        }
+        StaticPopupDialogs.AZEROTHFIELDBOOK_DIARY_IMPORT = {
+            text = Tr("Import this character's WoW Forever Diary herbs and fish now? Each storage imports them once; nothing is removed."),
+            button1 = YES, button2 = NO,
+            OnAccept = function()
+                if ns.InitializationBlocked or not ns.DiaryImport then return end
+                local lines = ns.DiaryImport.RunAll(true)
+                if ns.DiaryImport.onResult then ns.DiaryImport.onResult(lines) end
+            end,
+            timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+        }
+        StaticPopupDialogs.AZEROTHFIELDBOOK_LOREVER_IMPORT = {
+            text = Tr("Import this character's Lorever archive into the Chronicle now? Existing entries are merged and nothing is removed. Lorever's data stays unchanged."),
+            button1 = YES, button2 = NO,
+            OnAccept = function()
+                if ns.InitializationBlocked or not ns.LoreverImport then return end
+                local lines = ns.LoreverImport.Run(true)
+                if ns.LoreverImport.onResult then ns.LoreverImport.onResult(lines) end
             end,
             timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
         }

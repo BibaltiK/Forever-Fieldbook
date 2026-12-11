@@ -401,3 +401,14 @@ against current data; intervening captures can change the outcome.
   Check the summary and original observer/quote details remain readable and
   scrollable with large offering lists and supported text sizes. Toggle Attach
   after preview and verify a fresh preview is required before Accept.
+
+## WoW Forever Diary traders
+
+Options → Data → **WoW Forever Diary** (or `/fieldbook diary`, with `confirm`) records the
+logged-in character's diary traders as recorded contacts with the merchant role, through
+`Manual` and `Annotate`, and one sighting in the trader's zone (no coordinates). Existing
+contacts with the same name are not duplicated. Trade counts and NPC identities are not
+imported. Each storage imports once.
+
+Tests: `python -B -X utf8 tests/test_diary_ledger_import.py`. Live check, not yet performed:
+open the Merchant's Ledger after import and check the merchant role and zone.

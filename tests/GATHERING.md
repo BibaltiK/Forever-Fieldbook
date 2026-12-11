@@ -194,3 +194,24 @@ that the reporter’s underlying client behavior has been reproduced.
 
 Validation: all 46 tests in `test_gathering.py` pass under Lua 5.1 with pinned
 Lupa 2.8; `git diff --check` passes. Native client acceptance remains pending.
+
+## WoW Forever Diary herbs
+
+Options → Data → **WoW Forever Diary** (or `/fieldbook diary`, with `confirm`
+to write) imports the logged-in character's herb records from `WFDiaryChar.gather`
+into the Gatherer's Compendium storage that is active (account-wide or character-specific).
+
+- Only records with `k = "herb"`. Each record is one harvest: entries group by herb name;
+  `interactions` and `completed` count the harvests for a new entry; `firstSeen` and
+  `lastSeen` take the earliest and latest times.
+- Zone names come from `zoneMaps`; a map without a known zone name gives no location.
+  Positions are fractions of the map, stored as integer points (×10000) with the journal's key.
+- Existing entries keep their counts, note and reference; zones, locations, points and
+  times are merged. Map and point limits (64 maps, 256 points) apply.
+- Each storage imports once (`store.diaryImport.gathering`). A repeated run reports the
+  earlier import and writes nothing. A failed import restores the store exactly.
+- Fish records belong to the Angler's Almanac (see tests/ANGLING.md) and are not imported here.
+
+Tests: `python -B -X utf8 tests/test_diary_gathering_import.py`. Live check, not yet performed:
+enable WoW Forever Diary, log in, `/fieldbook diary`, then `confirm`, `/reload`, and check
+a herb's zones and map locations.

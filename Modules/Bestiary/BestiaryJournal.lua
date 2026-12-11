@@ -347,7 +347,10 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
     end
     function journal:GetKillReward(id)
         local entry = self.entries[id]
-        local kills = entry and math.max(0, math.floor(tonumber(entry.kills) or 0)) or 0
+        -- Kills imported from WoW Forever Diary count in the totals but earn no points.
+        local credit = ledger and ledger.credits and ledger.credits[id]
+        local imported = credit and math.max(0, math.floor(tonumber(credit.importedKills) or 0)) or 0
+        local kills = entry and math.max(0, math.floor(tonumber(entry.kills) or 0) - imported) or 0
         local multiplier = self:GetKnowledgeMultiplier(id)
         local points, star = 0, nil
         for _, milestone in ipairs(killMilestones) do

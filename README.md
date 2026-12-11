@@ -1,4 +1,4 @@
-# Forever Fieldbook 1.60.1-0.1.0 (Pre-1.0)
+# Forever Fieldbook 1.60.1-0.2.0 (Pre-1.0)
 
 Bestiary Options includes a master AFB tooltip switch (on by default) and separate
 spell observation/ID chat feedback (off by default). Player debuffs and Loss of
@@ -73,6 +73,28 @@ letter with its subject and sender. Look for the envelope in the Chronicle’s
 list of writings. A grey envelope on **Copy** means the text is already archived.
 Enable **Options → Journals → Lorekeeper’s Chronicle → Automatically record mail I open**
 to save letters as you open them. This option starts off.
+
+**Importing WoW Forever Diary.** Log in with WoW Forever Diary enabled and `/reload`.
+Then open **Options → Data → WoW Forever Diary** and use **Preview import** or **Import diary**;
+the command `/fieldbook diary` and `/fieldbook diary confirm` does the same. Herbs go to the
+Gatherer's Compendium, fish to the Angler's Almanac, landmarks to the Traveller's Atlas,
+traders to the Merchant's Ledger and creatures to the Bestiary. Imported Bestiary kills count in
+the totals but earn no points. Only the logged-in character's data is read. Each storage imports
+once. Annals, quests and statistics are not imported.
+
+**Importing Lorever.** Log in once with Lorever enabled and `/reload`, so its data
+is loaded. Then open **Options → Data → Lorever import**: **Preview import** shows
+what would change, **Import Lorever** asks for confirmation and writes it. The
+command `/fieldbook lorever` (preview) and `/fieldbook lorever confirm` (write)
+do the same.
+Only discoveries of the importing character are taken from Lorever (characters
+with the same name, any realm). Its texts, found places and the catalogued
+writings, persons and landmarks are added to this character's Chronicle, merged
+with existing entries of the same title. Topics are skipped. Lorever's data is
+never changed. A failed import is reverted completely. Run `/reload` afterwards.
+The import goes into the storage the Chronicle currently uses: account-wide when
+**Account-wide tracking** is on for Lorekeeper's Chronicle, otherwise this
+character's. Run `/reload` afterwards. See [tests/LORE.md](tests/LORE.md#lorever-import).
 
 Recognized world lore and predefined readable item tooltips show
 **[AFB] Chronicle: Unread** when no matching source text is stored, or

@@ -806,3 +806,15 @@ Layers or Sub-zones, drag brightness on Atlas, visit the other journal maps and
 both Locations windows, and confirm the same percentage and terrain brightness.
 Keep two maps open and confirm immediate synchronization; reload to check the
 saved value. Pan/zoom the map and confirm the slider stays below coordinates.
+
+## WoW Forever Diary landmarks
+
+Options → Data → **WoW Forever Diary** (or `/fieldbook diary`, with `confirm`) records the
+logged-in character's diary landmark events (`k = "landmark"`) as landmark places through
+`CreateAtlasJournal` and its `Save`. The name is the text after the last ": " of the event
+text; the map and position come from the event, the zone name from the diary's zone table.
+A place with the same name on the same map is not duplicated. The diary time becomes the
+creation time. Discovery notices are suppressed during the import. Each storage imports once.
+
+Tests: `python -B -X utf8 tests/test_diary_atlas_import.py`. Live check, not yet performed:
+read the landmark places after import on the same map.
