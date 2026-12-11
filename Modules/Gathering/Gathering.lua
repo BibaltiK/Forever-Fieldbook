@@ -1,4 +1,5 @@
 local _,ns=...
+local Tr=ns.Tr
 
 -- Gathering manifest: herbs, minerals and other gathered finds.
 local module=ns.RegisterModule("gathering",{
@@ -15,7 +16,7 @@ function module.initialize(ctx)
     controller.journal.onDiscovery=function(entry,title,location)
         local bestiary=ctx.services.bestiary
         if not bestiary or not bestiary:GetCreatureAnnouncement() then return end
-        local details=ns.GatheringKinds[entry.kind].title
+        local details=Tr(ns.GatheringKinds[entry.kind].title)
         if location then details=details.." • "..location end
         local section=ctx.shell.sections.gathering
         ctx.say("|cffffd100["..title.."]|r |cff80d0ff"..section.definition.title..":|r |cffffffff"..entry.name.."|r"

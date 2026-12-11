@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr=ns.Tr
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
 local U={};ns.AtlasUI=U
 local ui=ns.FieldbookUI
@@ -14,18 +15,18 @@ function U.DetailPaint(text,colour)
 end
 function U.ZoneMenu(parent,x,y,width,getMaps,onSelect,onCurrentZone)
     local button
-    button=U.MenuButton(parent,"Choose zone",x,y,width,function()
+    button=U.MenuButton(parent,Tr("Choose zone"),x,y,width,function()
         if not MenuUtil or type(MenuUtil.CreateContextMenu)~="function" then return end
         MenuUtil.CreateContextMenu(button,function(_,root)
             root:SetScrollMode(420)
-            if onCurrentZone then root:CreateButton("Current Zone",onCurrentZone);root:CreateDivider() end
+            if onCurrentZone then root:CreateButton(Tr("Current Zone"),onCurrentZone);root:CreateDivider() end
             local groups=ns.Atlas.MapMenuGroups(getMaps())
             for _,group in ipairs(groups) do
                 local submenu=root:CreateButton(ns.Atlas.Safe(group.name))
                 submenu:SetScrollMode(420)
                 if group.base then
                     local base=group.base
-                    submenu:CreateButton("View "..ns.Atlas.Safe(base.zone),function() onSelect(base.mapID,base.zone) end)
+                    submenu:CreateButton(Tr("View ")..ns.Atlas.Safe(base.zone),function() onSelect(base.mapID,base.zone) end)
                     submenu:CreateDivider()
                 end
                 for _,row in ipairs(group.rows) do
@@ -34,7 +35,7 @@ function U.ZoneMenu(parent,x,y,width,getMaps,onSelect,onCurrentZone)
                     end
                 end
             end
-            if #groups==0 then root:CreateTitle("No maps available") end
+            if #groups==0 then root:CreateTitle(Tr("No maps available")) end
         end)
     end)
     return button
@@ -123,7 +124,7 @@ function U.Tip(control,text)
     control:SetScript("OnEnter",function(self)
         if GameTooltip then
             GameTooltip:SetOwner(self,"ANCHOR_LEFT")
-            GameTooltip:SetText("Map layer")
+            GameTooltip:SetText(Tr("Map layer"))
             GameTooltip:AddLine(text,1,1,1,true)
             GameTooltip:Show()
         end
@@ -318,7 +319,7 @@ function U.Panel(parent,shell,title,back)
     paper:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png");paper:SetDesaturated(true)
     shell:AddBackgroundLayer(paper,0.17,0.17,0.17,true)
     p.title=U.Label(p,title,20,-18,720,"GameFontNormalLarge");p.title:SetWordWrap(false)
-    p.back=ui.Button(p,"Back",770,-12,90,back)
+    p.back=ui.Button(p,Tr("Back"),770,-12,90,back)
     p.message=ui.Label(p,"",20,-615,835,"GameFontHighlightSmall");p.message:SetWordWrap(true)
     p:SetScript("OnHide",function(self)
         for _,control in ipairs(self.inputs or {}) do control:ClearFocus() end

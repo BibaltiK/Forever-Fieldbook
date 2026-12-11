@@ -11,6 +11,7 @@ from lupa.lua51 import LuaRuntime
 lua = LuaRuntime(unpack_returned_tuples=True)
 lua.execute("ns={}; function eq(a,b,label) assert(a==b,(label or '')..': '..tostring(a)..' ~= '..tostring(b)) end")
 for name in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryJournal.lua', 'Tracking.lua', 'Sharing.lua']:
+    lua.execute(lua_path('Locale.lua').read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
     lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
 lua.execute(r'''
 function character(kills, ability, level, zone)

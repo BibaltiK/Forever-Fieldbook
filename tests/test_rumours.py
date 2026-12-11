@@ -14,6 +14,7 @@ function eq(a,b,label) assert(a==b,(label or '')..': '..tostring(a)..' ~= '..tos
 C_Spell={GetSpellName=function(id) if id==133 then return 'Fireball' end end}
 ''')
 for name in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryJournal.lua']:
+    lua.execute(lua_path('Locale.lua').read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
     lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
 
 lua.execute(r'''

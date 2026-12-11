@@ -22,6 +22,7 @@ def journal():
         }
     ''')
     for file in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryJournal.lua']:
+        lua.execute(lua_path('Locale.lua').read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
         lua.execute(lua_path(file).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
     lua.execute(r'''
         journal=ns.CreateBestiaryJournal(db,function() end)

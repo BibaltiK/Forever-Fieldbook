@@ -23,6 +23,7 @@ def client():
         function open(db,store) return ns.CreateBestiaryJournal(db,identify,store) end
     ''')
     for filename in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryBackups.lua', 'BestiaryJournal.lua', 'Tracking.lua']:
+        lua.execute(lua_path('Locale.lua').read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
         lua.execute(lua_path(filename).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
     return lua
 

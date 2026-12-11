@@ -1,4 +1,5 @@
 local _,ns=...
+local Tr=ns.Tr
 local A={SCHEMA=1,MAX_POINTS=256};ns.Annals=A
 function A.Public(v) return not (issecretvalue and issecretvalue(v)) end
 function A.Int(v,lo,hi) return A.Public(v) and type(v)=='number' and v==math.floor(v) and v>=lo and v<=hi end
@@ -135,7 +136,7 @@ function ns.CreateAnnalsJournal(saved)
     end
     local j={db=db,readOnly=readOnly,revision=0,events={},days={},dayOrder={}}
     function j:StorageStatus(checkpoint)
-        if self.readOnly then return 'Archive: read-only','Saved data is unsupported; archive usage is unavailable. Original data is preserved.' end
+        if self.readOnly then return Tr('Archive: read-only'),Tr('Saved data is unsupported; archive usage is unavailable. Original data is preserved.') end
         -- Estimate a readable Lua SavedVariables representation, including keys,
         -- escaped strings and table formatting. Never serialize or alter the store.
         local active={}
@@ -155,7 +156,7 @@ function ns.CreateAnnalsJournal(saved)
             active[value]=nil;return bytes
         end
         local bytes=size(db,0)
-        if not bytes then return 'Archive: usage unavailable','The Annals store contains data that cannot be estimated. Original data is preserved.' end
+        if not bytes then return Tr('Archive: usage unavailable'),Tr('The Annals store contains data that cannot be estimated. Original data is preserved.') end
         local points,payload=0,0
         for _,segment in ipairs(db.segments) do
             if checkpoint then checkpoint() end
@@ -163,8 +164,8 @@ function ns.CreateAnnalsJournal(saved)
                 payload=payload+#segment.data;points=points+math.floor(#segment.data/9)
             end
         end
-        return string.format('Archive: ~%.2f MiB',bytes/1048576),
-            string.format('%d estimated saved-data bytes\n%d event records • %d journey segments\n%d encoded points • %d trail payload bytes\nIncludes events, trail headers, quest tracking and settings for this character. No Annals archive size cap. Estimated Lua formatting; actual SavedVariables file size and memory usage differ.',bytes,#db.events,#db.segments,points,payload)
+        return string.format(Tr('Archive: ~%.2f MiB'),bytes/1048576),
+            string.format(Tr('%d estimated saved-data bytes\n%d event records • %d journey segments\n%d encoded points • %d trail payload bytes\nIncludes events, trail headers, quest tracking and settings for this character. No Annals archive size cap. Estimated Lua formatting; actual SavedVariables file size and memory usage differ.'),bytes,#db.events,#db.segments,points,payload)
     end
     function j:Sequence()
         if self.readOnly or ns.InitializationBlocked then return end
@@ -236,14 +237,14 @@ function ns.CreateAnnalsJournal(saved)
                 local e=row.event
                 local reason
                 if e.kind=='login' then
-                    if openSession then reason='No logout recorded between logins' end
+                    if openSession then reason=Tr('No logout recorded between logins') end
                     openSession=true
                 elseif e.kind=='logout' then openSession=false end
                 if e.level and (not highestLevel or e.level>highestLevel) then
                     if highestLevel then
                         for level=highestLevel+1,e.level do
                             if not reached[level] then
-                                local missing='No level-up recorded for level '..level
+                                local missing=Tr('No level-up recorded for level ')..level
                                 reason=reason and reason..'. '..missing or missing
                                 break
                             end

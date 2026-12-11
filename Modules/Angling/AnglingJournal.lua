@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr=ns.Tr
 
 -- Fishing facts have their own lifetime. Never put them in the Bestiary root.
 local A={SCHEMA=1,HISTORY_LIMIT=200,SESSION_LIMIT=32,RECENT_LIMIT=256}
@@ -7,8 +8,8 @@ for _,key in ipairs({"Public","Read","Text","Safe","Integer","Number","Copy","Ar
     A[key]=ns.Atlas[key] -- stateless, already exposed helpers; no Atlas journal is created
 end
 A.CurrentLocation=ns.Atlas.CurrentLocation
-A.SourceLabels={pool="Identified pool",open="Open water",unclassified="Unclassified water"}
-A.VISION="Record fish and other catches alongside the waters and fishing spots where they were found. Build a personal catch history and share useful findings with other anglers."
+A.SourceLabels={pool=Tr("Identified pool"),open=Tr("Open water"),unclassified=Tr("Unclassified water")}
+A.VISION=Tr("Record fish and other catches alongside the waters and fishing spots where they were found. Build a personal catch history and share useful findings with other anglers.")
 function A.Key(...)
     local parts={};for i=1,select("#",...) do local v=tostring(select(i,...) or "");parts[i]=#v..":"..v end
     return table.concat(parts)
@@ -35,9 +36,9 @@ function A.Location(p)
 end
 function A.WaterKey(p) return A.Key(p.mapID,p.zone,p.subzone) end
 function A.PositionLabel(p)
-    if not A.Position(p) then return "Position unknown" end
-    local labels={player="Player fishing position (approximate)",exact="Observed pool position",approximate="Player-placed approximate position"}
-    return (labels[p.precision] or "Approximate position")..string.format(": %.2f, %.2f",p.x/100,p.y/100)
+    if not A.Position(p) then return Tr("Position unknown") end
+    local labels={player=Tr("Player fishing position (approximate)"),exact=Tr("Observed pool position"),approximate=Tr("Player-placed approximate position")}
+    return (labels[p.precision] or Tr("Approximate position"))..string.format(Tr(": %.2f, %.2f"),p.x/100,p.y/100)
 end
 function A.Skill(value)
     local out={}
@@ -262,7 +263,7 @@ function ns.CreateAnglingJournal(saved)
         return e and A.Copy(e.origin)
     end
     function j:Ensure(kind,input,method,stamp)
-        if self.readOnly then return nil,"Newer Almanac schema: read-only." end
+        if self.readOnly then return nil,Tr("Newer Almanac schema: read-only.") end
         stamp=stamp or A.Now()
         local store,keys,key,name
         if kind=="water" then
@@ -273,7 +274,7 @@ function ns.CreateAnglingJournal(saved)
         elseif kind=="item" then
             store,keys=db.items,db.itemKeys;key=itemIdentity(input);name=A.Name(input.name) or (input.itemID and "Item #"..input.itemID)
         end
-        if not key or not name then return nil,"A readable name or item ID is required." end
+        if not key or not name then return nil,Tr("A readable name or item ID is required.") end
         local id=keys[key];local e=id and store[id]
         if not e then
             id=self:ID(kind);e={id=id,kind=kind,name=name,note="",favourite=false,claims={}}
@@ -290,8 +291,8 @@ function ns.CreateAnglingJournal(saved)
         return e
     end
     function j:Remember(input)
-        if self.readOnly then return nil,"Newer Almanac schema: read-only." end
-        local name=A.Name(input.name);if not name then return nil,"Give this spot a name." end
+        if self.readOnly then return nil,Tr("Newer Almanac schema: read-only.") end
+        local name=A.Name(input.name);if not name then return nil,Tr("Give this spot a name.") end
         local p=A.Location(input.location);local stamp=A.Now()
         local water=self:Ensure("water",p,"recorded",stamp)
         local pool
@@ -307,7 +308,7 @@ function ns.CreateAnglingJournal(saved)
         e.note=A.Text(input.note,4000,true) and input.note or e.note
         if not e.origin then e.origin=newOrigin(db,e.id,"recorded",A.Player()) end
         touch(e,stamp,"recorded")
-        self:Log("Recorded",(pool and "Recorded pool sighting: " or "Remembered spot: ")..e.name.." — "..water.name)
+        self:Log("Recorded",string.format(pool and Tr("Recorded pool sighting: %s — %s") or Tr("Remembered spot: %s — %s"),e.name,water.name))
         if ns.RecordFieldbookDiscovery then ns.RecordFieldbookDiscovery("angling",e,self) end
         self:Changed();return e
     end
@@ -328,11 +329,11 @@ function ns.CreateAnglingJournal(saved)
                 waterID=water.id,mapID=p.mapID,zone=p.zone,subzone=p.subzone,precision="unknown",
                 note="",favourite=false,claims={},hover=true}
             db.spots[id]=e;db.hoverKeys[hoverKey]=id
-            self:Log("Discovery","Pool type seen: "..pool.name.." — "..p.zone..". Exact position unknown.")
+            self:Log("Discovery",string.format(Tr("Pool type seen: %s — %s. Exact position unknown."),pool.name,p.zone))
         end
         if e.removed then
             e.removed=nil
-            self:Log("Discovery","Pool sighting rediscovered: "..e.name.." — "..p.zone..".")
+            self:Log("Discovery",string.format(Tr("Pool sighting rediscovered: %s — %s."),e.name,p.zone))
             self:Changed()
         end
         if not e.origin then e.origin=newOrigin(db,e.id,"observed",A.Player()) end
@@ -342,51 +343,53 @@ function ns.CreateAnglingJournal(saved)
     end
     function j:SetPoolRemoved(id,removed)
         local e=db.pools[id]
-        if self.readOnly or not e then return nil,"Select a pool type first." end
+        if self.readOnly or not e then return nil,Tr("Select a pool type first.") end
         if (e.removed==true)==(removed==true) then return true end
         e.removed=removed==true or nil
-        self:Log("Correction",(e.removed and "Removed pool type: " or "Restored pool type: ")..e.name..". Catch history retained.")
+        self:Log("Correction",string.format(e.removed and Tr("Removed pool type: %s. Catch history retained.") or Tr("Restored pool type: %s. Catch history retained."),e.name))
         self:Changed();return true
     end
     function j:SetSightingRemoved(id,removed)
         local e=db.spots[id]
-        if self.readOnly or not e then return nil,"Select a remembered spot first." end
+        if self.readOnly or not e then return nil,Tr("Select a remembered spot first.") end
         if (e.removed==true)==(removed==true) then return true end
         e.removed=removed==true or nil
-        self:Log("Correction",(e.removed and "Removed " or "Restored ")..(e.poolID and "sighting: " or "spot: ")..e.name.." — "..e.zone..". Catch history retained.")
+        local text=e.poolID and (e.removed and Tr("Removed sighting: %s — %s. Catch history retained.") or Tr("Restored sighting: %s — %s. Catch history retained."))
+            or (e.removed and Tr("Removed spot: %s — %s. Catch history retained.") or Tr("Restored spot: %s — %s. Catch history retained."))
+        self:Log("Correction",string.format(text,e.name,e.zone))
         self:Changed();return true
     end
     function j:SetEntryRemoved(id,removed)
         local e=self:Get(id)
-        if self.readOnly or not e then return nil,"Record unavailable or read-only." end
+        if self.readOnly or not e then return nil,Tr("Record unavailable or read-only.") end
         if e.kind=="pool" then return self:SetPoolRemoved(id,removed) end
         if e.kind=="spot" then return self:SetSightingRemoved(id,removed) end
         if (e.removed==true)==(removed==true) then return true end
         e.removed=removed==true or nil
-        self:Log("Correction",(e.removed and "Removed " or "Restored ")..e.name..". Catch history retained.")
+        self:Log("Correction",string.format(e.removed and Tr("Removed %s. Catch history retained.") or Tr("Restored %s. Catch history retained."),e.name))
         self:Changed();return true
     end
     function j:HideWaterPosition(id)
         local e=db.waters[id]
         if self.readOnly or not e or e.mapPositionHidden then return end
         e.mapPositionHidden=true
-        self:Log("Correction","Removed fishing position marker: "..e.name..". Catch history retained; a new catch can show a new position.")
+        self:Log("Correction",string.format(Tr("Removed fishing position marker: %s. Catch history retained; a new catch can show a new position."),e.name))
         self:Changed();return true
     end
     function j:Edit(id,name,note,favourite)
         local e=self:Get(id)
-        if self.readOnly or not e then return nil,"Record unavailable or read-only." end
-        if not A.Text(note,4000,true) then return nil,"Notes must be plain text (up to 4,000 bytes)." end
+        if self.readOnly or not e then return nil,Tr("Record unavailable or read-only.") end
+        if not A.Text(note,4000,true) then return nil,Tr("Notes must be plain text (up to 4,000 bytes).") end
         local changed=e.note~=note or e.favourite~=(favourite==true) or (e.kind=="spot" and e.name~=name)
-        if e.kind=="spot" then if not A.Name(name) then return nil,"Give the spot a name." end;e.name=A.Name(name) end
+        if e.kind=="spot" then if not A.Name(name) then return nil,Tr("Give the spot a name.") end;e.name=A.Name(name) end
         e.note=note;e.favourite=favourite==true;e.noteUpdated=A.Now()
-        if changed then self:Log("Notes","Updated notes or preferences: "..e.name) end
+        if changed then self:Log("Notes",string.format(Tr("Updated notes or preferences: %s"),e.name)) end
         self:Changed();return true
     end
     function j:MergeSpots(fromID,intoID)
         local from,into=db.spots[fromID],db.spots[intoID]
         if self.readOnly or not from or not into or from.removed or into.removed or from==into or from.waterID~=into.waterID or from.poolID~=into.poolID then
-            return nil,"Choose two spots in the same waters with the same pool association."
+            return nil,Tr("Choose two spots in the same waters with the same pool association.")
         end
         -- Archive the original, including its position/notes and claim provenance.
         -- Aggregates retain separate identities; only their spot reference moves.
@@ -404,7 +407,7 @@ function ns.CreateAnglingJournal(saved)
         into.favourite=into.favourite or from.favourite
         for key,id in pairs(db.hoverKeys) do if id==fromID then db.hoverKeys[key]=intoID end end
         db.spots[fromID]=nil;reindexAggregates()
-        self:Log("Correction","Merged spot: "..from.name.." into "..into.name..". Original notes and history retained.")
+        self:Log("Correction",string.format(Tr("Merged spot: %s into %s. Original notes and history retained."),from.name,into.name))
         self:Changed();return into
     end
     function j:Context(location,assignment,method,skill)
@@ -421,7 +424,7 @@ function ns.CreateAnglingJournal(saved)
         return c
     end
     function j:RecordCatch(token,context,items)
-        if self.readOnly or ns.InitializationBlocked then return nil,"Almanac is read-only." end
+        if self.readOnly or ns.InitializationBlocked then return nil,Tr("Almanac is read-only.") end
         if type(context)=="table" then
             context.contributor=A.Key(A.Player(),db.captureOrigin or db.origin)
             for _=1,64 do
@@ -433,29 +436,29 @@ function ns.CreateAnglingJournal(saved)
         if not A.Text(token,200) or type(context)~="table" or not db.waters[context.waterID]
             or not A.SourceLabels[context.source] or not (context.method=="observed" or context.method=="recorded")
             or (context.source=="pool" and not db.pools[context.poolID]) or not A.Array(items,50) or #items==0 then
-            return nil,"Invalid fishing observation."
+            return nil,Tr("Invalid fishing observation.")
         end
         if (context.source=="unclassified" and context.association~="unknown")
             or (context.source~="unclassified" and context.association~="assigned" and context.association~="observed")
-            or (context.source~="pool" and context.poolID~=nil) then return nil,"Invalid source evidence." end
+            or (context.source~="pool" and context.poolID~=nil) then return nil,Tr("Invalid source evidence.") end
         if context.spotID then
             local spot=db.spots[context.spotID]
-            if not spot or spot.waterID~=context.waterID or (spot.poolID and spot.poolID~=context.poolID) then return nil,"Invalid spot association." end
+            if not spot or spot.waterID~=context.waterID or (spot.poolID and spot.poolID~=context.poolID) then return nil,Tr("Invalid spot association.") end
         end
         local quantities,info={},{}
         for _,item in ipairs(items) do
             local key=type(item)=="table" and itemIdentity(item)
-            if not key or not A.Integer(item.quantity,1,1000000) then return nil,"Invalid caught item or quantity." end
+            if not key or not A.Integer(item.quantity,1,1000000) then return nil,Tr("Invalid caught item or quantity.") end
             quantities[key]=(quantities[key] or 0)+item.quantity;info[key]=item
         end
         local ledger=db.recent[token];local stamp=context.at or A.Now()
-        if not A.Integer(stamp,0,9999999999) then return nil,"Invalid observation time." end
+        if not A.Integer(stamp,0,9999999999) then return nil,Tr("Invalid observation time.") end
         local aggregate
         if ledger then
             aggregate=db.aggregates[ledger.aggregateID]
-            if not aggregate then return nil,"Observation reference unavailable." end
+            if not aggregate then return nil,Tr("Observation reference unavailable.") end
             for _,key in ipairs({"waterID","source","poolID","spotID","association","method"}) do
-                if aggregate[key]~=context[key] then return nil,"Conflicting duplicate observation." end
+                if aggregate[key]~=context[key] then return nil,Tr("Conflicting duplicate observation.") end
             end
         else
             local key=aggregateKey(context)
@@ -511,16 +514,16 @@ function ns.CreateAnglingJournal(saved)
             local parts={}
             for key,quantity in pairs(ledger.items) do
                 local item=db.items[db.itemKeys[key]]
-                parts[#parts+1]=(item and item.name or "Unknown item").." ×"..quantity
+                parts[#parts+1]=string.format(Tr("%s ×%s"),item and item.name or Tr("Unknown item"),quantity)
             end
             table.sort(parts);local count=#parts
             while #parts>10 do table.remove(parts) end
-            if count>10 then parts[#parts+1]="and "..(count-10).." other items" end
+            if count>10 then parts[#parts+1]=string.format(Tr("and %d other items"),count-10) end
             local water=db.waters[context.waterID];local pool=db.pools[context.poolID]
             self:Log(context.method=="recorded" and "Manual catch" or "Catch",
-                (context.method=="recorded" and "Player-recorded catch" or "Fishing catch").." — "..water.name.."\n"..
-                table.concat(parts,", ").."\n"..A.SourceLabels[context.source]..(pool and ": "..pool.name or "")..
-                (context.association=="assigned" and " (player assigned)" or ""),"catch:"..token,stamp)
+                string.format(Tr("%s — %s\n%s\n%s%s"),context.method=="recorded" and Tr("Player-recorded catch") or Tr("Fishing catch"),water.name,
+                table.concat(parts,", "),A.SourceLabels[context.source]..(pool and ": "..pool.name or ""),
+                context.association=="assigned" and Tr(" (player assigned)") or ""),"catch:"..token,stamp)
             self:Changed()
         end
         return aggregate,changed

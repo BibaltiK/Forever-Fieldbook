@@ -1,4 +1,5 @@
 local addonName,ns=...
+local Tr=ns.Tr
 
 -- Whole saves, not report projections. Keep unknown fields, private text, raw
 -- preserved records and identity maps. Never evaluate imported text as Lua.
@@ -34,7 +35,9 @@ local sections={gathering=3,atlas=4,angling=5,ledger=6,treasure=7,lore=8}
 local rootSet={};for _,name in ipairs(B.roots) do rootSet[name]=true end
 local function public(v) return not (issecretvalue and issecretvalue(v)) end
 local function plain(v) return public(v) and type(v)=="table" and getmetatable(v)==nil end
-local function need(ok,message) if not ok then error(message,0) end end
+local function need(ok,message,...)
+    if not ok then error(select("#",...)>0 and string.format(Tr(message),...) or Tr(message),0) end
+end
 local function integer(v,low,high) return type(v)=="number" and v>=low and v<=high and v==math.floor(v) end
 local function read(fn,...)
     if type(fn)~="function" then return end
@@ -166,7 +169,7 @@ local function attempt(fn,...)
     local ok,value=pcall(fn,...)
     if ok then return value end
     -- Only our literal diagnostics leave this boundary, never arbitrary payloads.
-    return nil,type(value)=="string" and value:sub(1,220) or "Backup validation failed."
+    return nil,type(value)=="string" and value:sub(1,220) or Tr("Backup validation failed.")
 end
 function B.Encode(snapshot)
     return attempt(function()
@@ -213,7 +216,7 @@ local collections={
     treasure={"kinds","encounters","state"},lore={"entries","state","aliases"},
 }
 local function tables(root,names)
-    for _,name in ipairs(names) do need(root[name]==nil or plain(root[name]),"Malformed saved collection: "..name..".") end
+    for _,name in ipairs(names) do need(root[name]==nil or plain(root[name]),"Malformed saved collection: %s.",name) end
 end
 local function bestiary(root)
     if root.bestiary==nil then return end
@@ -249,13 +252,13 @@ local function bestiary(root)
     end
 end
 local function section(key,value)
-    need(plain(value) and (value.schema==nil or integer(value.schema,0,1)),"Unsupported "..key.." saved schema. Keep the raw export for recovery with a compatible addon.")
+    need(plain(value) and (value.schema==nil or integer(value.schema,0,1)),"Unsupported %s saved schema. Keep the raw export for recovery with a compatible addon.",key)
     tables(value,collections[key])
     for _,field in ipairs({"serial","nextID","referenceSerial"}) do
-        need(value[field]==nil or integer(value[field],0,999999999),"Invalid "..key.." identity counter.")
+        need(value[field]==nil or integer(value[field],0,999999999),"Invalid %s identity counter.",key)
     end
     for _,field in ipairs({"origin","referenceOrigin","captureOrigin","contactOrigin","archiveID","exportOrigin","idPrefix"}) do
-        need(value[field]==nil or label(value[field]),"Invalid "..key.." identity namespace.")
+        need(value[field]==nil or label(value[field]),"Invalid %s identity namespace.",key)
     end
     -- Lore/Treasure deliberately retain invalid records outside their active
     -- views. Do not feed them through report validators or discard quarantine.
@@ -263,8 +266,8 @@ local function section(key,value)
     local maps=({gathering={"entries"},atlas={"records","expeditions"},
         angling={"waters","spots","pools","items","aggregates","reported","merged","claims","reportOrigins"},ledger={"contacts"}})[key]
     for _,field in ipairs(maps) do for id,e in pairs(value[field] or {}) do
-        need(type(id)=="string" and plain(e),"Invalid "..key.." record.")
-        if field~="claims" and field~="reportOrigins" then need(e.id==nil or e.id==id,"Inconsistent "..key.." record identity.") end
+        need(type(id)=="string" and plain(e),"Invalid %s record.",key)
+        if field~="claims" and field~="reportOrigins" then need(e.id==nil or e.id==id,"Inconsistent %s record identity.",key) end
     end end
     if key=="gathering" then
         for id,e in pairs(value.entries or {}) do
@@ -389,35 +392,35 @@ end
 local function archive()
     local a=ForeverFieldbookBackupDB
     if a==nil then return {version=1,saved={}} end
-    if not plain(a) or a.version~=1 or not plain(a.saved) then return nil,"The backup archive is unsupported; its data was left untouched. Use an external SavedVariables copy." end
+    if not plain(a) or a.version~=1 or not plain(a.saved) then return nil,Tr("The backup archive is unsupported; its data was left untouched. Use an external SavedVariables copy.") end
     local n=0
     for k,v in pairs(a.saved) do
-        if not integer(k,1,B.MAX_SAVED) or type(v)~="string" then return nil,"Malformed backup archive; nothing was changed." end
+        if not integer(k,1,B.MAX_SAVED) or type(v)~="string" then return nil,Tr("Malformed backup archive; nothing was changed.") end
         n=n+1
     end
-    for i=1,n do if a.saved[i]==nil then return nil,"Incomplete backup archive; nothing was changed." end end
-    for _,key in ipairs({"recovery","pending"}) do if a[key]~=nil and type(a[key])~="string" then return nil,"Malformed backup archive; nothing was changed." end end
+    for i=1,n do if a.saved[i]==nil then return nil,Tr("Incomplete backup archive; nothing was changed.") end end
+    for _,key in ipairs({"recovery","pending"}) do if a[key]~=nil and type(a[key])~="string" then return nil,Tr("Malformed backup archive; nothing was changed.") end end
     return a
 end
 B.GetArchive=archive
 local prepare
 function B.Create()
     local a,err=archive();if not a then return nil,err end
-    if a.pending then return nil,"A restore is awaiting /reload. No new backup was saved." end
+    if a.pending then return nil,Tr("A restore is awaiting /reload. No new backup was saved.") end
     local text,reason=B.Capture();if not text then return nil,reason end
     local saved={text};for i=1,math.min(#a.saved,B.MAX_SAVED-1) do saved[#saved+1]=a.saved[i] end
     a.saved=saved;ForeverFieldbookBackupDB=a
     return text
 end
 function B.RequestRestore(text)
-    if InCombatLockdown and read(InCombatLockdown)~=false then return nil,"Restore outside combat." end
+    if InCombatLockdown and read(InCombatLockdown)~=false then return nil,Tr("Restore outside combat.") end
     local a,err=archive();if not a then return nil,err end
-    if a.pending then return nil,"A restore is already awaiting /reload." end
+    if a.pending then return nil,Tr("A restore is already awaiting /reload.") end
     local snapshot,reason=B.Decode(text);if not snapshot then return nil,reason end
     local ok,why=B.CanRestore(snapshot);if not ok then return nil,why end
     local ready,problem=attempt(prepare,snapshot);if not ready then return nil,problem end
     local recovery,failure=B.Capture()
-    if not recovery then return nil,"Could not save a recovery copy. "..failure end
+    if not recovery then return nil,string.format(Tr("Could not save a recovery copy. %s"),failure) end
     -- No live roots are replaced in this namespace. A fresh load consumes this
     -- request before any migration, journal, UI or capture initialization.
     a.recovery=recovery;a.pending=text;ForeverFieldbookBackupDB=a
@@ -541,7 +544,7 @@ function B.ApplyPending()
         need(not ns.InitializationBlocked,"A fresh /reload is required before applying this restore.")
         local snapshot,reason=B.Decode(a.pending);need(snapshot,reason)
         local ok,why=B.CanRestore(snapshot);need(ok,why)
-        local recovery,failure=B.Capture();need(recovery,"Recovery capture failed: "..(failure or ""))
+        local recovery,failure=B.Capture();need(recovery,"Recovery capture failed: %s",failure or "")
         prepare(snapshot)
         -- Old archives preserve Annals, but startup must operate on a detached
         -- literal copy so a later failure cannot consume original pending work.
@@ -602,14 +605,14 @@ function B.AddPart(session,text)
     end)
 end
 function B.Summary(snapshot)
-    local lines={"Fieldbook journals: account data + "..snapshot.owner.name.."'s retained character data.",
-        "Created "..(read(date,"%d %b %Y, %H:%M:%S",snapshot.created) or tostring(snapshot.created)).." • addon "..snapshot.addonVersion}
+    local lines={string.format(Tr("Fieldbook journals: account data + %s's retained character data."),snapshot.owner.name),
+        string.format(Tr("Created %s • addon %s"),read(date,"%d %b %Y, %H:%M:%S",snapshot.created) or tostring(snapshot.created),snapshot.addonVersion)}
     local function count(v) local n=0;if plain(v) then for _ in pairs(v) do n=n+1 end end;return n end
     local main,account=snapshot.stores[B.roots[1]],snapshot.stores[B.roots[2]]
     local function store(root,key) return plain(root) and root[key] or nil end
     local function entries(root,field) return count(store(root,field)) end
-    lines[#lines+1]="Account / character saved records (including preserved records):"
-    lines[#lines+1]="Bestiary: "..entries(store(account,"bestiary"),"entries").." / "..entries(store(main,"bestiary"),"entries")
+    lines[#lines+1]=Tr("Account / character saved records (including preserved records):")
+    lines[#lines+1]=string.format(Tr("Bestiary: %s / %s"),entries(store(account,"bestiary"),"entries"),entries(store(main,"bestiary"),"entries"))
     for _,spec in ipairs({{"gathering","Gatherer's Compendium",{"entries"}},{"atlas","Traveller's Atlas",{"records","expeditions"}},
         {"angling","Angler's Almanac",{"waters","pools","items","spots","merged","aggregates","reported"}},
         {"ledger","Merchant's Ledger",{"contacts"}},{"treasure","Treasure Journal",{"kinds","encounters"}},
@@ -619,10 +622,10 @@ function B.Summary(snapshot)
             shared=shared+entries(store(store(account,"sections"),spec[1]),field)
             personal=personal+entries(snapshot.stores[B.roots[sections[spec[1]]]],field)
         end
-        lines[#lines+1]=spec[2]..": "..shared.." / "..personal
+        lines[#lines+1]=string.format(Tr("%s: %s / %s"),Tr(spec[2]),shared,personal)
     end
     local annals=snapshot.stores.ForeverFieldbookAnnalsDB
-    lines[#lines+1]=snapshot.present.ForeverFieldbookAnnalsDB==nil and "Annals: absent from this older backup; existing history will be preserved."
-        or ("Adventurer's Annals (character only): "..entries(annals,"events").." events / "..entries(annals,"segments").." trail segments")
+    lines[#lines+1]=snapshot.present.ForeverFieldbookAnnalsDB==nil and Tr("Annals: absent from this older backup; existing history will be preserved.")
+        or string.format(Tr("Adventurer's Annals (character only): %s events / %s trail segments"),entries(annals,"events"),entries(annals,"segments"))
     return table.concat(lines,"\n")
 end

@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr=ns.Tr
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
 local A=ns.Atlas
 local S={MAX_MAPS=256,MAX_AREAS=128,GRID=64,MAX_TRIANGLES=3000,SPACING_YARDS=10,DEFAULT_LABEL_SIZE=4}
@@ -415,23 +416,23 @@ function S.Attach(j)
         return record({kind="interior",mapID=id,name=name,x=x,y=y},index)
     end
     function s:RecordPoint()
-        if j.readOnly then return false,"Atlas recording is unavailable." end
-        if deadOrGhost() then self:Reset();return false,"Atlas survey points are paused while dead or a ghost." end
+        if j.readOnly then return false,Tr("Atlas recording is unavailable.") end
+        if deadOrGhost() then self:Reset();return false,Tr("Atlas survey points are paused while dead or a ghost.") end
         local name=A.Read(GetSubZoneText)
         if name=="" then name=A.Read(GetRealZoneText) end
         local id=A.Read(C_Map and C_Map.GetBestMapForUnit,"player")
         local p=A.Integer(id,1,2147483647) and A.Read(C_Map and C_Map.GetPlayerMapPosition,id,"player")
         if not A.Text(name,160) or type(p)~="table" or not A.Number(p.x,0,1) or not A.Number(p.y,0,1)
-            or (p.x==0 and p.y==0) then return false,"Current Atlas position is unavailable." end
+            or (p.x==0 and p.y==0) then return false,Tr("Current Atlas position is unavailable.") end
         local index=self:Index(id,true)
-        if not index.ready then return false,"Atlas points are still loading; try again shortly." end
-        if not index.width then return false,"Map dimensions are unavailable; cannot verify 15-yard spacing." end
+        if not index.ready then return false,Tr("Atlas points are still loading; try again shortly.") end
+        if not index.width then return false,Tr("Map dimensions are unavailable; cannot verify 15-yard spacing.") end
         local row={kind="interior",manual=true,mapID=id,name=name,
             x=math.floor(p.x*10000+0.5),y=math.floor(p.y*10000+0.5)}
-        if spatial(index,row,false,true,15) then return false,"An Atlas point is already within 15 yards." end
-        if not record(row,index) then return false,"Atlas point could not be added to this map." end
+        if spatial(index,row,false,true,15) then return false,Tr("An Atlas point is already within 15 yards.") end
+        if not record(row,index) then return false,Tr("Atlas point could not be added to this map.") end
         if self.onChange then self.onChange(id) end
-        return true,"Traveller’s Atlas point recorded: "..A.Safe(name).."."
+        return true,Tr("Traveller’s Atlas point recorded: ")..A.Safe(name).."."
     end
     function s:Observe(deferred)
         if ns.IsFieldbookSectionEnabled and not ns.IsFieldbookSectionEnabled("atlas") then self:Reset(true);return end
@@ -1092,9 +1093,9 @@ local function cleanInterior(journal,id,done,progress,batch)
         if not now or not lastUpdate or now-lastUpdate<1 then return end
         lastUpdate=now
         local seconds=math.floor(now-startedAt)
-        local status=string.format("Cleanup %d:%02d",math.floor(seconds/60),seconds%60)
+        local status=string.format(Tr("Cleanup %d:%02d"),math.floor(seconds/60),seconds%60)
         if passNumber then
-            status=string.format("%s - pass %d, %d/%d checked, %d removable - %s",
+            status=string.format(Tr("%s - pass %d, %d/%d checked, %d removable - %s"),
                 status,passNumber,checked,total,removable,areaName or phase)
         else
             status=status.." - "..phase
@@ -1103,7 +1104,7 @@ local function cleanInterior(journal,id,done,progress,batch)
         if chat then lastChat=now end
         progress(status,not chat)
     end
-    if progress then progress('Starting cleanup on map '..id..'; checking border evidence.') end
+    if progress then progress(Tr('Starting cleanup on map ')..id..Tr('; checking border evidence.')) end
     S.Queue(function(checkpoint)
         local index=survey:Index(id,true)
         while not index.ready do
@@ -1113,17 +1114,17 @@ local function cleanInterior(journal,id,done,progress,batch)
         local source=survey.store[id];local revision=survey:Revision(id)
         local coverageRoot=journal.saved.subzoneCoverage
         if coverageRoot~=nil and (type(coverageRoot)~='table' or coverageRoot.version~=1 or type(coverageRoot.maps)~='table') then
-            return {removed=0,reason='Unsupported coverage data preserved; cleanup skipped.'}
+            return {removed=0,reason=Tr('Unsupported coverage data preserved; cleanup skipped.')}
         end
         if coverageRoot and coverageRoot.maps[id]~=nil and not S.ValidCoverageMap(coverageRoot.maps[id],checkpoint) then
-            return {removed=0,reason='Unsupported map coverage preserved; cleanup skipped.'}
+            return {removed=0,reason=Tr('Unsupported map coverage preserved; cleanup skipped.')}
         end
-        if not index.width then return {removed=0,reason='Map dimensions unavailable; cleanup skipped.'} end
+        if not index.width then return {removed=0,reason=Tr('Map dimensions unavailable; cleanup skipped.')} end
         if type(source)~='table' or not A.Array(source,#source,checkpoint) then
-            return {source=source,revision=revision,coverageRoot=coverageRoot,removed=0,reason='No supported sample list to clean.'}
+            return {source=source,revision=revision,coverageRoot=coverageRoot,removed=0,reason=Tr('No supported sample list to clean.')}
         end
         local rows=survey:Samples(id,checkpoint)
-        phase="Building area outlines"
+        phase=Tr("Building area outlines")
         local areas=geometry(rows,checkpoint)
         local memory=coverageRows(journal.saved,id,checkpoint)
         -- Coverage retains the original coordinates and names. Reconstruct only
@@ -1162,7 +1163,7 @@ local function cleanInterior(journal,id,done,progress,batch)
         local kept,removed={},0
         local stats={interior=0,edge=0,nearby=0,manual=0,crossings=0,outline=0,ownership=0,other=0}
         local candidates={}
-        phase="Finding cleanup candidates"
+        phase=Tr("Finding cleanup candidates")
         for i,p in ipairs(source) do
             checkpoint()
             local a=p.excluded~=true and interior(p) and p.mapID==id and areas[p.name]
@@ -1182,7 +1183,7 @@ local function cleanInterior(journal,id,done,progress,batch)
             elseif a then stats.manual=stats.manual+1
             elseif valid(p) and p.mapID==id then stats.crossings=stats.crossings+1
             else stats.other=stats.other+1 end
-            if progress and i%64==0 then progress('Checked '..i..'/'..#source..' samples; validating interior candidates.') end
+            if progress and i%64==0 then progress(Tr('Checked ')..i..'/'..#source..Tr(' samples; validating interior candidates.')) end
         end
         local remove={}
         -- Try whole batches first. If their combined removal changes an outline,
@@ -1257,7 +1258,7 @@ local function cleanInterior(journal,id,done,progress,batch)
             local before=removed;stats.outline,stats.ownership=0,0
             passNumber,checked,removable=pass,0,removed
             total=stats.interior-stats.edge-stats.manual-removed
-            if progress then progress('Validating 5-yard simplification, pass '..pass..'; '..removed..' removable points so far.') end
+            if progress then progress(Tr('Validating 5-yard simplification, pass ')..pass..'; '..removed..Tr(' removable points so far.')) end
             for _,island in ipairs(candidates) do
                 areaName=island.name
                 local remaining={}
@@ -1274,7 +1275,7 @@ local function cleanInterior(journal,id,done,progress,batch)
             end
             if shared then break end
         end
-        passNumber=nil;phase="Packing survey points"
+        passNumber=nil;phase=Tr("Packing survey points")
         for _,p in ipairs(source) do checkpoint();if not remove[p] then kept[#kept+1]=p end end
         local packed={}
         for _,p in ipairs(memory) do
@@ -1285,10 +1286,10 @@ local function cleanInterior(journal,id,done,progress,batch)
         return {source=source,revision=revision,coverageRoot=coverageRoot,kept=kept,removed=removed,packed=packed,stats=stats}
     end,function(ok,result)
         if not batch then survey.cleaning=nil end
-        if not ok then if done then done(nil,'Cleanup could not complete; no samples were removed.') end;return end
+        if not ok then if done then done(nil,Tr('Cleanup could not complete; no samples were removed.')) end;return end
         if result.revision and (journal.readOnly or ns.InitializationBlocked or survey.store[id]~=result.source
             or survey:Revision(id)~=result.revision or journal.saved.subzoneCoverage~=result.coverageRoot) then
-            if done then done(nil,'New samples arrived during cleanup; try again while stationary.') end
+            if done then done(nil,Tr('New samples arrived during cleanup; try again while stationary.')) end
             return
         end
         if result.removed>0 then
@@ -1302,7 +1303,7 @@ local function cleanInterior(journal,id,done,progress,batch)
         local message=result.reason
         if not message then
             local t=result.stats
-            message=string.format('Removed %d of %d interior points (5-yard limit). Kept: %d insufficient area, %d protecting shape / narrow passages, %d protecting overlap borders, %d manual. Also kept %d cross-over points and %d other records.',result.removed,t.interior,t.edge,t.outline,t.ownership,t.manual,t.crossings,t.other)
+            message=string.format(Tr('Removed %d of %d interior points (5-yard limit). Kept: %d insufficient area, %d protecting shape / narrow passages, %d protecting overlap borders, %d manual. Also kept %d cross-over points and %d other records.'),result.removed,t.interior,t.edge,t.outline,t.ownership,t.manual,t.crossings,t.other)
         end
         if progress then progress(message,not batch) end
         if done then done(result.removed,message,result.stats) end
@@ -1325,7 +1326,7 @@ function S.CleanAllInterior(journal,done,progress)
     end
     table.sort(maps)
     if #maps==0 then
-        if done then done(0,"No saved Atlas maps to clean.") end
+        if done then done(0,Tr("No saved Atlas maps to clean.")) end
         return false
     end
     -- Keep one lock across the batch. Each map gets the same budgeted cleanup
@@ -1336,14 +1337,14 @@ function S.CleanAllInterior(journal,done,progress)
         index=index+1
         if index>#maps then
             survey.cleaning=nil
-            local message="All-map cleanup complete: removed "..total.." redundant interior points across "..#maps..(#maps==1 and " map." or " maps.")
-            if skipped>0 then message=message.." "..skipped..(skipped==1 and " map" or " maps").." could not be cleaned; try again while stationary." end
+            local message=Tr("All-map cleanup complete: removed ")..total..Tr(" redundant interior points across ")..#maps..(#maps==1 and Tr(" map.") or Tr(" maps."))
+            if skipped>0 then message=message.." "..skipped..(skipped==1 and Tr(" map") or Tr(" maps"))..Tr(" could not be cleaned; try again while stationary.") end
             if done then done(total,message) end
             return
         end
         local id=maps[index]
         local function report(message,panelOnly)
-            if progress then progress("Map "..index.."/"..#maps.." ("..id.."): "..message,panelOnly) end
+            if progress then progress(Tr("Map ")..index.."/"..#maps.." ("..id.."): "..message,panelOnly) end
         end
         local started=cleanInterior(journal,id,function(count,message)
             if count==nil then skipped=skipped+1;report(message)
@@ -1352,7 +1353,7 @@ function S.CleanAllInterior(journal,done,progress)
         end,report,batch)
         if not started then
             survey.cleaning=nil
-            if done then done(total,"All-map cleanup stopped; remaining maps were not changed.") end
+            if done then done(total,Tr("All-map cleanup stopped; remaining maps were not changed.")) end
         end
     end
     nextMap()
@@ -1783,8 +1784,8 @@ function S.InstallMap(map,journal,cursorPoint)
         local points=journal.state.showSubzonePoints==true
         if self.subzoneWorldLayers then
             regions=self.subzoneWorldLayers("Zones")
-            names=self.subzoneWorldLayers("Labels")
-            points=self.subzoneWorldLayers("Points")
+            names=self.subzoneWorldLayers(Tr("Labels"))
+            points=self.subzoneWorldLayers(Tr("Points"))
             local info=A.Read(C_Map and C_Map.GetMapInfo,id)
             -- Sub-zone names belong to local maps, never world/continent views.
             if type(info)=="table" and A.Integer(info.mapType,0,2) then names=false end
@@ -1902,24 +1903,24 @@ function S.InstallMap(map,journal,cursorPoint)
         local a=model:At(x,y);local nearest=self:NearestSubzoneSample()
         GameTooltip:SetOwner(self,"ANCHOR_NONE")
         GameTooltip:ClearAllPoints();GameTooltip:SetPoint("BOTTOMLEFT",self,"BOTTOMRIGHT",0,0)
-        GameTooltip:SetText(a and A.Safe(a.name) or "Sub-zone observations")
-        GameTooltip:AddLine("Estimated from your crossings and interior observations; unexplored boundaries are unknown.",1,1,1,true)
+        GameTooltip:SetText(a and A.Safe(a.name) or Tr("Sub-zone observations"))
+        GameTooltip:AddLine(Tr("Estimated from your crossings and interior observations; unexplored boundaries are unknown."),1,1,1,true)
         if nearest then
             if nearest.kind=="interior" then
-                GameTooltip:AddLine(A.Safe(nearest.name).." — interior observation",1,0.82,0.14,true)
-                GameTooltip:AddLine(string.format("Observed at %.2f, %.2f",nearest.x/100,nearest.y/100),1,1,1,true)
+                GameTooltip:AddLine(A.Safe(nearest.name)..Tr(" — interior observation"),1,0.82,0.14,true)
+                GameTooltip:AddLine(string.format(Tr("Observed at %.2f, %.2f"),nearest.x/100,nearest.y/100),1,1,1,true)
             else
                 GameTooltip:AddLine(A.Safe(nearest.from).." -> "..A.Safe(nearest.to),1,0.82,0.14,true)
-                GameTooltip:AddLine(string.format("Crossed at %.2f, %.2f; from %.2f, %.2f",nearest.x/100,nearest.y/100,nearest.fromX/100,nearest.fromY/100),1,1,1,true)
+                GameTooltip:AddLine(string.format(Tr("Crossed at %.2f, %.2f; from %.2f, %.2f"),nearest.x/100,nearest.y/100,nearest.fromX/100,nearest.fromY/100),1,1,1,true)
             end
-            if nearest.excluded then GameTooltip:AddLine('Excluded from mapping; original observation retained.',0.7,0.7,0.7,true) end
+            if nearest.excluded then GameTooltip:AddLine(Tr('Excluded from mapping; original observation retained.'),0.7,0.7,0.7,true) end
             if not journal.readOnly and not self.subzoneWorldLayers then
-                GameTooltip:AddLine(nearest.excluded and 'Alt-right-click to restore this observation.' or 'Alt-right-click to exclude this observation from mapping.',1,0.82,0.14,true)
-                GameTooltip:AddLine('Ctrl+Alt+Right Click to delete this observation.',1,0.82,0.14,true)
+                GameTooltip:AddLine(nearest.excluded and Tr('Alt-right-click to restore this observation.') or Tr('Alt-right-click to exclude this observation from mapping.'),1,0.82,0.14,true)
+                GameTooltip:AddLine(Tr('Ctrl+Alt+Right Click to delete this observation.'),1,0.82,0.14,true)
             end
         end
-        GameTooltip:AddLine(#model.rows.." observation samples / "..#model.names.." observed areas",0.75,0.8,0.8)
-        if #model.rows==0 then GameTooltip:AddLine("Explore this map to begin recording sub-zones.",1,1,1,true) end
+        GameTooltip:AddLine(#model.rows..Tr(" observation samples / ")..#model.names..Tr(" observed areas"),0.75,0.8,0.8)
+        if #model.rows==0 then GameTooltip:AddLine(Tr("Explore this map to begin recording sub-zones."),1,1,1,true) end
         GameTooltip:Show()
     end
     map:SetScript("OnEnter",function(self) self.subzoneHover=true;self:SubzoneHover() end)
@@ -1940,7 +1941,7 @@ function S.CreateWorldOverlay(journal)
         if value==nil then value=journal.state[keys[layer]] end
         return value==true
     end
-    if ns.RegisterWorldMapLayer then for _,label in ipairs({"Points","Labels","Zones"}) do
+    if ns.RegisterWorldMapLayer then for _,label in ipairs({Tr("Points"),Tr("Labels"),"Zones"}) do
         local layer=label
         ns.RegisterWorldMapLayer(layer,function() return journal.state.showSubzonesOnWorldMap==true and selected(layer) end,function(on)
             if journal.readOnly then return end
@@ -1957,13 +1958,13 @@ function S.CreateWorldOverlay(journal)
     local function updateLabelControl()
         if not world then return end
         local visible=(not ns.IsFieldbookSectionEnabled or ns.IsFieldbookSectionEnabled("atlas"))
-            and journal.state.showSubzonesOnWorldMap==true and selected("Labels") and world:IsShown()
+            and journal.state.showSubzonesOnWorldMap==true and selected(Tr("Labels")) and world:IsShown()
         local panel=controller.labelControl
         if visible and not panel then
             panel=CreateFrame("Frame",nil,world);controller.labelControl=panel
             panel:SetSize(220,36);panel:SetPoint("TOPRIGHT",world.ScrollContainer or world,"TOPRIGHT",-18,-3)
             panel:SetFrameStrata("HIGH")
-            local slider,caption=ns.AtlasUI.SmallSlider(panel,"Label size",10,-10,62,2,24,1,tostring,function(value)
+            local slider,caption=ns.AtlasUI.SmallSlider(panel,Tr("Label size"),10,-10,62,2,24,1,tostring,function(value)
                 if journal.readOnly then return end
                 journal.state.worldSubzoneLabelSize=value
                 controller:Refresh()
@@ -1974,7 +1975,7 @@ function S.CreateWorldOverlay(journal)
                 text:SetShadowColor(0,0,0,1);text:SetShadowOffset(1,-1)
             end
             slider.valueLabel:ClearAllPoints();slider.valueLabel:SetPoint("LEFT",slider,"RIGHT",6,0)
-            ns.AtlasUI.Tip(slider,"World map label size. Labels also scale with map zoom. Independent of Traveller's Atlas label size.")
+            ns.AtlasUI.Tip(slider,Tr("World map label size. Labels also scale with map zoom. Independent of Traveller's Atlas label size."))
         end
         if panel then
             panel:SetShown(visible)

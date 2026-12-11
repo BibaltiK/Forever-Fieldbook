@@ -1,19 +1,20 @@
 local _,ns=...
+local Tr=ns.Tr
 local data,report=ns.BestiaryComparison,ns.SharingReport
 local codec=ns.ComparisonCodec
 local CHUNK=180
 local messages={
-    closed="The comparison was closed.",declined="The invitation or exchange was declined.",
-    busy="The other player already has a comparison or report in progress.",
-    blocked="Comparison is unavailable while incoming sharing is blocked, the Bestiary is hidden, or messaging is restricted.",
-    version="Both players need the same addon version with Bestiary comparison.",
-    invalid="The comparison data could not be validated. Start a new comparison.",
-    changed="The selected data or its price changed. Compare again to review a fresh selection.",
-    funds="The sender has insufficient available knowledge for the selected reports.",
-    timeout="The comparison timed out while waiting for the other player.",
-    transport="The comparison whisper could not be delivered.",
-    report="The exchange stopped before all reports were delivered.",
-    limit="The catalogue exceeds the comparison message limit.",
+    closed=Tr("The comparison was closed."),declined=Tr("The invitation or exchange was declined."),
+    busy=Tr("The other player already has a comparison or report in progress."),
+    blocked=Tr("Comparison is unavailable while incoming sharing is blocked, the Bestiary is hidden, or messaging is restricted."),
+    version=Tr("Both players need the same addon version with Bestiary comparison."),
+    invalid=Tr("The comparison data could not be validated. Start a new comparison."),
+    changed=Tr("The selected data or its price changed. Compare again to review a fresh selection."),
+    funds=Tr("The sender has insufficient available knowledge for the selected reports."),
+    timeout=Tr("The comparison timed out while waiting for the other player."),
+    transport=Tr("The comparison whisper could not be delivered."),
+    report=Tr("The exchange stopped before all reports were delivered."),
+    limit=Tr("The catalogue exceeds the comparison message limit."),
 }
 
 function ns.CreateComparisonSession(journal,engine,env,send,purge,newID,incomingBlocked)
@@ -72,7 +73,7 @@ function ns.CreateComparisonSession(journal,engine,env,send,purge,newID,incoming
                 if session.tx.stage=="complete" then session.sent=session.sent+1 end
             end
             if session.tx.spent and session.tx.stage~="complete" then
-                session.message=session.message.." Open Share for the paid report's receipt or retry."
+                session.message=string.format(Tr("%s Open Share for the paid report's receipt or retry."),session.message)
             end
         end
         if tell then control(session,"X"..reason) end
@@ -86,7 +87,7 @@ function ns.CreateComparisonSession(journal,engine,env,send,purge,newID,incoming
         if not ready then return nil,reason end
         peer,reason=engine:ValidateRecipient(peer)
         if not peer then return nil,reason end
-        if self:Active() or engine:HasActiveOutgoing() then return nil,"Finish the current comparison or outgoing report first." end
+        if self:Active() or engine:HasActiveOutgoing() then return nil,Tr("Finish the current comparison or outgoing report first.") end
         -- An original client uses suffix 3. Keep simultaneous invitations
         -- distinct even if both players happen to generate the same nonce.
         local session=newSession(newID("4"),peer,"inviting",true,localMode)
@@ -157,10 +158,10 @@ function ns.CreateComparisonSession(journal,engine,env,send,purge,newID,incoming
         local session=self.session
         if not session or (session.stage~="ready" and session.stage~="review") then return false end
         if clock()>=session.deadline then return false,messages.timeout end
-        if session.outgoing.entries+session.incoming.entries==0 then return false,"Select entries to exchange." end
-        if engine:HasActiveOutgoing() then return false,"Finish your active report in Share first." end
+        if session.outgoing.entries+session.incoming.entries==0 then return false,Tr("Select entries to exchange.") end
+        if engine:HasActiveOutgoing() then return false,Tr("Finish your active report in Share first.") end
         if journal:GetSharingBalance()<session.outgoing.required then
-            return false,"You need "..session.outgoing.required.." available knowledge to reserve these reports."
+            return false,string.format(Tr("You need %s available knowledge to reserve these reports."),session.outgoing.required)
         end
         return self:Available()
     end

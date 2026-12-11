@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr=ns.Tr
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
 
 -- Gathering assets have different placement origins (including below-ground
@@ -264,7 +265,7 @@ function ns.CreateGatheringBook(journal,shell)
         return journal:List(category,book.search:GetText(),nil,locationFilters)
     end
     local function dateText(stamp)
-        return stamp and stamp>0 and type(date)=="function" and date("%d %b %Y, %H:%M",stamp) or "Unknown"
+        return stamp and stamp>0 and type(date)=="function" and date("%d %b %Y, %H:%M",stamp) or Tr("Unknown")
     end
     refresh=function(reloadModel)
         if not book then return end
@@ -295,13 +296,13 @@ function ns.CreateGatheringBook(journal,shell)
         end
         book.entryCount:SetCounts(#journal:List(),#rows)
         book.noMatches:SetShown(#rows==0)
-        book.noMatches:SetText(journal.readOnly and "Saved by a newer addon version.\nUpdate Forever Fieldbook to view this journal.\nYour data has been left untouched."
-            or next(journal.entries) and "No matching entries.\nTry clearing your filters."
-            or "No herbs or minerals recorded yet.")
+        book.noMatches:SetText(journal.readOnly and Tr("Saved by a newer addon version.\nUpdate Forever Fieldbook to view this journal.\nYour data has been left untouched.")
+            or next(journal.entries) and Tr("No matching entries.\nTry clearing your filters.")
+            or Tr("No herbs or minerals recorded yet."))
         local entry=selected and journal.entries[selected]
         book.deleteButton:SetEnabled(entry~=nil and not journal.readOnly)
         if book.deleteForm:IsShown() and book.deleteForm.entry~=entry then book.deleteForm:Hide() end
-        book.title:SetText(entry and (entry.name.." • "..ns.GatheringKinds[entry.kind].title) or "Gatherer's Compendium")
+        book.title:SetText(entry and (entry.name.." • "..Tr(ns.GatheringKinds[entry.kind].title)) or Tr("Gatherer's Compendium"))
         book.locations:SetEnabled(entry~=nil);book.details:SetShown(entry~=nil);book.empty:SetShown(entry==nil)
         if not entry then
             book.modelFileID=nil;book.model:ClearModel();book.model:Hide()
@@ -319,23 +320,23 @@ function ns.CreateGatheringBook(journal,shell)
             book.mineralModel:ClearModel();book.mineralModel:Hide()
             local model=entry.kind=="mineral" and book.mineralModel or book.model
             book.activeModel=model
-            book.modelCaption:SetText("Model unavailable")
+            book.modelCaption:SetText(Tr("Model unavailable"))
             if modelFileID then
-                book.modelCaption:SetText("Loading model…")
+                book.modelCaption:SetText(Tr("Loading model…"))
                 -- Forever may retain the file ID but omit geometry when loading
                 -- a hidden widget. Showing it afterwards does not repair that load.
                 model:Show()
                 local ok=pcall(model.SetModel,model,modelFileID)
                 if not ok then
                     model:ClearModel();model:Hide()
-                    book.modelCaption:SetText("Model unavailable")
+                    book.modelCaption:SetText(Tr("Model unavailable"))
                 end
                 model:SetRotation(0)
             end
         end
-        book.stats:SetText("Interactions: "..entry.interactions.."\nCompleted gathers: "..entry.completed)
-        book.history:SetText("First encountered: "..dateText(entry.firstSeen).."\nLast interaction: "..
-            (entry.interactions>0 and dateText(entry.lastSeen) or "Not yet interacted"))
+        book.stats:SetText(string.format(Tr("Interactions: %s\nCompleted gathers: %s"),entry.interactions,entry.completed))
+        book.history:SetText(string.format(Tr("First encountered: %s\nLast interaction: %s"),dateText(entry.firstSeen),
+            entry.interactions>0 and dateText(entry.lastSeen) or Tr("Not yet interacted")))
         local loot={}
         for itemID,item in pairs(entry.loot or {}) do
             local name,quality,icon
@@ -348,7 +349,7 @@ function ns.CreateGatheringBook(journal,shell)
                     if not (issecretvalue and issecretvalue(texture)) and (type(texture)=="number" or type(texture)=="string") then icon=texture end
                 end
             end
-            loot[#loot+1]={id=itemID,name=name or item.name or ("Item "..itemID),quality=quality,icon=icon,data=item}
+            loot[#loot+1]={id=itemID,name=name or item.name or string.format(Tr("Item %s"),itemID),quality=quality,icon=icon,data=item}
             if not name and C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID,itemID) end
         end
         table.sort(loot,function(a,b) if a.name~=b.name then return a.name<b.name end;return a.id<b.id end)
@@ -371,7 +372,7 @@ function ns.CreateGatheringBook(journal,shell)
             local colour=ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[item.quality]
             row.name:SetTextColor(colour and colour.r or 1,colour and colour.g or 1,colour and colour.b or 1)
             local data=item.data
-            row.quantity:SetText("Observed stack: "..data.minQuantity..(data.maxQuantity~=data.minQuantity and ("–"..data.maxQuantity) or ""))
+            row.quantity:SetText(string.format(Tr("Observed stack: %s"),data.minQuantity..(data.maxQuantity~=data.minQuantity and ("–"..data.maxQuantity) or "")))
             row:Show()
         end
         for i=#loot+1,#book.lootRows do book.lootRows[i]:Hide() end
@@ -391,7 +392,7 @@ function ns.CreateGatheringBook(journal,shell)
                 book.zoneRows[i]=row
             end
             local count=0;for _ in pairs(zone.data and zone.data.points or {}) do count=count+1 end
-            row.zone=zone;row:SetText(zone.name.."  •  "..count.." mapped positions");row:Show()
+            row.zone=zone;row:SetText(string.format(Tr("%s  •  %d mapped positions"),zone.name,count));row:Show()
         end
         for i=#zones+1,#book.zoneRows do book.zoneRows[i]:Hide() end
         book.noZones:SetShown(#zones==0)
@@ -486,7 +487,7 @@ function ns.CreateGatheringBook(journal,shell)
         content:HookScript("OnSizeChanged",updatePickFade)
         updatePickFade()
         book.miningPickEdgeFades=pickFades
-        book.pageTitle=ui.SectionTitle(book,"Gatherer's Compendium")
+        book.pageTitle=ui.SectionTitle(book,Tr("Gatherer's Compendium"))
         book.spine=ns.FieldbookUI.PageDivider(book)
         book.entryCount=ui.EntryCount(book)
         local filterMenu=CreateFrame("Frame",nil,book,"BackdropTemplate");book.listFilterMenu=filterMenu
@@ -499,13 +500,13 @@ function ns.CreateGatheringBook(journal,shell)
         end)
         styleSelection(book.listFilterButton,nil,true)
         book.listFilterButton:SetScript("OnEnter",function(self)
-            if GameTooltip then GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText("Filter resources\nRight-click to reset filters.");GameTooltip:Show() end
+            if GameTooltip then GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText(Tr("Filter resources\nRight-click to reset filters."));GameTooltip:Show() end
         end)
         book.listFilterButton:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
         filterMenu:SetPoint("TOPLEFT",book.listFilterButton,"BOTTOMLEFT",0,0)
         filterMenu:Hide()
         book.typeButtons={}
-        for i,spec in ipairs({{"all","All"},{"herb","Herbs"},{"mineral","Minerals"}}) do
+        for i,spec in ipairs({{"all",Tr("All")},{"herb",Tr("Herbs")},{"mineral",Tr("Minerals")}}) do
             local kind=spec[1]
             local control=button(filterMenu,spec[2],10,-10-(i-1)*27,170,function()
                 if kind=="all" or category==kind then category=nil else category=kind end
@@ -513,7 +514,7 @@ function ns.CreateGatheringBook(journal,shell)
             end)
             styleSelection(control);book.typeButtons[kind]=control
         end
-        book.locationsButton=ui.MenuButton(filterMenu,"Locations",10,-91,170,function()
+        book.locationsButton=ui.MenuButton(filterMenu,Tr("Locations"),10,-91,170,function()
             refreshLocationFilter();book.locationFrame:Show();refresh()
         end)
         styleSelection(book.locationsButton,true)
@@ -522,7 +523,7 @@ function ns.CreateGatheringBook(journal,shell)
             for zone in pairs(locationFilters) do locationFilters[zone]=nil end
             book.search:SetText("");refreshLocationFilter();refresh()
         end
-        book.clearFilters=button(filterMenu,"Clear filters",10,-118,170,resetFilters)
+        book.clearFilters=button(filterMenu,Tr("Clear filters"),10,-118,170,resetFilters)
         book.listFilterButton.ResetFilters=function()
             resetFilters();filterMenu:Hide();book.locationFrame:Hide();refresh()
         end
@@ -539,7 +540,7 @@ function ns.CreateGatheringBook(journal,shell)
         menu:SetFrameLevel(dismiss:GetFrameLevel()+1)
         menu:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12})
         menu:SetBackdropColor(0.08,0.055,0.025,1);menu:SetBackdropBorderColor(0.45,0.30,0.13,1)
-        label(menu,"Sorting by",12,-12,160,"GameFontNormal"):SetTextColor(1,0.82,0.14)
+        label(menu,Tr("Sorting by"),12,-12,160,"GameFontNormal"):SetTextColor(1,0.82,0.14)
         book.sortChoices={}
         local function refreshSort()
             local field,descending=journal:GetListSort()
@@ -547,8 +548,8 @@ function ns.CreateGatheringBook(journal,shell)
                 choice.control:SetSelected(choice.field and choice.field==field or (not choice.field and choice.descending==descending))
             end
         end
-        for i,spec in ipairs({{"name","Name"},{"kind","Type"},{"interactions","Interactions"},
-            {"completed","Completed Gathers"},{"firstSeen","First Encountered"},{"lastSeen","Last Interaction"}}) do
+        for i,spec in ipairs({{"name",Tr("Name")},{"kind",Tr("Type")},{"interactions",Tr("Interactions")},
+            {"completed",Tr("Completed Gathers")},{"firstSeen",Tr("First Encountered")},{"lastSeen",Tr("Last Interaction")}}) do
             local field=spec[1]
             local control=button(menu,spec[2],12,-32-(i-1)*27,160,function()
                 local _,descending=journal:GetListSort();journal:SetListSort(field,descending)
@@ -557,8 +558,8 @@ function ns.CreateGatheringBook(journal,shell)
             control:SetFrameStrata("FULLSCREEN_DIALOG");styleSelection(control)
             book.sortChoices[#book.sortChoices+1]={control=control,field=field}
         end
-        label(menu,"Order",12,-199,160,"GameFontNormal"):SetTextColor(1,0.82,0.14)
-        for i,title in ipairs({"Ascending","Descending"}) do
+        label(menu,Tr("Order"),12,-199,160,"GameFontNormal"):SetTextColor(1,0.82,0.14)
+        for i,title in ipairs({Tr("Ascending"),Tr("Descending")}) do
             local descending=i==2
             local control=button(menu,title,12,-219-(i-1)*27,160,function()
                 journal:SetListSort(journal:GetListSort(),descending);offset=0;refresh();refreshSort()
@@ -575,7 +576,7 @@ function ns.CreateGatheringBook(journal,shell)
             stroke:SetSize(9-i*2,1);stroke:SetPoint("CENTER",0,2-i);stroke:SetColorTexture(1,0.82,0.14,1)
         end
         book.sortButton:SetScript("OnEnter",function(self)
-            if GameTooltip then GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText("Sort");GameTooltip:Show() end
+            if GameTooltip then GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText(Tr("Sort"));GameTooltip:Show() end
         end)
         book.sortButton:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
         menu:SetPoint("TOPRIGHT",book.sortButton,"BOTTOMRIGHT",0,-4);dismiss:Hide();book.sortMenu=dismiss
@@ -603,23 +604,23 @@ function ns.CreateGatheringBook(journal,shell)
             row:EnableMouseWheel(true);row:SetScript("OnMouseWheel",wheel);book.rows[i]=row
         end
         book.noMatches=label(book,"",52,-152,226,"GameFontHighlightSmall");book.noMatches:SetSpacing(4)
-        local deleteForm=ui.DeletePanel(book,shell,"Delete gathering entry",true);book.deleteForm=deleteForm
-        book.deleteButton=button(book,"Delete",174,-672,118,function()
+        local deleteForm=ui.DeletePanel(book,shell,Tr("Delete gathering entry"),true);book.deleteForm=deleteForm
+        book.deleteButton=button(book,Tr("Delete"),174,-672,118,function()
             local id=selected;local entry=id and journal.entries[id]
             if not entry or journal.readOnly then return end
             deleteForm.id,deleteForm.entry=id,entry
-            deleteForm:Open("Permanently delete "..entry.name.."?\n\nIts observations, locations, loot and notes will be removed. This cannot be undone.\n\nFuture observations may record it again.",function()
-                if selected~=id or journal.entries[id]~=entry then return nil,"Selection changed; nothing deleted." end
+            deleteForm:Open(string.format(Tr("Permanently delete %s?\n\nIts observations, locations, loot and notes will be removed. This cannot be undone.\n\nFuture observations may record it again."),entry.name),function()
+                if selected~=id or journal.entries[id]~=entry then return nil,Tr("Selection changed; nothing deleted.") end
                 if journal:DeleteEntry(id) then drafts[id]=nil;selected=nil;locations:Hide();refresh();return true end
-                return nil,"Could not delete this entry."
+                return nil,Tr("Could not delete this entry.")
             end)
         end)
-        book.title=label(book,"Gatherer's Compendium",342,-60,494,"GameFontNormalLarge")
+        book.title=label(book,Tr("Gatherer's Compendium"),342,-60,494,"GameFontNormalLarge")
         book.title:SetTextColor(1,0.82,0.14);book.title:SetWordWrap(false)
         book.title:SetShadowColor(0,0,0,0.85);book.title:SetShadowOffset(1,-1)
         local path,size,flags=book.title:GetFont()
         if path and size then book.title:SetFont(path,size+2,flags) end
-        book.locations=button(book,"Locations",854,-60,82,function() locations:Toggle(selected) end)
+        book.locations=button(book,Tr("Locations"),854,-60,82,function() locations:Toggle(selected) end)
         book.title:ClearAllPoints()
         book.title:SetPoint("TOPLEFT",book,"TOPLEFT",342,-60)
         book.title:SetPoint("BOTTOMRIGHT",book.locations,"BOTTOMLEFT",-18,0)
@@ -627,11 +628,11 @@ function ns.CreateGatheringBook(journal,shell)
 
         styleSelection(book.locations,nil,true)
         locations:SetVisibilityCallback(function(shown) book.locations:SetSelected(shown) end)
-        book.empty=label(book,"Mouse over a herb or mineral to discover it and its zone, even without the profession.\n\nInteract with it to record coordinates. Each entry keeps your interactions, completed gathers and field notes.",342,-115,558)
+        book.empty=label(book,Tr("Mouse over a herb or mineral to discover it and its zone, even without the profession.\n\nInteract with it to record coordinates. Each entry keeps your interactions, completed gathers and field notes."),342,-115,558)
         book.empty:SetSpacing(6)
         book.details=CreateFrame("Frame",nil,book);book.details:SetAllPoints(book)
         local detail=book.details
-        book.basicHeading=label(detail,"Basic info",342,-109,236,"GameFontNormalLarge")
+        book.basicHeading=label(detail,Tr("Basic info"),342,-109,236,"GameFontNormalLarge")
         book.basicHeading:SetTextColor(1,0.82,0.14)
         book.modelBorder=CreateFrame("Frame",nil,detail,"BackdropTemplate")
         book.modelBorder:SetPoint("TOPLEFT",344,-133);book.modelBorder:SetSize(227,168)
@@ -640,7 +641,7 @@ function ns.CreateGatheringBook(journal,shell)
         book.modelBorder:SetBackdropColor(0.045,0.032,0.018,0.88)
         book.modelBorder:SetBackdropBorderColor(0.37,0.25,0.11,0.90)
         book.model=createGatheringViewer(detail,function(ready)
-            book.modelCaption:SetText(ready and "" or "Model unavailable")
+            book.modelCaption:SetText(ready and "" or Tr("Model unavailable"))
         end)
         book.model:SetFrameLevel(book.modelBorder:GetFrameLevel()+1)
         book.model:SetPoint("TOPLEFT",346,-135);book.model:SetSize(223,164)
@@ -648,7 +649,7 @@ function ns.CreateGatheringBook(journal,shell)
         book.modelCaption=label(book.modelBorder,"",8,-76,211,"GameFontHighlightSmall")
         book.modelCaption:SetJustifyH("CENTER")
         book.mineralModel=createGatheringViewer(detail,function(ready)
-            book.modelCaption:SetText(ready and "" or "Model unavailable")
+            book.modelCaption:SetText(ready and "" or Tr("Model unavailable"))
         end)
         book.mineralModel:SetFrameLevel(book.modelBorder:GetFrameLevel()+1)
         book.mineralModel:SetPoint("TOPLEFT",346,-135);book.mineralModel:SetSize(223,164)
@@ -677,18 +678,18 @@ function ns.CreateGatheringBook(journal,shell)
         end
         book.stats=label(detail,"",342,-326,236);book.stats:SetSpacing(6)
         book.history=label(detail,"",590,-326,334,"GameFontHighlightSmall");book.history:SetSpacing(6)
-        book.locationsHeading=label(detail,"Locations",590,-109,334,"GameFontNormalLarge")
+        book.locationsHeading=label(detail,Tr("Locations"),590,-109,334,"GameFontNormalLarge")
         book.locationsHeading:SetTextColor(1,0.82,0.14)
         book.zoneScroll=CreateFrame("ScrollFrame",nil,detail,"UIPanelScrollFrameTemplate")
         book.zoneScroll:SetPoint("TOPLEFT",590,-134);book.zoneScroll:SetSize(312,164)
         book.zoneChild=CreateFrame("Frame",nil,book.zoneScroll);book.zoneChild:SetSize(304,164)
         book.zoneScroll:SetScrollChild(book.zoneChild)
         ns.AutoHideScrollBar(book.zoneScroll,function() return book.zoneChild:GetHeight() end)
-        book.zoneRows={};book.noZones=label(book.zoneChild,"Mouse over this herb or mineral to record its zone.",0,-6,296,"GameFontHighlightSmall")
+        book.zoneRows={};book.noZones=label(book.zoneChild,Tr("Mouse over this herb or mineral to record its zone."),0,-6,296,"GameFontHighlightSmall")
         local divider=CreateFrame("Frame",nil,detail)
         divider:SetPoint("TOPLEFT",330,-391);divider:SetSize(598,3)
         ns.FieldbookUI.EntryDivider(divider,0,598,nil,3)
-        label(detail,"Field notes",342,-415,290,"GameFontNormalLarge"):SetTextColor(1,0.82,0.14)
+        label(detail,Tr("Field notes"),342,-415,290,"GameFontNormalLarge"):SetTextColor(1,0.82,0.14)
         local noteBorder=CreateFrame("Frame",nil,detail,"BackdropTemplate")
         noteBorder:SetPoint("TOPLEFT",342,-445);noteBorder:SetSize(290,185)
         noteBorder:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12,
@@ -718,14 +719,14 @@ function ns.CreateGatheringBook(journal,shell)
             book.saveNote:SetEnabled(drafts[selected]~=(journal.entries[selected].note or ""))
             book.noteScroll:UpdateScrollChildRect();book.noteScroll:RefreshScrollBar()
         end)
-        book.saveNote=button(detail,"Save notes",342,-642,108,function()
+        book.saveNote=button(detail,Tr("Save notes"),342,-642,108,function()
             local id=book.noteID
             if id and id==selected and journal:SetNote(id,book.note:GetText()) then
-                drafts[id]=nil;book.message:SetText("Notes saved.");book.note:ClearFocus();refresh()
+                drafts[id]=nil;book.message:SetText(Tr("Notes saved."));book.note:ClearFocus();refresh()
             end
         end)
         book.message=label(detail,"",482,-648,150,"GameFontHighlightSmall")
-        label(detail,"Observed loot",646,-415,270,"GameFontNormalLarge"):SetTextColor(1,0.82,0.14)
+        label(detail,Tr("Observed loot"),646,-415,270,"GameFontNormalLarge"):SetTextColor(1,0.82,0.14)
         local lootBorder=CreateFrame("Frame",nil,detail,"BackdropTemplate")
         lootBorder:SetPoint("TOPLEFT",646,-445);lootBorder:SetSize(270,185)
         lootBorder:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12,
@@ -737,9 +738,9 @@ function ns.CreateGatheringBook(journal,shell)
         book.lootScroll:SetScrollChild(book.lootChild)
         ns.AutoHideScrollBar(book.lootScroll,function() return book.lootChild:GetHeight() end)
         book.lootRows={}
-        book.noLoot=label(book.lootChild,"No loot recorded yet.\nGather this node to record its drops.",4,-6,218,"GameFontHighlightSmall")
+        book.noLoot=label(book.lootChild,Tr("No loot recorded yet.\nGather this node to record its drops."),4,-6,218,"GameFontHighlightSmall")
         book.mapOptions={}
-        for i,spec in ipairs({{"worldMap","Show nodes on world map"},{"minimap","Show nodes on minimap"}}) do
+        for i,spec in ipairs({{"worldMap",Tr("Show nodes on world map")},{"minimap",Tr("Show nodes on minimap")}}) do
             local key=spec[1]
             local control=CreateFrame("CheckButton",nil,book,"UICheckButtonTemplate")
             control:SetSize(24,24);control:SetPoint("TOPLEFT",342+(i-1)*300,-673)
@@ -756,7 +757,7 @@ function ns.CreateGatheringBook(journal,shell)
         filter:SetFrameLevel(filterMenu:GetFrameLevel()+5);filter:EnableMouse(true);filter:SetClampedToScreen(true)
         filter:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12,insets={left=2,right=2,top=2,bottom=2}})
         filter:SetBackdropColor(0.055,0.04,0.022,1)
-        label(filter,"None checked shows all.",12,-10,236,"GameFontHighlightSmall")
+        label(filter,Tr("None checked shows all."),12,-10,236,"GameFontHighlightSmall")
         book.locationFrame=filter
         filter.scroll=CreateFrame("ScrollFrame",nil,filter,"UIPanelScrollFrameTemplate")
         filter.scroll:SetPoint("TOPLEFT",10,-32);filter.scroll:SetSize(218,208)
@@ -764,7 +765,7 @@ function ns.CreateGatheringBook(journal,shell)
         filter.scroll:SetScrollChild(filter.body);ns.AutoHideScrollBar(filter.scroll)
         if filter.scroll.ScrollBar then ns.StyleScrollBarTrack(filter.scroll.ScrollBar,0.4) end
         filter.rows={}
-        filter.empty=label(filter.body,"No locations recorded yet.",0,0,214,"GameFontHighlightSmall")
+        filter.empty=label(filter.body,Tr("No locations recorded yet."),0,0,214,"GameFontHighlightSmall")
         refreshLocationFilter=function()
             local seen,names={},{}
             for _,entry in pairs(journal.entries) do
@@ -796,7 +797,7 @@ function ns.CreateGatheringBook(journal,shell)
             filter.scroll:SetVerticalScroll(math.min(filter.scroll:GetVerticalScroll(),height-viewport))
             filter.scroll:UpdateScrollChildRect();filter.scroll:RefreshScrollBar()
         end
-        local clearLocations=button(filter,"Clear all",12,0,236,function()
+        local clearLocations=button(filter,Tr("Clear all"),12,0,236,function()
             for zone in pairs(locationFilters) do locationFilters[zone]=nil end
             offset=0;refreshLocationFilter();refresh()
         end)
@@ -822,13 +823,13 @@ function ns.CreateGatheringBook(journal,shell)
             end
         end)
     end
-    shell:RegisterSection("gathering",{title="Gatherer's Compendium",icon="Interface\\Icons\\Trade_Herbalism",
-        help="|cffffd1001. Discover|r\nBuild a record of herbs and minerals by hovering over their readable world tooltips. You do not need Herbalism or Mining to discover them. Hovering records the resource and zone, not a position or completed gather.\n\n"..
-            "|cffffd1002. Record positions|r\nStarting a Herbalism or Mining cast records your approximate position, even if interrupted. A successful cast also counts as a completed gather, not a quantity of loot. An interaction rejected for missing profession or rank can still record a position when the matching skill error is readable.\n\n"..
-            "|cffffd1003. Browse|r\nUse Herbs, Minerals, search, sorting and Locations filters to find an entry. Previous and Next browse matching entries. Scroll the list if there are more than sixteen matches.\n\n"..
-            "|cffffd1004. Review locations|r\nClick a zone under Locations to see recorded interaction positions. Green dots mark herbs; gold dots mark minerals. Hover a dot for coordinates. These are approximate player positions, not proof that a node is currently available. Hover-only discoveries have no dots.\n\n"..
-            "|cffffd1005. Map display|r\nEnable Show nodes on world map or Show nodes on minimap to see recorded positions while travelling. Both start off. These maps show a selection of recent or nearby positions; use an entry's Locations view to review its stored positions.\n\n"..
-            "|cffffd1006. Field notes|r\nWrite a note and click Save notes. Observed loot records readable drops linked to completed gathers; its stack ranges describe past observations, not guaranteed yields.\n\nAccount-wide tracking in Options applies to this journal too. It starts on; turn it off to use this character's separate journal after /reload. Gathering records are separate from Bestiary resets, backups and sharing.",
+    shell:RegisterSection("gathering",{title=Tr("Gatherer's Compendium"),icon="Interface\\Icons\\Trade_Herbalism",
+        help=Tr("|cffffd1001. Discover|r\nBuild a record of herbs and minerals by hovering over their readable world tooltips. You do not need Herbalism or Mining to discover them. Hovering records the resource and zone, not a position or completed gather.\n\n")..
+            Tr("|cffffd1002. Record positions|r\nStarting a Herbalism or Mining cast records your approximate position, even if interrupted. A successful cast also counts as a completed gather, not a quantity of loot. An interaction rejected for missing profession or rank can still record a position when the matching skill error is readable.\n\n")..
+            Tr("|cffffd1003. Browse|r\nUse Herbs, Minerals, search, sorting and Locations filters to find an entry. Previous and Next browse matching entries. Scroll the list if there are more than sixteen matches.\n\n")..
+            Tr("|cffffd1004. Review locations|r\nClick a zone under Locations to see recorded interaction positions. Green dots mark herbs; gold dots mark minerals. Hover a dot for coordinates. These are approximate player positions, not proof that a node is currently available. Hover-only discoveries have no dots.\n\n")..
+            Tr("|cffffd1005. Map display|r\nEnable Show nodes on world map or Show nodes on minimap to see recorded positions while travelling. Both start off. These maps show a selection of recent or nearby positions; use an entry's Locations view to review its stored positions.\n\n")..
+            Tr("|cffffd1006. Field notes|r\nWrite a note and click Save notes. Observed loot records readable drops linked to completed gathers; its stack ranges describe past observations, not guaranteed yields.\n\nAccount-wide tracking in Options applies to this journal too. It starts on; turn it off to use this character's separate journal after /reload. Gathering records are separate from Bestiary resets, backups and sharing."),
         frameName="ForeverFieldbookGatheringSection",build=build,onOpen=function() refresh(true) end})
     function controller:OpenAtMouseover()
         local id=self.tracking and self.tracking:DiscoverAtMouseover()

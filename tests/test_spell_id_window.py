@@ -89,6 +89,7 @@ function advance(seconds)
     if panel.shown then panel.scripts.OnUpdate(panel,seconds) end
 end
 ''')
+lua.execute(lua_path('Locale.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
 lua.execute(lua_path('SpellIDWindow.lua').read_text(), 'ForeverFieldbook', lua.globals().ns)
 bindings = {node.attrib['name']: node for node in ET.parse(Path(__file__).resolve().parents[1] / 'Bindings.xml').getroot()}
 for action in ('AZEROTHFIELDBOOK_PIN_CAST', 'AZEROTHFIELDBOOK_UNPIN_CAST'):

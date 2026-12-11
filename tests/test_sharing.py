@@ -25,7 +25,7 @@ function GetRealZoneText() return zone end
 function identify() return npcID end
 function eq(actual,expected,why) assert(actual==expected,(why or '')..': '..tostring(actual)..' ~= '..tostring(expected)) end
 ''')
-for name in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryJournal.lua', 'Sharing.lua']:
+for name in ['Locale.lua', 'Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryJournal.lua', 'Sharing.lua']:
     lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
 
 lua.execute(r'''

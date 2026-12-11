@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr=ns.Tr
 local function paused()
     return ns.InitializationBlocked or ns.IsFieldbookSectionEnabled and not ns.IsFieldbookSectionEnabled("treasure")
 end
@@ -54,7 +55,7 @@ local function mergeItems(target,items)
     return changed
 end
 function ns.CreateTreasureTracking(journal)
-    local t={journal=journal,bagGUIDs={},recent={},status="Recognized world containers and portable contents record automatically; uncertain sources require Record a find."}
+    local t={journal=journal,bagGUIDs={},recent={},status=Tr("Recognized world containers and portable contents record automatically; uncertain sources require Record a find.")}
     if ns.RegisterSectionVisibilityListener then
         ns.RegisterSectionVisibilityListener("treasure",function()
             t.active,t.pending,t.waiting,t.world,t.interaction,t.cast=nil,nil,nil,nil,nil,nil
@@ -182,10 +183,10 @@ function ns.CreateTreasureTracking(journal)
     function t:ReadLoot()
         self:Expire()
         self:ObserveWorldCursor()
-        if T.Read(IsFishingLoot)~=false then return nil,"Fishing context unavailable or fishing loot." end
+        if T.Read(IsFishingLoot)~=false then return nil,Tr("Fishing context unavailable or fishing loot.") end
         local n=T.Read(GetNumLootItems)
-        if n==0 then return nil,"No readable loot slots.","empty" end
-        if not T.Integer(n,1,T.MAX_ITEMS) then return nil,"No readable loot slots." end
+        if n==0 then return nil,Tr("No readable loot slots."),"empty" end
+        if not T.Integer(n,1,T.MAX_ITEMS) then return nil,Tr("No readable loot slots.") end
         local sample={items={},at=clock()};local byItem={}
         for slot=1,n do
             local sources={returns(GetLootSourceInfo,slot)}
@@ -197,7 +198,7 @@ function ns.CreateTreasureTracking(journal)
             -- Looted rows can remain as explicit None holes until the window
             -- closes. An unreadable occupied row must still reject the sample.
             if slotType~=0 or #sources>0 then
-                if #sources~=2 or not T.Text(sources[1],160) or not T.Integer(sources[2],coin and 0 or 1,1000000) then return nil,"Loot source missing or mixed." end
+                if #sources~=2 or not T.Text(sources[1],160) or not T.Integer(sources[2],coin and 0 or 1,1000000) then return nil,Tr("Loot source missing or mixed.") end
                 local guid=sources[1];local known=self.bagGUIDs[guid] or self:WorldSource(guid)
                 if not known then
                     if objectID(guid) then
@@ -215,7 +216,7 @@ function ns.CreateTreasureTracking(journal)
                     return nil,"Loot source is not a recognized container. Source: "..guid
                         .."; observed container: "..(seen and seen.name or "none").."."
                 end
-                if sample.guid and sample.guid~=guid then return nil,"Loot slots have different sources." end
+                if sample.guid and sample.guid~=guid then return nil,Tr("Loot slots have different sources.") end
                 sample.guid,sample.kindID,sample.kind,sample.world=guid,known.kindID,known.kind,known.world
                 local link=T.Read(GetLootSlotLink,slot)
                 local id=type(link)=="string" and tonumber(link:match("item:(%d+)"))
@@ -238,24 +239,24 @@ function ns.CreateTreasureTracking(journal)
             if a.itemID or b.itemID then return a.itemID~=nil end
             return a.name<b.name
         end)
-        if not sample.guid then return nil,"No readable loot slots.","empty" end
+        if not sample.guid then return nil,Tr("No readable loot slots."),"empty" end
         sample.location=T.CurrentLocation(sample.world and "world" or "opened");return sample
     end
     function t:Capture(sample)
         if not sample or journal.readOnly then return end
         if #sample.items==0 then
-            if not self.active then self:Status("Container identified; waiting for readable contents.") end
+            if not self.active then self:Status(Tr("Container identified; waiting for readable contents.")) end
             return
         end
         local previous=self.recent[sample.guid]
         if previous and previous.suppressed then return end
-        if not previous and T.Count(self.recent)>=128 then self:Status("Automatic correlation buffer is full; use Record a find.");return end
+        if not previous and T.Count(self.recent)>=128 then self:Status(Tr("Automatic correlation buffer is full; use Record a find."));return end
         local encounter=previous and journal.encounters[previous.id]
         local newlyRecorded=not encounter
         if not encounter then
             local _,v=journal:Record(sample.kindID,sample.kind,{context=sample.world and "world" or "opened",location=sample.location,
                 facts={inspected=true},capture="partial",items=sample.items},"observed")
-            if type(v)~="table" then self:Status(type(v)=="string" and v or "Capture unavailable.");return end
+            if type(v)~="table" then self:Status(type(v)=="string" and v or Tr("Capture unavailable."));return end
             encounter=v
         else
             if mergeItems(encounter.items,sample.items) then journal:Changed(encounter.kindID) end
@@ -264,7 +265,7 @@ function ns.CreateTreasureTracking(journal)
         self.active={guid=sample.guid,id=encounter.id,at=clock()}
         self.waiting=nil
         if newlyRecorded and self.onContentsRecorded then self.onContentsRecorded(journal:Get(encounter.kindID),encounter) end
-        self:Status((sample.world and "World container" or "Portable").." contents recorded (partial observation).")
+        self:Status((sample.world and Tr("World container") or "Portable")..Tr(" contents recorded (partial observation)."))
     end
     function t:UpdateLoot(polling)
         self:Expire()
@@ -367,12 +368,12 @@ function ns.CreateTreasureTracking(journal)
             self.active=nil;self.waiting=nil;self.pending=sample;self.pendingReason=reason
             if not self.pending and (self.world or self.interaction or self.cast
                 or (self.pendingReason and self.pendingReason:find("World loot",1,true))) then
-                self:Status("Capture skipped: "..(self.pendingReason or "Source unavailable."))
+                self:Status(Tr("Capture skipped: ")..(self.pendingReason or Tr("Source unavailable.")))
             end
         elseif event=="LOOT_OPENED" then
             local _,isFromItem=...
             if not T.Public(isFromItem) or (isFromItem~=nil and type(isFromItem)~="boolean") or T.Read(IsFishingLoot)~=false then
-                self.pending=nil;self.active=nil;self.waiting=nil;self:Status("Capture skipped: fishing or unreadable loot context.");return
+                self.pending=nil;self.active=nil;self.waiting=nil;self:Status(Tr("Capture skipped: fishing or unreadable loot context."));return
             end
             local current,reason,state=self:ReadLoot()
             -- A nonempty but unreadable/different window must not inherit the
@@ -382,14 +383,14 @@ function ns.CreateTreasureTracking(journal)
             -- flag, which can be absent/false for opened clams on this client.
             -- ReadLoot already requires every slot to match that observed item.
             if sample and sample.world and isFromItem==true then
-                self.pending=nil;self.active=nil;self.waiting=nil;self:Status("Capture skipped: container and loot-window type disagree.");return
+                self.pending=nil;self.active=nil;self.waiting=nil;self:Status(Tr("Capture skipped: container and loot-window type disagree."));return
             end
-            if current and self.pending and current.guid~=self.pending.guid then self.pending=nil;self.active=nil;self.waiting=nil;self:Status("Capture skipped: loot source changed while opening.");return end
+            if current and self.pending and current.guid~=self.pending.guid then self.pending=nil;self.active=nil;self.waiting=nil;self:Status(Tr("Capture skipped: loot source changed while opening."));return end
             if current and self.pending then
                 mergeItems(current.items,self.pending.items)
             end
             if not sample and (self.world or self.interaction or self.cast or isFromItem==true) then
-                self:Status("Capture skipped: "..((T.Read(GetNumLootItems)==0 and self.pendingReason) or reason or self.pendingReason or "Source unavailable."))
+                self:Status(Tr("Capture skipped: ")..((T.Read(GetNumLootItems)==0 and self.pendingReason) or reason or self.pendingReason or Tr("Source unavailable.")))
             end
             self.pending=nil;self.pendingReason=nil;self.active=nil;self.waiting=sample;self:Capture(sample)
         elseif event=="LOOT_SLOT_CHANGED" or event=="LOOT_SLOT_CLEARED" then
@@ -401,7 +402,7 @@ function ns.CreateTreasureTracking(journal)
             -- only that fresh snapshot; OPENED rejections clear it beforehand.
             if fresh(self.pending,3) then self:Capture(self.pending) end
             if not self.active and (self.pending or self.waiting) then
-                self:Status("Container identified, but no readable item contents were captured.")
+                self:Status(Tr("Container identified, but no readable item contents were captured."))
             end
             self.active=nil;self.pending=nil;self.waiting=nil;self.interaction=nil;self.cast=nil
             self.openingState="loot closed"

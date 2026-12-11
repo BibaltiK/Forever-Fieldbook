@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr=ns.Tr
 local schema=ns.Identity
 local names={revision=0}
 ns.PlayerNames=names
@@ -73,7 +74,7 @@ local function classColor(class)
 end
 function names:Format(value)
     local name=schema.Character(value)
-    if not name then return "Unknown player" end
+    if not name then return Tr("Unknown player") end
     local saved=savedClasses()
     local class=classes[name:lower()] or (saved and saved[name:lower()])
     if not schema.Text(class,40) or not class:match("^[A-Z]+$") then class=nil end

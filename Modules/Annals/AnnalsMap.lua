@@ -1,6 +1,26 @@
 local _,ns=...
+local Tr=ns.Tr
 local A=ns.Annals
-A.eventNames={accepted='Accepted',removed='Abandoned / removed',completed='Completed',discovery='Fieldbook discovery',flight='Flight path',death='Death',levelup='Level ups',hearth='Hearth / recall',teleport='Teleport',crossing='Cross-continent crossing',battleground='Battleground transfer',instance='Instance entry / exit',login='Login',logout='Logout',gap='Possible data gap'}
+local titlePatterns={
+    {'^Reached level (%d+)$',Tr('Reached level %s')},
+    {'^Flight from (.+)$',Tr('Flight from %s')},
+    {'^Instance entry — (.+)$',Tr('Instance entry — %s')},
+    {'^Instance exit — (.+)$',Tr('Instance exit — %s')},
+    {'^Quest #(%d+)$',Tr('Quest #%s')},
+    {'^(.+) — departure$',Tr('%s — departure')},
+    {'^(.+) — arrival$',Tr('%s — arrival')},
+}
+local exactTitles={['Logged in']=Tr('Logged in'),['Logged out']=Tr('Logged out'),Died=Tr('Died'),['Flight departure']=Tr('Flight departure'),['Unknown entry']=Tr('Unknown entry'),['Battleground entry']=Tr('Battleground entry'),['Battleground exit']=Tr('Battleground exit'),['Cross-continent travel']=Tr('Cross-continent travel')}
+function A.LocalTitle(title)
+    if type(title)~='string' then return title end
+    if exactTitles[title] then return exactTitles[title] end
+    for _,p in ipairs(titlePatterns) do
+        local value=title:match(p[1])
+        if value then return string.format(p[2],Tr(value)) end
+    end
+    return title
+end
+A.eventNames={accepted=Tr('Accepted'),removed=Tr('Abandoned / removed'),completed=Tr('Completed'),discovery=Tr('Fieldbook discovery'),flight=Tr('Flight path'),death=Tr('Death'),levelup=Tr('Level ups'),hearth=Tr('Hearth / recall'),teleport=Tr('Teleport'),crossing=Tr('Cross-continent crossing'),battleground=Tr('Battleground transfer'),instance=Tr('Instance entry / exit'),login=Tr('Login'),logout=Tr('Logout'),gap=Tr('Possible data gap')}
 A.icons={accepted='Interface\\GossipFrame\\AvailableQuestIcon',removed='Interface\\Icons\\INV_Misc_Note_01',
     completed='Interface\\GossipFrame\\ActiveQuestIcon',discovery='Interface\\Icons\\INV_Misc_Map_01',flight='Interface\\Minimap\\Tracking\\FlightMaster',death='Interface\\TargetingFrame\\UI-TargetingFrame-Skull',
     levelup='Interface\\Icons\\Spell_Holy_HolyNova',
@@ -34,8 +54,8 @@ function A.InstanceDirection(parent,icon,e,shadowAlpha,scale)
 end
 function A.InstanceNote(e)
     if e.instanceAction=='enter' then
-        return e.mapID and A.Int(e.x,0,10000) and A.Int(e.y,0,10000) and 'Journey holds at this entrance until an observed exit.' or 'Entrance position was not observed.'
-    elseif e.instanceType then return 'Recorded inside an instance; interior movement is not mapped.' end
+        return e.mapID and A.Int(e.x,0,10000) and A.Int(e.y,0,10000) and Tr('Journey holds at this entrance until an observed exit.') or Tr('Entrance position was not observed.')
+    elseif e.instanceType then return Tr('Recorded inside an instance; interior movement is not mapped.') end
 end
 function A.Paint(value,colour) return '|cff'..colour..ns.Atlas.Safe(tostring(value))..'|r' end
 function A.MoneyText(amount,coloured)
@@ -62,7 +82,7 @@ function A.RewardPresentation(v,recordedOnly)
         if type(info)=='table' then name=name or A.RewardName(info.name);icon=icon or (A.Int(info.iconID,1,2147483647) and info.iconID or nil) end
     end
     local colours={[0]='9d9d9d',[1]='ffffff',[2]='1eff00',[3]='0070dd',[4]='a335ee',[5]='ff8000',[6]='e6cc80',[7]='00ccff',[8]='00ccff'}
-    return name or ((v.itemID and 'Item #' or v.currencyID and 'Currency #' or 'Spell #')..tostring(v.itemID or v.currencyID or v.spellID)),
+    return name or ((v.itemID and Tr('Item #') or v.currencyID and Tr('Currency #') or Tr('Spell #'))..tostring(v.itemID or v.currencyID or v.spellID)),
         colours[quality] or 'dddddd',icon or 134400,link
 end
 function A.QuestTextBlocks(e,coloured)
@@ -72,8 +92,8 @@ function A.QuestTextBlocks(e,coloured)
     local function add(text,kind,colour)
         rows[#rows+1]={text=coloured and A.Paint(text,colour) or text,kind=kind}
     end
-    add('Quest text','heading','55ddee')
-    add(r.questText or 'Quest text was not recorded.','text','dddddd')
+    add(Tr('Quest text'),'heading','55ddee')
+    add(r.questText or Tr('Quest text was not recorded.'),'text','dddddd')
     if r.objectiveText then
         add('Objectives','heading','55ddee');add(r.objectiveText,'text','dddddd')
     end
@@ -89,41 +109,41 @@ function A.RewardBlocks(e,coloured,recordedOnly)
         add(paint(name,colour)..((v.spellID or v.quantity==1) and '' or ' ×'..v.quantity),'item',v)
     end
     if e.kind~='accepted' and e.kind~='completed' and type(r)~='table' then return rows end
-    if type(r)~='table' then add(paint('Reward details were not captured for this entry.','999999'));return rows end
+    if type(r)~='table' then add(paint(Tr('Reward details were not captured for this entry.'),'999999'));return rows end
     if e.kind=='accepted' then
-        heading('Potential rewards')
+        heading(Tr('Potential rewards'))
         if r.count and r.count>0 then
-            add(paint(r.count==1 and 'Offered reward' or 'Choose one','dddddd'))
-            for i=1,r.count do if r.choices and r.choices[i] then item(r.choices[i]) else add(paint('Reward option '..i..' unavailable','999999')) end end
-        elseif r.count==0 then add(paint('No reward choice.','999999')) end
-    elseif r.chosen then heading(r.chosen.currencyID and 'Chosen currency (offered amount)' or 'Chosen reward');item(r.chosen)
-    elseif r.single then heading('Received reward (sole option)');item(r.single)
-    elseif r.choiceStatus=='none' then add(paint('No item choice.','999999'))
-    else add(paint('Chosen reward unknown / incomplete.','999999')) end
-    if r.automatic and #r.automatic>0 then heading('Guaranteed rewards');for _,v in ipairs(r.automatic) do item(v) end end
-    if r.currencyOffers and #r.currencyOffers>0 then heading('Currency rewards (offered amounts)');for _,v in ipairs(r.currencyOffers) do item(v) end end
-    if r.spellOffers and #r.spellOffers>0 then heading('Offered spells / unlocks');for _,v in ipairs(r.spellOffers) do item(v) end end
+            add(paint(r.count==1 and Tr('Offered reward') or Tr('Choose one'),'dddddd'))
+            for i=1,r.count do if r.choices and r.choices[i] then item(r.choices[i]) else add(paint(Tr('Reward option ')..i..Tr(' unavailable'),'999999')) end end
+        elseif r.count==0 then add(paint(Tr('No reward choice.'),'999999')) end
+    elseif r.chosen then heading(r.chosen.currencyID and Tr('Chosen currency (offered amount)') or Tr('Chosen reward'));item(r.chosen)
+    elseif r.single then heading(Tr('Received reward (sole option)'));item(r.single)
+    elseif r.choiceStatus=='none' then add(paint(Tr('No item choice.'),'999999'))
+    else add(paint(Tr('Chosen reward unknown / incomplete.'),'999999')) end
+    if r.automatic and #r.automatic>0 then heading(Tr('Guaranteed rewards'));for _,v in ipairs(r.automatic) do item(v) end end
+    if r.currencyOffers and #r.currencyOffers>0 then heading(Tr('Currency rewards (offered amounts)'));for _,v in ipairs(r.currencyOffers) do item(v) end end
+    if r.spellOffers and #r.spellOffers>0 then heading(Tr('Offered spells / unlocks'));for _,v in ipairs(r.spellOffers) do item(v) end end
     local xp=e.kind=='accepted' and r.offeredXP or r.xp
     local money=e.kind=='accepted' and r.offeredMoney or r.money
     if xp~=nil or money~=nil then
-        heading(e.kind=='accepted' and 'Offered XP & money' or 'XP & money received')
-        if xp~=nil then add(paint(xp..' XP','bb99ff')) end
+        heading(e.kind=='accepted' and Tr('Offered XP & money') or Tr('XP & money received'))
+        if xp~=nil then add(paint(xp..Tr(' XP'),'bb99ff')) end
         if money~=nil then add(A.MoneyText(money,coloured)) end
     end
-    if r.status=='incomplete' or r.status=='unknown' then add(paint('Some reward details were not captured.','999999')) end
+    if r.status=='incomplete' or r.status=='unknown' then add(paint(Tr('Some reward details were not captured.'),'999999')) end
     return rows
 end
 function A.DeathText(e)
     if e.kind~='death' then return end
     local k=e.killer
-    if not k then return 'Killer: unknown (not captured).' end
+    if not k then return Tr('Killer: unknown (not captured).') end
     if k.environment then
         local labels={FALLING='Falling',DROWNING='Drowning',FIRE='Fire',LAVA='Lava',SLIME='Slime',FATIGUE='Fatigue'}
-        return 'Killed by: '..(labels[k.environment] or k.environment)
+        return Tr('Killed by: ')..(labels[k.environment] or k.environment)
     end
-    local text='Killed by: '..k.name..' • Level '..(k.level or 'unknown')
-    if k.player then text=text..' • Player • '..(k.race or 'Race unknown')..' • '..(k.class or 'Class unknown') end
-    text=text..'\nKilling blow: '..(k.ability or (k.spellID and ('Spell #'..k.spellID)) or 'unknown')
+    local text=Tr('Killed by: ')..k.name..Tr(' • Level ')..(k.level or 'unknown')
+    if k.player then text=text..Tr(' • Player • ')..(k.race or Tr('Race unknown'))..' • '..(k.class or Tr('Class unknown')) end
+    text=text..Tr('\nKilling blow: ')..(k.ability or (k.spellID and (Tr('Spell #')..k.spellID)) or 'unknown')
     return text
 end
 function A.EventText(e,coloured,recordedOnly)
@@ -131,12 +151,12 @@ function A.EventText(e,coloured,recordedOnly)
         if not coloured then return tostring(value) end
         return '|cff'..colour..ns.Atlas.Safe(tostring(value))..'|r'
     end
-    local text=paint(A.eventNames[e.kind] or e.kind,A.eventColours[e.kind] or '55ddee')..' — '..paint(e.title,'ffd100')..'\n'..paint(ns.AtlasUI.Date(e.at),'999999')
-    if e.level then text=text..paint(' • Level '..e.level,'999999') end
+    local text=paint(A.eventNames[e.kind] or e.kind,A.eventColours[e.kind] or '55ddee')..' — '..paint(A.LocalTitle(e.title),'ffd100')..'\n'..paint(ns.AtlasUI.Date(e.at),'999999')
+    if e.level then text=text..paint(Tr(' • Level ')..e.level,'999999') end
     if e.zone then text=text..'\n'..paint(e.zone,'dddddd') end
     if e.subzone and e.subzone~='' and e.subzone~=e.zone then text=text..' — '..paint(e.subzone,'dddddd') end
     if A.Int(e.x,0,10000) and A.Int(e.y,0,10000) then text=text..paint(string.format(' • %.1f, %.1f',e.x/100,e.y/100),'999999') end
-    if e.removal=='abandoned' then text=text..'\nAbandon request observed.' end
+    if e.removal=='abandoned' then text=text..Tr('\nAbandon request observed.') end
     local death=A.DeathText(e);if death then text=text..'\n'..paint(death,'ee7777') end
     local instanceNote=A.InstanceNote(e);if instanceNote then text=text..'\n'..paint(instanceNote,'999999') end
     for _,row in ipairs(A.QuestTextBlocks(e,coloured)) do text=text..(row.kind=='heading' and '\n\n' or '\n')..row.text end
@@ -161,12 +181,12 @@ local function searchRecord(e,cache)
     local parts,rewards={},{}
     local function add(value) if type(value)=='string' or type(value)=='number' then parts[#parts+1]=tostring(value) end end
     for _,key in ipairs({'title','kind','zone','subzone','removal','state','level','questID','spellID'}) do add(e[key]) end
-    add(A.eventNames[e.kind]);add('Level '..tostring(e.level or 'unknown'))
+    add(A.eventNames[e.kind]);add(Tr('Level ')..tostring(e.level or 'unknown'))
     -- Recorded text can match without looking up any item data. Only unmatched
     -- rows need the cached display metadata below; neither cache is saved.
     if ns.AtlasUI then add(A.EventText(e,false,true)) end
     if date then add(date('%Y-%m-%d %H:%M:%S',e.at)) end
-    if e.x and e.y then add(string.format('Coordinates: %.1f, %.1f',e.x/100,e.y/100)) end
+    if e.x and e.y then add(string.format(Tr('Coordinates: %.1f, %.1f'),e.x/100,e.y/100)) end
     if e.link then add(e.link.section);add(e.link.key);add('Fieldbook discovery') end
     local function reward(v)
         if not v then return end
@@ -177,15 +197,15 @@ local function searchRecord(e,cache)
     local r=e.reward
     if r then
         for _,key in ipairs({'status','choiceStatus','otherRewards','currencyStatus'}) do add(r[key]) end
-        for _,key in ipairs({'xp','offeredXP'}) do if r[key] then add('Experience XP '..r[key]) end end
-        for _,key in ipairs({'money','offeredMoney'}) do if r[key] then add('Money '..A.MoneyText(r[key],false));add(r[key]) end end
-        if e.kind=='accepted' then add('Potential offered rewards') end
-        if r.chosen then add('Chosen reward');reward(r.chosen) end
-        if r.single then add('Received reward sole option');reward(r.single) end
+        for _,key in ipairs({'xp','offeredXP'}) do if r[key] then add(Tr('Experience XP ')..r[key]) end end
+        for _,key in ipairs({'money','offeredMoney'}) do if r[key] then add(Tr('Money ')..A.MoneyText(r[key],false));add(r[key]) end end
+        if e.kind=='accepted' then add(Tr('Potential offered rewards')) end
+        if r.chosen then add(Tr('Chosen reward'));reward(r.chosen) end
+        if r.single then add(Tr('Received reward sole option'));reward(r.single) end
         for _,key in ipairs({'choices','automatic','currencyOffers','spellOffers'}) do
             local list=r[key]
             if list then
-                add(key=='automatic' and 'Guaranteed automatic rewards' or key=='currencyOffers' and 'Currency rewards offered amounts' or key=='spellOffers' and 'Offered spells unlocks' or 'Choose one reward')
+                add(key=='automatic' and Tr('Guaranteed automatic rewards') or key=='currencyOffers' and Tr('Currency rewards offered amounts') or key=='spellOffers' and Tr('Offered spells unlocks') or Tr('Choose one reward'))
                 for i=1,64 do reward(list[i]) end
             end
         end
@@ -582,7 +602,7 @@ function A.TrailRibbon(lines,width,height,thickness)
 end
 function ns.CreateAnnalsMap(parent,j,onSelect,onNavigate)
     local adapter={lines={},markers={},state=j.db.settings,borderlessPins=true,zoomMarkerGroups=true}
-    function adapter:Get(id) if id=='journey' then return {id=id,name='Journey',category='route',stops={{}}} end end
+    function adapter:Get(id) if id=='journey' then return {id=id,name=Tr('Journey'),category='route',stops={{}}} end end
     function adapter:List() return self.markers end
     function adapter:RouteMap()
         local map=self.map
@@ -639,7 +659,7 @@ function ns.CreateAnnalsMap(parent,j,onSelect,onNavigate)
         local p=self.historicalPlayer;local arrow=self.playerArrow;arrow:Hide()
         self.playerCoordinates:SetWidth(self:GetWidth()-16)
         self.playerCoordinates:SetSpacing(1)
-        self.playerCoordinates:SetText('Historical journey • No recorded position • '..(self.recordedLevel and ('Level '..self.recordedLevel) or 'Level unknown'))
+        self.playerCoordinates:SetText(Tr('Historical journey • No recorded position • ')..(self.recordedLevel and (Tr('Level ')..self.recordedLevel) or Tr('Level unknown')))
         if not p or not self.available then return end
         local size=ns.Atlas.Number(j.db.settings.iconSize,6,40) and j.db.settings.iconSize or 20
         arrow:SetSize(size*2,size*2);arrow:ClearAllPoints()
@@ -648,19 +668,19 @@ function ns.CreateAnnalsMap(parent,j,onSelect,onNavigate)
         arrow:SetVertexColor(A.PlayerColor(state,p.combat,p.activity))
         local activity=state
         if not p.instanceName and (state=='alive' or state=='unknown') then
-            if p.combat==true then activity='in combat'
+            if p.combat==true then activity=Tr('in combat')
             elseif p.activity=='gathering' then activity='gathering'
             elseif p.activity=='idle' then activity='idle'
-            elseif p.combat==false then activity='out of combat' end
+            elseif p.combat==false then activity=Tr('out of combat') end
         end
         local previous=p.previous
         local angle=previous and math.atan2(-(p.headingX or (p.x-previous.x))*self:GetWidth(),-(p.headingY or (p.y-previous.y))*self:GetHeight()) or 0
         arrow:SetRotation(angle);arrow:Show()
         local level=p.level or self.recordedLevel
-        local position=p.instanceName and ('At entrance • '..ns.Atlas.Safe(p.instanceName)) or
-            string.format('%s: %.1f, %.1f • %s',p.interpolated and 'Estimated' or 'Recorded',p.x/100,p.y/100,activity)
+        local position=p.instanceName and (Tr('At entrance • ')..ns.Atlas.Safe(p.instanceName)) or
+            string.format('%s: %.1f, %.1f • %s',p.interpolated and 'Estimated' or Tr('Recorded'),p.x/100,p.y/100,activity)
         self.playerCoordinates:SetText(ns.AtlasUI.Date(math.floor(p.at))..'\n'
-            ..position..' • '..(level and ('Level '..level) or 'Level unknown'))
+            ..position..' • '..(level and (Tr('Level ')..level) or Tr('Level unknown')))
     end
     function map:AdvanceHistoricalPlayer(at)
         local motion=self.playerMotion
@@ -743,8 +763,8 @@ function ns.CreateAnnalsMap(parent,j,onSelect,onNavigate)
                     if n>1 then GameTooltip:AddLine(' ',1,1,1) end
                     GameTooltip:AddLine(A.EventText(m.point.event,true),1,1,1,true)
                 end
-                if #recent>3 then GameTooltip:AddLine('Showing the most recent 3 events; '..(#recent-3)..' more older events.',0.6,0.6,0.6,true) end
-                if #p.group>1 then GameTooltip:AddLine('Click repeatedly to cycle overlapping events.',1,0.82,0.14,true) end
+                if #recent>3 then GameTooltip:AddLine(Tr('Showing the most recent 3 events; ')..(#recent-3)..Tr(' more older events.'),0.6,0.6,0.6,true) end
+                if #p.group>1 then GameTooltip:AddLine(Tr('Click repeatedly to cycle overlapping events.'),1,0.82,0.14,true) end
                 GameTooltip:Show()
             end)
         end end

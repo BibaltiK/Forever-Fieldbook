@@ -1,8 +1,9 @@
 local _,ns=...
+local Tr=ns.Tr
 local A,C,T=ns.Atlas,ns.AtlasEnvironment,ns.AtlasEntranceTypes
 local E={SCHEMA=1,MAX_RECORDS=5000,CLUSTER_YARDS=35,UNKNOWN_YARDS=12,PREFIX="entrance:"}
 ns.AtlasEntrances=E
-E.generic={id="entrance",label="Generic Entrances",icon="Interface\\Icons\\Achievement_Dungeon_UlduarRaid_Archway_01"}
+E.generic={id="entrance",label=Tr("Generic Entrances"),icon="Interface\\Icons\\Achievement_Dungeon_UlduarRaid_Archway_01"}
 function E.Category(category) return A.category[category] or (category=="entrance" and E.generic) end
 local function plain(t) return type(t)=="table" and not getmetatable(t) end
 function E.SupportsStore(saved)
@@ -140,12 +141,12 @@ function E.Attach(j)
     end
     function s:Edit(id,d)
         local e=self.records[id]
-        if self.readOnly or ns.InitializationBlocked or not E.Valid(e) then return nil,"Entrance unavailable." end
+        if self.readOnly or ns.InitializationBlocked or not E.Valid(e) then return nil,Tr("Entrance unavailable.") end
         if not A.Text(d.name,160) or not A.Text(d.notes or "",8000,true) or not A.Text(d.access or "",8000,true) then
-            return nil,"Use plain text within the field limits."
+            return nil,Tr("Use plain text within the field limits.")
         end
-        if not A.Position(d) or d.mapID~=e.exterior.mapID then return nil,"Entrance positions must stay on their exterior zone map." end
-        if d.confirmCategory and not E.Category(d.confirmCategory) then return nil,"Choose a supported category." end
+        if not A.Position(d) or d.mapID~=e.exterior.mapID then return nil,Tr("Entrance positions must stay on their exterior zone map.") end
+        if d.confirmCategory and not E.Category(d.confirmCategory) then return nil,Tr("Choose a supported category.") end
         e.name,e.notes,e.access=d.name,d.notes or "",d.access or ""
         e.explored=d.explored==true;e.position={mapID=d.mapID,x=d.x,y=d.y}
         if d.confirmCategory then e.classification={kind="player",category=d.confirmCategory,at=A.Now()} end
@@ -184,7 +185,7 @@ function E.View(j)
             if raw then
                 local e=E.Project(raw)
                 if (all or e.mapID==mapID) and (e.name.." "..e.zone.." "..e.subzone.." "..e.notes.." "..
-                    e.access.." "..e.interior.." "..E.Category(e.category).label):lower():find(query,1,true) then rows[#rows+1]=e end
+                    e.access.." "..e.interior.." "..E.Category(e.category).label.." "..ns.Tr(E.Category(e.category).label)):lower():find(query,1,true) then rows[#rows+1]=e end
             end
         end
         table.sort(rows,function(a,b) if a.name:lower()==b.name:lower() then return a.id<b.id end;return a.name:lower()<b.name:lower() end)

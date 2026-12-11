@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr=ns.Tr
 local A=ns.Angling
 
 function ns.CreateAnglingMap(parent,journal,onSelect,getFilters,onNavigate)
@@ -46,7 +47,7 @@ function ns.CreateAnglingMap(parent,journal,onSelect,getFilters,onNavigate)
     function map:Render(mapID,selected)
         selectedID=selected
         local caption=render(self,mapID,selected)
-        if not self.available then self.empty:SetText("Map artwork unavailable.\nYour fishing records and notes remain in the index.") end
+        if not self.available then self.empty:SetText(Tr("Map artwork unavailable.\nYour fishing records and notes remain in the index.")) end
         for _,pin in ipairs(self.pins or {}) do
             if pin.group and pin:IsShown() then
                 pin:RegisterForClicks("LeftButtonUp","RightButtonUp")
@@ -70,21 +71,21 @@ function ns.CreateAnglingMap(parent,journal,onSelect,getFilters,onNavigate)
                 if e and not e.personal then pin.icon:SetVertexColor(0.65,0.75,1) else pin.icon:SetVertexColor(1,1,1) end
                 pin:SetScript("OnEnter",function(self)
                     if not GameTooltip then return end
-                    GameTooltip:SetOwner(self,"ANCHOR_LEFT");GameTooltip:SetText("Remembered fishing locations")
+                    GameTooltip:SetOwner(self,"ANCHOR_LEFT");GameTooltip:SetText(Tr("Remembered fishing locations"))
                     for i,m in ipairs(self.group) do
-                        if i>8 then GameTooltip:AddLine("More overlapping spots are available in the index.",1,1,1,true);break end
+                        if i>8 then GameTooltip:AddLine(Tr("More overlapping spots are available in the index."),1,1,1,true);break end
                         local spot=journal:Get(m.id)
                         GameTooltip:AddLine(A.Safe(spot.name),1,0.82,0.14,true)
                         GameTooltip:AddLine(A.PositionLabel(m.point),0.75,0.8,0.8,true)
-                        GameTooltip:AddLine("Last seen "..ns.AtlasUI.Date(m.point.last)..(spot.personal and " • personal" or " • reported"),1,1,1,true)
-                        if m.point.transient then GameTooltip:AddLine("Latest recorded fishing position; not a permanent remembered spot.",1,1,1,true) end
-                        if m.point.itemName then GameTooltip:AddLine("Latest recorded catch position for "..A.Safe(m.point.itemName),1,1,1,true) end
+                        GameTooltip:AddLine(string.format(Tr("Last seen %s"),ns.AtlasUI.Date(m.point.last))..(spot.personal and Tr(" • personal") or Tr(" • reported")),1,1,1,true)
+                        if m.point.transient then GameTooltip:AddLine(Tr("Latest recorded fishing position; not a permanent remembered spot."),1,1,1,true) end
+                        if m.point.itemName then GameTooltip:AddLine(string.format(Tr("Latest recorded catch position for %s"),A.Safe(m.point.itemName)),1,1,1,true) end
                     end
-                    GameTooltip:AddLine("Remembered observations; current pool availability is unknown.",1,1,1,true)
+                    GameTooltip:AddLine(Tr("Remembered observations; current pool availability is unknown."),1,1,1,true)
                     if not journal.readOnly then
-                        GameTooltip:AddLine("Ctrl+Right Click: remove the selected spot or position marker. Catch history is retained.",1,0.82,0.14,true)
+                        GameTooltip:AddLine(Tr("Ctrl+Right Click: remove the selected spot or position marker. Catch history is retained."),1,0.82,0.14,true)
                     end
-                    if #self.group>1 then GameTooltip:AddLine("Click repeatedly to cycle overlapping spots.",1,0.82,0.14,true) end
+                    if #self.group>1 then GameTooltip:AddLine(Tr("Click repeatedly to cycle overlapping spots."),1,0.82,0.14,true) end
                     GameTooltip:Show()
                 end)
             end

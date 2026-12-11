@@ -34,6 +34,7 @@ def client():
         function grey(name) return '|cff8c9494'..name..'|r' end
     ''')
     for name in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'PlayerNames.lua']:
+        lua.execute(lua_path('Locale.lua').read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
         lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
     return lua
 

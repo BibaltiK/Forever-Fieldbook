@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr = ns.Tr
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
 local panel, edit, scroll
 
@@ -151,10 +152,10 @@ function ns.ShowDebugReport(report)
         panel:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8", edgeFile="Interface\\Tooltips\\UI-Tooltip-Border", edgeSize=16})
         panel:SetBackdropColor(0.04, 0.04, 0.04, 0.97)
         local title = panel:CreateFontString(nil, "OVERLAY", textFont("GameFontNormalLarge"))
-        title:SetPoint("TOPLEFT", 18, -18); title:SetText("Forever Fieldbook — Debug report")
+        title:SetPoint("TOPLEFT", 18, -18); title:SetText(Tr("Forever Fieldbook — Debug report"))
         local hint = panel:CreateFontString(nil, "OVERLAY", textFont("GameFontHighlightSmall"))
         hint:SetPoint("TOPLEFT", 18, -43)
-        hint:SetText("Press Ctrl+C to copy the selected report. Run /fieldbook debug again to refresh.")
+        hint:SetText(Tr("Press Ctrl+C to copy the selected report. Run /fieldbook debug again to refresh."))
         scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
         scroll:SetPoint("TOPLEFT", 18, -70); scroll:SetPoint("BOTTOMRIGHT", -38, 55)
         edit = CreateFrame("EditBox", nil, scroll)
@@ -173,10 +174,10 @@ function ns.ShowDebugReport(report)
         ns.AutoHideScrollBar(scroll)
         local selectAll = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate"); if ns.TextSize then ns.TextSize:StyleControl(selectAll) end
         selectAll:SetSize(130, 24); selectAll:SetPoint("BOTTOMLEFT", 18, 17)
-        selectAll:SetText("Select all")
+        selectAll:SetText(Tr("Select all"))
         selectAll:SetScript("OnClick", function() edit:SetFocus(); edit:HighlightText() end)
         local close = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate"); if ns.TextSize then ns.TextSize:StyleControl(close) end
-        close:SetSize(100, 24); close:SetPoint("BOTTOMRIGHT", -18, 17); close:SetText("Close")
+        close:SetSize(100, 24); close:SetPoint("BOTTOMRIGHT", -18, 17); close:SetText(Tr("Close"))
         close:SetScript("OnClick", function() panel:Hide() end)
         panel:SetScript("OnHide", function() edit:ClearFocus(); panel:StopMovingOrSizing() end)
         if UISpecialFrames then UISpecialFrames[#UISpecialFrames + 1] = "ForeverFieldbookDebugReport" end

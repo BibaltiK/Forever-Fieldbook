@@ -121,7 +121,7 @@ local function initializeImpl()
             local ok,err=ns.FieldbookBackups.ApplyPending()
             if not ok then
                 ns.HoldForFieldbookRestore()
-                say("Backup recovery paused: "..ns.Atlas.Safe(err).." Use /fieldbook backups to export or cancel the pending restore, then /reload.")
+                say(string.format(ns.Tr("Backup recovery paused: %s Use /fieldbook backups to export or cancel the pending restore, then /reload."), ns.Atlas.Safe(err)))
                 return
             end
         end
@@ -141,7 +141,7 @@ local function initializeImpl()
         ST.book,ST.fieldbook,ST.ledgerBook,ST.gatheringBook=nil,nil,nil,nil
         ForeverFieldbookRecordAtlasPoint=nil
         ST.wipeDeadline=0
-        say("Unsupported or malformed saved data; Fieldbook is disabled for this session. Saved data was left unchanged. Use /fieldbook backups for recovery, or restore supported saved files, then /reload.")
+        say(ns.Tr("Unsupported or malformed saved data; Fieldbook is disabled for this session. Saved data was left unchanged. Use /fieldbook backups for recovery, or restore supported saved files, then /reload."))
         return
     end
     if ForeverFieldbookDB == nil then
@@ -219,9 +219,7 @@ local function initializeImpl()
     if ST.journal and ST.journal.sharing then
         ST.journal.sharing:SetImportedCallback(function() if ST.book then ST.book:Refresh() end end)
         ST.journal.sharing:SetCostAdjustedCallback(function(tx)
-            say("|cffffd100[" .. (tx.basicDiscount or 1) .. " knowledge saved]|r " .. tx.recipient ..
-                " already has this creature's basic information; its cost was waived. Charged " ..
-                tx.cost .. " knowledge.")
+            say(string.format(ns.Tr("|cffffd100[%s knowledge saved]|r %s already has this creature's basic information; its cost was waived. Charged %s knowledge."), tx.basicDiscount or 1, tx.recipient, tx.cost))
         end)
     end
     if ns.MinimapButton then ns.MinimapButton:Initialize(ST.db, ST.fieldbook or ST.book) end
@@ -262,7 +260,7 @@ local function initialize()
     local restored=ns.FieldbookBackups and ns.FieldbookBackups.FinishStartup(ok and not ns.InitializationBlocked)
     if restored and (not ok or ns.InitializationBlocked) then
         ns.HoldForFieldbookRestore()
-        say("Fieldbook restore could not initialize. The original saved journals were put back unchanged. Use /fieldbook backups to cancel the pending restore or export recovery data, then /reload.")
+        say(ns.Tr("Fieldbook restore could not initialize. The original saved journals were put back unchanged. Use /fieldbook backups to cancel the pending restore or export recovery data, then /reload."))
     elseif not ok then error(err,0) end
 end
 

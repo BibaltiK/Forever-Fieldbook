@@ -1,5 +1,6 @@
 -- Ephemeral observations only. Secret values go directly to FontStrings, never SavedVariables.
 local _, ns = ...
+local Tr = ns.Tr
 local function paused()
     return ns.InitializationBlocked or ns.IsFieldbookSectionEnabled and not ns.IsFieldbookSectionEnabled("bestiary")
 end
@@ -58,7 +59,7 @@ local function layout()
     end
     table.sort(ordered,function(a,b) return a.serial<b.serial end)
     for index,row in ipairs(ordered) do
-        row.title:SetText(index .. ". " .. row.castTitle .. (row.pinned and " |cff80ccff[Pinned]|r" or ""))
+        row.title:SetText(index .. ". " .. row.castTitle .. (row.pinned and Tr(Tr(" |cff80ccff[Pinned]|r")) or ""))
     end
     for index=3,5 do
         if effectRows[index] then ordered[#ordered+1]=effectRows[index] end
@@ -162,28 +163,28 @@ local function castTooltip(row, owner)
         GameTooltip:AddLine(row.candidate.description, 0.7, 0.7, 0.7, true)
     end
     if row.pinned then
-        GameTooltip:AddLine("Pinned. This cast stays until you unpin it.", 0.5, 0.82, 1, true)
-        if row.candidate then GameTooltip:AddLine("Left-click: open this creature in the Bestiary.",1,1,1,true) end
-        GameTooltip:AddLine("Right-click: unpin and restart the timer. Right-click again to remove.", 1, 1, 1, true)
+        GameTooltip:AddLine(Tr("Pinned. This cast stays until you unpin it."), 0.5, 0.82, 1, true)
+        if row.candidate then GameTooltip:AddLine(Tr("Left-click: open this creature in the Bestiary."),1,1,1,true) end
+        GameTooltip:AddLine(Tr("Right-click: unpin and restart the timer. Right-click again to remove."), 1, 1, 1, true)
         local pinned=0
         for _,slot in ipairs(castRows) do if slot.pinned then pinned=pinned+1 end end
         if pinned==4 then
-            GameTooltip:AddLine("All four slots are pinned. Clear one to capture another cast.", 1, 0.82, 0.4, true)
+            GameTooltip:AddLine(Tr("All four slots are pinned. Clear one to capture another cast."), 1, 0.82, 0.4, true)
         end
     else
-        GameTooltip:AddLine("Left-click: pin this cast and capture the next in another slot.", 1, 1, 1, true)
-        GameTooltip:AddLine("Right-click: remove this slot.", 1, 1, 1, true)
+        GameTooltip:AddLine(Tr("Left-click: pin this cast and capture the next in another slot."), 1, 1, 1, true)
+        GameTooltip:AddLine(Tr("Right-click: remove this slot."), 1, 1, 1, true)
         if not db.spellIDWindowIndefinite then
-            GameTooltip:AddLine("Unpinned observations expire after two minutes.", 0.7, 0.7, 0.7, true)
+            GameTooltip:AddLine(Tr("Unpinned observations expire after two minutes."), 0.7, 0.7, 0.7, true)
         end
     end
     if row.candidate then
-        GameTooltip:AddLine("Ctrl+Click: open this creature in the Bestiary.", 0.7, 0.7, 0.7, true)
+        GameTooltip:AddLine(Tr("Ctrl+Click: open this creature in the Bestiary."), 0.7, 0.7, 0.7, true)
     end
     if validID(row.rawID) then
-        GameTooltip:AddLine("Enter Spell ID " .. row.rawID .. " in the Bestiary to record the ability.", 0.7, 0.7, 0.7, true)
+        GameTooltip:AddLine(string.format(Tr("Enter Spell ID %s in the Bestiary to record the ability."), row.rawID), 0.7, 0.7, 0.7, true)
     else
-        GameTooltip:AddLine("This spell ID is restricted. Enter the displayed ID manually in the Bestiary.", 1, 0.82, 0.4, true)
+        GameTooltip:AddLine(Tr("This spell ID is restricted. Enter the displayed ID manually in the Bestiary."), 1, 0.82, 0.4, true)
     end
     GameTooltip:Show()
 end
@@ -193,18 +194,18 @@ local function portraitTooltip(row)
     GameTooltip:SetOwner(row.portraitButton, "ANCHOR_RIGHT")
     GameTooltip:SetText(row.candidate.name)
     if row.assignmentSaved then
-        GameTooltip:AddLine("Assigned to this creature in the Bestiary.", 0.5, 1, 0.5, true)
-        GameTooltip:AddLine("Left-click: open this creature in the Bestiary.",1,1,1,true)
+        GameTooltip:AddLine(Tr("Assigned to this creature in the Bestiary."), 0.5, 1, 0.5, true)
+        GameTooltip:AddLine(Tr("Left-click: open this creature in the Bestiary."),1,1,1,true)
     else
-        GameTooltip:AddLine(row.candidate.description or "Your target when this effect was detected. The caster is unverified.", 1, 0.82, 0.4, true)
-        if row.candidate.casterName then GameTooltip:AddLine("Cast by: " .. row.candidate.casterName, 0.7, 0.7, 0.7, true) end
+        GameTooltip:AddLine(row.candidate.description or Tr("Your target when this effect was detected. The caster is unverified."), 1, 0.82, 0.4, true)
+        if row.candidate.casterName then GameTooltip:AddLine(string.format(Tr("Cast by: %s"), row.candidate.casterName), 0.7, 0.7, 0.7, true) end
         if validID(row.rawID) then
-            GameTooltip:AddLine("Click to assign Spell ID " .. row.rawID .. " to this creature in the Bestiary.", 1, 1, 1, true)
+            GameTooltip:AddLine(string.format(Tr("Click to assign Spell ID %s to this creature in the Bestiary."), row.rawID), 1, 1, 1, true)
         else
-            GameTooltip:AddLine("This spell ID is restricted. Enter the displayed ID manually in the Bestiary.", 1, 0.82, 0.4, true)
+            GameTooltip:AddLine(Tr("This spell ID is restricted. Enter the displayed ID manually in the Bestiary."), 1, 0.82, 0.4, true)
         end
     end
-    GameTooltip:AddLine("Ctrl+Click: open this creature in the Bestiary.", 0.7, 0.7, 0.7, true)
+    GameTooltip:AddLine(Tr("Ctrl+Click: open this creature in the Bestiary."), 0.7, 0.7, 0.7, true)
     GameTooltip:Show()
 end
 local function pin(row)
@@ -255,7 +256,7 @@ local function createPortrait(row)
                 if openCreature then openCreature(row.candidate) end
             elseif not row.assignmentSaved and row.candidate.assign() then
                 row.assignmentSaved=true
-                row.casterLabel:SetText("Saved:")
+                row.casterLabel:SetText(Tr(Tr("Saved:")))
                 row.portraitRing:SetColorTexture(0.35, 0.75, 0.35, 1)
                 if row.portraitHovered then portraitTooltip(row) end
             end
@@ -293,7 +294,7 @@ local function showCandidate(row, candidate)
     row.name:SetSize(candidate and 260 or 310, 14)
     row.effect:SetSize(candidate and 106 or 156, 14)
     row.caster:SetSize(candidate and 205 or 255, 14)
-    row.casterLabel:SetText(candidate and (candidate.label or "Target:") or "Cast by:")
+    row.casterLabel:SetText(candidate and Tr(candidate.label or "Target:") or Tr("Cast by:"))
     if not candidate then return end
     row.candidate=candidate
     row.assignmentSaved=candidate.recorded==true
@@ -326,7 +327,7 @@ local function setup()
     panel:EnableMouse(true); panel:RegisterForDrag("LeftButton")
     background = panel:CreateTexture(nil, "BACKGROUND")
     background:SetAllPoints(); background:SetColorTexture(0, 0, 0, 0.35)
-    text(panel, 10, -9, 310, "GameFontNormalSmall"):SetText("Last observed spell IDs")
+    text(panel, 10, -9, 310, "GameFontNormalSmall"):SetText(Tr("Last observed spell IDs"))
     panel.hint = text(panel, 10, -27, 310)
     panel.hint:SetTextColor(0.6, 0.6, 0.6)
     panel:SetScript("OnMouseUp", function(_, button)
@@ -346,19 +347,19 @@ local function setup()
         db.spellIDWindowPosition = { point = point, relativePoint = relativePoint, x = x, y = y }
         customPosition = true
     end)
-    local titles = { "Enemy cast", "Enemy instant cast", "Debuff on you", "Buff on target", "Loss of Control on you" }
+    local titles = { Tr("Enemy cast"), Tr("Enemy instant cast"), Tr("Debuff on you"), Tr("Buff on target"), Tr("Loss of Control on you") }
     for index, kind in ipairs({ 1, 1, 1, 1, 3, 4, 5 }) do
         local row = {isCast=kind==1,isLossOfControl=kind==5}
         rows[index] = row
         if kind==1 then castRows[#castRows+1]=row else effectRows[kind]=row end
         row.body = CreateFrame("Frame", nil, panel)
         row.body:SetSize(330,68)
-        text(row.body, 10, -16, 52):SetText("Spell ID:")
+        text(row.body, 10, -16, 52):SetText(Tr("Spell ID:"))
         row.id = text(row.body, 65, -16, 92)
         row.effect = text(row.body, 164, -16, 156)
         row.name = text(row.body, 10, -32, 310)
         row.title=text(row.body,10,0,310,"GameFontNormalSmall");row.title:SetText(titles[kind])
-        row.casterLabel=text(row.body,10,-48,52);row.casterLabel:SetText("Cast by:")
+        row.casterLabel=text(row.body,10,-48,52);row.casterLabel:SetText(Tr("Cast by:"))
         row.caster=text(row.body,65,-48,255)
         row.caster:SetTextColor(0.7,0.7,0.7)
         row.body:EnableMouse(true);row.body:RegisterForDrag("LeftButton")
@@ -495,7 +496,7 @@ updateTargetSuppression = function()
     end
     targetSuppressed = suppressed(candidate) and true or false
     if panel then
-        panel.hint:SetText(targetSuppressed and "Suppressed target" or "Cast: click to pin / Right-click: remove")
+        panel.hint:SetText(targetSuppressed and Tr("Suppressed target") or Tr("Cast: click to pin / Right-click: remove"))
         if targetSuppressed then panel.hint:SetTextColor(1, 0.15, 0.15)
         else panel.hint:SetTextColor(0.6, 0.6, 0.6) end
     end
@@ -568,7 +569,7 @@ local function present(index, id, name, effect, caster, token, candidate, creatu
     showCandidate(row, candidate)
     if isCast then
         if not matching then castSerial=castSerial+1;row.serial=castSerial end
-        row.castTitle=index==2 and "Enemy instant cast" or "Enemy cast"
+        row.castTitle=index==2 and Tr("Enemy instant cast") or Tr("Enemy cast")
         if token then
             castTokens[token]=validID(id) and id or true
             if not duplicate then
@@ -593,7 +594,7 @@ end
 function window:ObserveLossOfControl(id, name, effect, caster, token, candidate)
     if not db or db.displaySpellIDWindow == false or paused() then return false end
     if not validID(id) then return false end
-    local shown, reason = present(5, id, name or "Name unavailable", effect, caster, token, candidate)
+    local shown, reason = present(5, id, name or Tr("Name unavailable"), effect, caster, token, candidate)
     return shown or reason == "suppressed"
 end
 local function auraField(aura, key) return aura[key] end
@@ -741,14 +742,14 @@ local function scanAuras(unit, updates, forceDisplay, watchOnly)
             if unit == "target" then
                 caster = source and read(UnitName, source)
                 candidate=candidateFor("target", spellID, "buff", targetGUID,
-                    "This buff was observed on this creature. Another unit may have cast it.", "Target:")
+                    Tr("This buff was observed on this creature. Another unit may have cast it."), "Target:")
                 if candidate and public(caster) and type(caster) == "string" and caster ~= "" then candidate.casterName=caster end
             else
                 candidate=candidateFor(source, spellID, "debuff", sourceGUID,
-                    "This creature was identified as the source of the debuff on you.", "Cast by:")
+                    Tr("This creature was identified as the source of the debuff on you."), "Cast by:")
                 if not candidate then
                     candidate=candidateFor("target", spellID, "debuff", targetGUID,
-                        "Your target when this debuff was detected. The caster is unverified.", "Target:")
+                        Tr("Your target when this debuff was detected. The caster is unverified."), "Target:")
                 end
             end
             if unit == "target" and ns.BestiaryCombatLog and fresh and not suppressed(candidate) then
@@ -763,8 +764,8 @@ local function scanAuras(unit, updates, forceDisplay, watchOnly)
                 if matchesWatch and entry then
                     local watch = watchedBuff
                     stopBuffWatch()
-                    local recipient = entry.creature or "NPC " .. (entry.creatureID or "?")
-                    local message = "Buff on " .. recipient .. " — " .. watch.name .. " (spell ID " .. spellID .. ") saved."
+                    local recipient = entry.creature or string.format(Tr("NPC %s"), entry.creatureID or "?")
+                    local message = string.format(Tr("Buff on %s — %s (spell ID %s) saved."), recipient, watch.name, spellID)
                     watch.say(message)
                     local combatTab = COMBATLOG or ChatFrame2
                     if combatTab and combatTab ~= DEFAULT_CHAT_FRAME then
@@ -895,20 +896,20 @@ local function scanAuras(unit, updates, forceDisplay, watchOnly)
 end
 
 function window:WatchBuff(name, say)
-    if not db or paused() then say("Enable the Bestiary to watch a buff."); return end
+    if not db or paused() then say(Tr("Enable the Bestiary to watch a buff.")); return end
     if name == "" then
-        say(watchedBuff and ("Watching " .. watchedBuff.name .. ": " .. watchedBuff.status .. ".")
-            or "Use /fieldbook watchbuff followed by the buff's name as it appears in game.")
+        say(watchedBuff and string.format(Tr("Watching %s: %s."), watchedBuff.name, watchedBuff.status)
+            or Tr("Use /fieldbook watchbuff followed by the buff's name as it appears in game."))
         return
     end
-    if name:lower() == "off" then stopBuffWatch(); say("Buff watch stopped."); return end
-    if #name > 150 or name:find("[|%c]") then say("Enter the plain in-game buff name."); return end
-    if not ns.BestiaryCombatLog then say("The Bestiary combat log is unavailable."); return end
+    if name:lower() == "off" then stopBuffWatch(); say(Tr("Buff watch stopped.")); return end
+    if #name > 150 or name:find("[|%c]") then say(Tr("Enter the plain in-game buff name.")); return end
+    if not ns.BestiaryCombatLog then say(Tr("The Bestiary combat log is unavailable.")); return end
     stopBuffWatch()
     watchedBuff = {name=name, say=say, status="waiting for a readable match"}
     if not C_UnitAuras or type(C_UnitAuras.GetAuraDataBySpellName) ~= "function" then
         watchedBuff.status = "listening for target aura updates (named lookup unavailable)"
-        say("Watching target aura updates for " .. name .. ". /fieldbook watchbuff off cancels.")
+        say(string.format(Tr("Watching target aura updates for %s. /fieldbook watchbuff off cancels."), name))
         scanAuras("target")
         return
     end
@@ -920,7 +921,7 @@ function window:WatchBuff(name, say)
         elapsed = 0
         scanAuras("target", nil, false, true)
     end)
-    say("Watching target NPCs for " .. name .. " until its ID is saved. /fieldbook watchbuff off cancels.")
+    say(string.format(Tr("Watching target NPCs for %s until its ID is saved. /fieldbook watchbuff off cancels."), name))
     scanAuras("target", nil, false, true)
 end
 
@@ -933,7 +934,7 @@ local function observeCast()
             castBars[bar] = true; castBarOrder[#castBarOrder + 1] = bar
             if #castBarOrder > 32 then castBars[table.remove(castBarOrder, 1)] = nil end
         end
-        local candidate=candidateFor("target", id, "cast", guid, "This creature was observed casting the spell.", "Cast by:")
+        local candidate=candidateFor("target", id, "cast", guid, Tr("This creature was observed casting the spell."), "Cast by:")
         present(1, id, name,nil,read(UnitName,"target"),castToken(guid,bar),candidate,guid)
         return true
     end
@@ -943,7 +944,7 @@ local function observeCast()
             castBars[channelBar] = true; castBarOrder[#castBarOrder + 1] = channelBar
             if #castBarOrder > 32 then castBars[table.remove(castBarOrder, 1)] = nil end
         end
-        local candidate=candidateFor("target", channelID, "cast", guid, "This creature was observed channeling the spell.", "Cast by:")
+        local candidate=candidateFor("target", channelID, "cast", guid, Tr("This creature was observed channeling the spell."), "Cast by:")
         present(1, channelID, channelName,nil,read(UnitName,"target"),castToken(guid,channelBar),candidate,guid)
         return true
     end
@@ -986,8 +987,8 @@ events:SetScript("OnEvent", function(_, event, unit, second, id, bar)
             local instant = readableTable(info) and public(info.castTime) and info.castTime == 0
             local name = C_Spell and read(C_Spell.GetSpellName, id)
             -- Unclassified successes remain casts; SENT alone never proves an instant succeeded.
-            local candidate=candidateFor("target", id, "cast", guid, "This creature was observed casting the spell.", "Cast by:")
-            present(instant and 2 or 1, id, name, instant and nil or "Succeeded",read(UnitName,"target"),castToken(guid,bar),candidate,guid)
+            local candidate=candidateFor("target", id, "cast", guid, Tr("This creature was observed casting the spell."), "Cast by:")
+            present(instant and 2 or 1, id, name, instant and nil or Tr("Succeeded"),read(UnitName,"target"),castToken(guid,bar),candidate,guid)
             if ns.BestiaryCombatLog then ns.BestiaryCombatLog:Idle(guid) end
         else observeCast() end
     end
@@ -1068,8 +1069,8 @@ function window:Initialize(settings)
     end
     if ns.AuraTooltipSnapshot then
         ns.AuraTooltipSnapshot:Initialize(db, panel, function(unit, kind)
-            if unit == "player" and kind == "debuff" then return "Debuff on you" end
-            if kind == "buff" and targetUnit(unit) and npcTarget() then return "Buff on target" end
+            if unit == "player" and kind == "debuff" then return Tr(Tr("Debuff on you")) end
+            if kind == "buff" and targetUnit(unit) and npcTarget() then return Tr(Tr("Buff on target")) end
         end)
     end
     self:ApplySettings()

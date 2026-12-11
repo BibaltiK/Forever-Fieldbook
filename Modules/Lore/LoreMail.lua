@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr = ns.Tr
 local L = ns.Lore
 
 local function openLetter()
@@ -12,8 +13,8 @@ end
 
 local function showTooltip(button)
     GameTooltip:SetOwner(button, "ANCHOR_TOP")
-    GameTooltip:SetText("Copy")
-    GameTooltip:AddLine("Copy this letter to Lorekeeper's Chronicle with its subject, sender, and full text.", 1, 1, 1, true)
+    GameTooltip:SetText(Tr("Copy"))
+    GameTooltip:AddLine(Tr("Copy this letter to Lorekeeper's Chronicle with its subject, sender, and full text."), 1, 1, 1, true)
     if button.hint then GameTooltip:AddLine(button.hint, 0.8, 0.8, 0.8, true) end
     GameTooltip:Show()
 end
@@ -36,8 +37,8 @@ function ns.InitializeLoreMail(journal, settings)
         button.icon:SetDesaturated(not writable or copied == true)
         button.icon:SetAlpha(writable and not copied and 1 or 0.55)
         button:SetNormalFontObject(copied and "GameFontDisable" or "GameFontNormal")
-        if journal.readOnly then button.hint = "The Chronicle is read-only."
-        elseif not letter then button.hint = "This mail has no readable text to copy."
+        if journal.readOnly then button.hint = Tr("The Chronicle is read-only.")
+        elseif not letter then button.hint = Tr("This mail has no readable text to copy.")
         elseif copied then button.hint = L.MAIL_DUPLICATE
         else button.hint = nil end
         if GameTooltip and GameTooltip:IsShown() and GameTooltip:IsOwned(button) then showTooltip(button) end
@@ -88,7 +89,7 @@ function ns.InitializeLoreMail(journal, settings)
         button = CreateFrame("Button", "ForeverFieldbookCopyMailButton", frame, "UIPanelButtonTemplate")
         button:SetPoint("RIGHT", reply, "LEFT", 0, 0)
         button:SetSize(reply:GetWidth(), reply:GetHeight())
-        button:SetText("Copy")
+        button:SetText(Tr("Copy"))
         local label = button:GetFontString()
         label:ClearAllPoints()
         label:SetPoint("CENTER", button, "CENTER", 9, 0)

@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr=ns.Tr
 local L=ns.Ledger
 local flightTitles={ ["flight master"]=true,["gryphon master"]=true,["wyvern master"]=true,
     ["hippogryph master"]=true,["bat handler"]=true,["wind rider master"]=true,["dragonhawk master"]=true }
@@ -65,8 +66,8 @@ function ns.CreateLedgerWorldPins(journal)
                     local p=self.row.point
                     GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText(L.Safe(self.row.entry.name))
                     GameTooltip:AddLine(L.Safe(L.PositionLabel(p)),1,1,1,true)
-                    GameTooltip:AddLine((p.reported and "Reported by " or "Personally observed by ")..L.Safe(p.origin.source).." • "..L.Date(p.last),0.75,0.8,1,true)
-                    GameTooltip:AddLine("Remembered merchant location; the NPC may have moved.",1,0.82,0.14,true)
+                    GameTooltip:AddLine((p.reported and Tr("Reported by ") or Tr("Personally observed by "))..L.Safe(p.origin.source).." • "..L.Date(p.last),0.75,0.8,1,true)
+                    GameTooltip:AddLine(Tr("Remembered merchant location; the NPC may have moved."),1,0.82,0.14,true)
                     GameTooltip:Show()
                 end)
                 local function leave(self) if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end end
@@ -144,7 +145,7 @@ function ns.CreateLedgerMap(parent,journal,getSelection,onSighting)
         self.emptyShade:SetShown(noMap and self.available)
         self.empty:SetWidth(self:GetWidth()-24)
         if noMap then
-            self.empty:SetText("No map was recorded for this contact.\nIts services and notes remain available.")
+            self.empty:SetText(Tr("No map was recorded for this contact.").."\n"..Tr("Its services and notes remain available."))
             self.empty:Show()
         end
         for _,pin in ipairs(self.pins or {}) do if pin.group and pin:IsShown() then
@@ -153,16 +154,16 @@ function ns.CreateLedgerMap(parent,journal,getSelection,onSighting)
             pin.icon:SetVertexColor(point.reported and 0.55 or 1,point.reported and 0.7 or 1,1)
             pin:SetScript("OnEnter",function(self)
                 if not GameTooltip then return end
-                GameTooltip:SetOwner(self,"ANCHOR_LEFT");GameTooltip:SetText("Remembered contact locations")
+                GameTooltip:SetOwner(self,"ANCHOR_LEFT");GameTooltip:SetText(Tr("Remembered contact locations"))
                 for i,marker in ipairs(self.group) do
                     if i>8 then break end;local p=marker.point
                     GameTooltip:AddLine(L.Safe(p.contact.name),1,0.82,0.14,true)
                     GameTooltip:AddLine(L.Safe(journal:Sublabel(p.contact)),1,1,1,true)
                     GameTooltip:AddLine(L.Safe(L.PositionLabel(p)),1,1,1,true)
-                    GameTooltip:AddLine((p.reported and "Reported by " or "Personally observed by ")..L.Safe(p.origin.source).." • "..L.Date(p.last),0.75,0.8,1,true)
-                    if p.reported then GameTooltip:AddLine("Received "..L.Date(p.received),1,1,1,true) end
+                    GameTooltip:AddLine((p.reported and Tr("Reported by ") or Tr("Personally observed by "))..L.Safe(p.origin.source).." • "..L.Date(p.last),0.75,0.8,1,true)
+                    if p.reported then GameTooltip:AddLine(Tr("Received ")..L.Date(p.received),1,1,1,true) end
                 end
-                GameTooltip:AddLine("Observed locations; the NPC may have moved. Click to select a sighting.",1,0.82,0.14,true);GameTooltip:Show()
+                GameTooltip:AddLine(Tr("Observed locations; the NPC may have moved. Click to select a sighting."),1,0.82,0.14,true);GameTooltip:Show()
             end)
         end end
         return selected

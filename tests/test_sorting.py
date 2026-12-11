@@ -8,7 +8,7 @@ class SortingTests(unittest.TestCase):
     def test_skulls_are_highest_maximum_level_and_resolve_to_observed_levels(self):
         lua = LuaRuntime(unpack_returned_tuples=True)
         lua.execute('ns={};db={}')
-        for filename in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryJournal.lua']:
+        for filename in ['Locale.lua', 'Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryJournal.lua']:
             lua.execute(lua_path(filename).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         lua.execute('''
             local j=ns.CreateBestiaryJournal(db,function() end)
@@ -29,7 +29,7 @@ class SortingTests(unittest.TestCase):
     def test_sort_orders_filters_unknown_levels_and_saved_preference(self):
         lua = LuaRuntime(unpack_returned_tuples=True)
         lua.execute('ns={};db={}')
-        for filename in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryJournal.lua']:
+        for filename in ['Locale.lua', 'Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryJournal.lua']:
             lua.execute(lua_path(filename).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         lua.execute('''
             local j=ns.CreateBestiaryJournal(db,function() end)

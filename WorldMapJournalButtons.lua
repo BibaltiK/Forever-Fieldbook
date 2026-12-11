@@ -1,4 +1,5 @@
 local _,ns=...
+local Tr=ns.Tr
 
 local SIZE,GAP=30,4
 
@@ -76,11 +77,11 @@ function ns.InitializeWorldMapJournalButtons(journal,shell)
         local shortcut=ownButtons[button]
         if not zone or not shortcut then return end
         GameTooltip:SetOwner(button,"ANCHOR_RIGHT")
-        GameTooltip:SetText("Forever Fieldbook • "..shell.sections[shortcut.section].definition.title)
+        GameTooltip:SetText(string.format(Tr("Forever Fieldbook • %s"),Tr(shell.sections[shortcut.section].definition.title)))
         if showingZone(shortcut,zone) then
-            GameTooltip:AddLine("Already showing "..zone..". Click to close Forever Fieldbook.",1,1,1,true)
+            GameTooltip:AddLine(string.format(Tr("Already showing %s. Click to close Forever Fieldbook."),zone),1,1,1,true)
         else
-            GameTooltip:AddLine("Click to see "..shortcut.subjects.." recorded in "..zone..".",1,1,1,true)
+            GameTooltip:AddLine(string.format(Tr("Click to see %s recorded in %s."),Tr(shortcut.subjects),zone),1,1,1,true)
         end
         GameTooltip:Show()
     end

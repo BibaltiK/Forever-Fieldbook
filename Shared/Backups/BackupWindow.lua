@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr=ns.Tr
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
 
 function ns.CreateBackupWindow(journal, ui, onRestored)
@@ -9,8 +10,8 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
     local scope=journal:IsAccountWideTrackingActive() and "account-wide" or "character"
     local function summary(snapshot)
         local creatures,abilities,notes=data.Summary(snapshot)
-        return data.Date(snapshot).."\n"..creatures.." creatures • "..abilities.." abilities • "..notes.." creature notes"
-            .."\n"..(snapshot.scope=="account" and "Account-wide" or "Character").." backup"
+        return data.Date(snapshot).."\n"..string.format(Tr("%s creatures • %s abilities • %s creature notes"),creatures,abilities,notes)
+            .."\n"..(snapshot.scope=="account" and Tr("Account-wide backup") or Tr("Character backup"))
             ..(snapshot.character and (" • "..snapshot.character) or "").." • v"..snapshot.addonVersion
     end
     local function status(text,problem)
@@ -26,7 +27,7 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
         if mode=="export" then
             local encoded,err
             if selected then encoded,err=data.Encode(selected) end
-            if not encoded then status(err or "Select a backup first.",true);mode="list"
+            if not encoded then status(err or Tr("Select a backup first."),true);mode="list"
             else loading=true;frame.text:SetText(encoded);loading=false end
         end
         refresh()
@@ -35,14 +36,14 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
     end
     local function build()
         if frame then return end
-        frame,body=ui.page("ForeverFieldbookBackups","Bestiary backups",58)
+        frame,body=ui.page("ForeverFieldbookBackups",Tr("Bestiary backups"),58)
         controller.frame=frame
         frame.afbPreferBookEdge=true;frame.afbAnchorRule="pages"
-        ui.label(body,"Your "..scope.." Bestiary • Five recent backups and one recovery copy",30,0,530,"GameFontHighlightSmall")
+        ui.label(body,string.format(Tr("Your %s Bestiary • Five recent backups and one recovery copy"),Tr(scope)),30,0,530,"GameFontHighlightSmall")
         frame.status=ui.label(body,"",30,-25,530,"GameFontHighlightSmall")
-        frame.savedButton=ui.button(body,"Saved backups",30,-78,160,function() status("");setMode("list") end)
-        frame.importButton=ui.button(body,"Import a backup",204,-78,160,function() status("");setMode("import") end)
-        frame.exportButton=ui.button(body,"Export selected",378,-78,160,function() setMode("export") end)
+        frame.savedButton=ui.button(body,Tr("Saved backups"),30,-78,160,function() status("");setMode("list") end)
+        frame.importButton=ui.button(body,Tr("Import a backup"),204,-78,160,function() status("");setMode("import") end)
+        frame.exportButton=ui.button(body,Tr("Export selected"),378,-78,160,function() setMode("export") end)
         frame.rows={}
         for index=1,data.MAX_SAVED+1 do
             local row=CreateFrame("Button",nil,body)
@@ -54,7 +55,7 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
             row:SetScript("OnClick",function(self) selected=self.snapshot;refresh() end)
             frame.rows[index]=row
         end
-        frame.empty=ui.label(body,"No backups yet. Use Backup Bestiary in Options, or import a copy saved outside the game.",30,-120,510,"GameFontHighlightSmall")
+        frame.empty=ui.label(body,Tr("No backups yet. Use Backup Bestiary in Options, or import a copy saved outside the game."),30,-120,510,"GameFontHighlightSmall")
         frame.instructions=ui.label(body,"",30,-114,510,"GameFontHighlightSmall")
         frame.textBorder=CreateFrame("Frame",nil,body,"BackdropTemplate")
         frame.textBorder:SetPoint("TOPLEFT",30,-162);frame.textBorder:SetSize(508,168)
@@ -74,7 +75,7 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
         frame.paste:SetMultiLine(false);frame.paste:SetAutoFocus(false)
         frame.paste:SetFontObject(textFont("GameFontHighlightSmall"))
         frame.paste:SetMaxLetters(0);frame.paste:SetMaxBytes(96)
-        frame.pasteHint=ui.label(frame.textBorder,"Click here and paste the complete backup (Ctrl+V).",8,-8,480,"GameFontHighlightSmall")
+        frame.pasteHint=ui.label(frame.textBorder,Tr("Click here and paste the complete backup (Ctrl+V)."),8,-8,480,"GameFontHighlightSmall")
         frame.pasteStatus=ui.label(frame.textBorder,"",8,-65,480,"GameFontHighlightSmall")
         local function newPaste()
             pasteState={blocks={},chars={},bytes=0,prefix="",native="",pending=false}
@@ -82,9 +83,8 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
         local function showPasteStatus()
             local s=pasteState
             s.pending=false
-            frame.pasteStatus:SetText(s.error or (s.bytes==0 and "Waiting for a complete backup." or
-                (s.bytes.." bytes received. Click Preview import.\nStarts with: "..s.prefix:gsub("|","||")..
-                "\nOnly this short preview is displayed; validation uses all received text.")))
+            frame.pasteStatus:SetText(s.error or (s.bytes==0 and Tr("Waiting for a complete backup.") or
+                string.format(Tr("%s bytes received. Click Preview import.\nStarts with: %s\nOnly this short preview is displayed; validation uses all received text."),s.bytes,(s.prefix:gsub("|","||")))))
         end
         resetInput=function()
             frame:SetScript("OnUpdate",nil)
@@ -94,8 +94,8 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
         end
         local function invalidatePaste()
             selected=nil;frame.restoreButton:SetEnabled(false);frame.exportButton:SetEnabled(false)
-            frame.preview:SetText("Preview the pasted backup before restoring.")
-            frame.status:SetText("Input changed. Preview this complete backup before restoring.")
+            frame.preview:SetText(Tr("Preview the pasted backup before restoring."))
+            frame.status:SetText(Tr("Input changed. Preview this complete backup before restoring."))
             if StaticPopup_Hide then StaticPopup_Hide("AZEROTHFIELDBOOK_RESTORE_CONFIRM") end
         end
         local function queueUpdate()
@@ -114,7 +114,7 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
             s.hasChars=true
             if s.error then return end
             if s.bytes+#char>data.MAX_BYTES then
-                s.error="Input is too large. Clear input and paste one complete Bestiary backup."
+                s.error=Tr("Input is too large. Clear input and paste one complete Bestiary backup.")
                 s.blocks={};s.chars={}
             else
                 s.bytes=s.bytes+#char;s.chars[#s.chars+1]=char
@@ -129,13 +129,13 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
             if s.hasChars then s.native=native;s.hasChars=false;return end
             if native==s.native then return end
             newPaste();pasteState.native=native
-            pasteState.error="Input edited or not captured. Clear input and paste the complete backup again."
+            pasteState.error=Tr("Input edited or not captured. Clear input and paste the complete backup again.")
             invalidatePaste();queueUpdate()
         end)
         frame.paste:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
-        frame.clearPaste=ui.button(frame.textBorder,"Clear input",340,-136,140,function()
+        frame.clearPaste=ui.button(frame.textBorder,Tr("Clear input"),340,-136,140,function()
             resetInput();invalidatePaste()
-            status("Input cleared. Paste one complete Bestiary backup.");frame.paste:SetFocus()
+            status(Tr("Input cleared. Paste one complete Bestiary backup."));frame.paste:SetFocus()
         end)
         local bar=frame.textScroll.ScrollBar
         if bar and type(bar)~="function" then
@@ -145,7 +145,7 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
         frame.text:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
         frame.text:SetScript("OnTextChanged",function(self,userInput)
             if loading then return end
-            if mode=="export" and userInput then status("Export text was edited. Click Export selected to prepare a fresh copy.",true) end
+            if mode=="export" and userInput then status(Tr("Export text was edited. Click Export selected to prepare a fresh copy."),true) end
         end)
         frame.text:SetScript("OnCursorChanged",function(_,_,y,_,height)
             if mode~="export" or loading or not frame:IsShown() then return end
@@ -153,13 +153,13 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
             if top<offset then frame.textScroll:SetVerticalScroll(math.max(0,top))
             elseif top+height>offset+152 then frame.textScroll:SetVerticalScroll(math.max(0,top+height-152)) end
         end)
-        frame.previewButton=ui.button(body,"Preview import",30,-342,160,function()
+        frame.previewButton=ui.button(body,Tr("Preview import"),30,-342,160,function()
             if mode~="import" then return end
             local s=pasteState
             s.native=frame.paste:GetText();s.hasChars=false;s.checked=true
             showPasteStatus()
             if s.error or s.bytes==0 then
-                invalidatePaste();status(s.error or "No text received. Click the paste field and paste one complete backup.",true);return
+                invalidatePaste();status(s.error or Tr("No text received. Click the paste field and paste one complete backup."),true);return
             end
             if not s.text then
                 s.blocks[#s.blocks+1]=table.concat(s.chars);s.chars={}
@@ -170,34 +170,33 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
             if StaticPopup_Hide then StaticPopup_Hide("AZEROTHFIELDBOOK_RESTORE_CONFIRM") end
             local snapshot,err=data.Decode(s.text)
             selected=snapshot
-            status(snapshot and "Backup checked. Review the details below before restoring." or err,not snapshot)
+            status(snapshot and Tr("Backup checked. Review the details below before restoring.") or err,not snapshot)
             refresh()
         end)
-        frame.selectAll=ui.button(body,"Select all text",30,-342,160,function() frame.text:SetFocus();frame.text:HighlightText() end)
+        frame.selectAll=ui.button(body,Tr("Select all text"),30,-342,160,function() frame.text:SetFocus();frame.text:HighlightText() end)
         frame.preview=ui.label(body,"",30,-386,510,"GameFontHighlightSmall")
         frame.notice=ui.label(body,"",30,0,510,"GameFontHighlightSmall")
         frame.notice:SetTextColor(0.6,0.6,0.6)
-        frame.restoreButton=ui.button(frame,"Restore this backup",30,0,190,function()
+        frame.restoreButton=ui.button(frame,Tr("Restore this backup"),30,0,190,function()
             if selected and StaticPopup_Show then
-                StaticPopup_Show("AZEROTHFIELDBOOK_RESTORE_CONFIRM",summary(selected).."\n\nReplace your "..scope
-                    .." creature records with this backup? Your current records will be saved as a recovery copy.",nil,selected)
+                StaticPopup_Show("AZEROTHFIELDBOOK_RESTORE_CONFIRM",string.format(Tr("%s\n\nReplace your %s creature records with this backup? Your current records will be saved as a recovery copy."),summary(selected),Tr(scope)),nil,selected)
             end
         end)
         frame.restoreButton:ClearAllPoints();frame.restoreButton:SetPoint("BOTTOMLEFT",30,20)
-        local close=ui.button(frame,"Close",420,0,118,function() frame:Hide() end)
+        local close=ui.button(frame,Tr("Close"),420,0,118,function() frame:Hide() end)
         close:ClearAllPoints();close:SetPoint("BOTTOMRIGHT",-72,20)
         if type(StaticPopupDialogs)=="table" then
             StaticPopupDialogs.AZEROTHFIELDBOOK_RESTORE_CONFIRM={
-                text="%s",button1="Restore",button2="Cancel",timeout=0,whileDead=true,hideOnEscape=true,preferredIndex=3,
+                text="%s",button1=Tr("Restore"),button2=Tr("Cancel"),timeout=0,whileDead=true,hideOnEscape=true,preferredIndex=3,
                 OnAccept=function(_,snapshot)
                     if not frame:IsShown() or not selected or snapshot~=selected or mode=="export" then
-                        status("Selection changed. Review the backup again.",true);return
+                        status(Tr("Selection changed. Review the backup again."),true);return
                     end
                     local ok,err=journal:RestoreBackup(snapshot)
                     if ok then
                         selected=nil;mode="list";resetInput()
                         onRestored()
-                        status("Bestiary restored. Select Before last restore to recover your previous records.")
+                        status(Tr("Bestiary restored. Select Before last restore to recover your previous records."))
                     else status(err,true) end
                     refresh()
                 end,
@@ -231,8 +230,8 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
             row.snapshot=item and item.snapshot or nil
             row:SetShown(mode=="list" and item~=nil)
             if item then
-                row.text:SetText((item.recovery and "Before last restore • " or "")..data.Date(item.snapshot)
-                    .." • "..data.Summary(item.snapshot).." creatures")
+                row.text:SetText((item.recovery and (Tr("Before last restore").." • ") or "")..data.Date(item.snapshot)
+                    .." • "..string.format(Tr("%s creatures"),data.Summary(item.snapshot)))
                 local chosen=selected==item.snapshot
                 row.text:SetTextColor(chosen and 1 or 0.75,chosen and 0.82 or 0.8,chosen and 0.14 or 0.8)
                 row.highlight:SetShown(chosen)
@@ -245,16 +244,16 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
         frame.paste:SetShown(mode=="import");frame.pasteHint:SetShown(mode=="import")
         frame.pasteStatus:SetShown(mode=="import");frame.clearPaste:SetShown(mode=="import")
         frame.previewButton:SetShown(mode=="import");frame.selectAll:SetShown(mode=="export")
-        frame.instructions:SetText(mode=="import" and "Paste the complete backup below (Ctrl+V), then click Preview import. Nothing changes until you confirm Restore."
-            or "Press Ctrl+C to copy the selected text, then paste it into a text document and save it. The copy includes your personal creature notes.")
+        frame.instructions:SetText(mode=="import" and Tr("Paste the complete backup below (Ctrl+V), then click Preview import. Nothing changes until you confirm Restore.")
+            or Tr("Press Ctrl+C to copy the selected text, then paste it into a text document and save it. The copy includes your personal creature notes."))
         frame.exportButton:SetEnabled(selected~=nil)
         frame.restoreButton:SetEnabled(selected~=nil and mode~="export")
         local y=code and 386 or (114+math.max(1,#list)*36+14)
         frame.preview:ClearAllPoints();frame.preview:SetPoint("TOPLEFT",30,-y)
-        frame.preview:SetText(selected and summary(selected) or (mode=="import" and "Preview the pasted backup before restoring." or ""))
+        frame.preview:SetText(selected and summary(selected) or (mode=="import" and Tr("Preview the pasted backup before restoring.") or ""))
         y=y+frame.preview:GetStringHeight()+16
         frame.notice:ClearAllPoints();frame.notice:SetPoint("TOPLEFT",30,-y)
-        frame.notice:SetText("Restore replaces creature records. Earned milestones and knowledge spending are preserved; settings, Event log and active offers stay current.\n\nIn-game backups share the addon's saved files. Export a separate copy for protection if those files are lost. Log out or reload normally to save in-game backups to disk.")
+        frame.notice:SetText(Tr("Restore replaces creature records. Earned milestones and knowledge spending are preserved; settings, Event log and active offers stay current.\n\nIn-game backups share the addon's saved files. Export a separate copy for protection if those files are lost. Log out or reload normally to save in-game backups to disk."))
         local height=y+frame.notice:GetStringHeight()+16
         body:SetHeight(height)
         local windowHeight=math.min(720,math.max(340,frame.contentTop+height+58))
@@ -270,8 +269,8 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
         if makeBackup then
             local snapshot,err=journal:CreateBackup()
             selected=snapshot
-            status(snapshot and "Backup saved. You can restore it here anytime, or use Export selected to keep a separate copy." or err,not snapshot)
-        else status("Select a dated backup, or import one you saved outside the game.") end
+            status(snapshot and Tr("Backup saved. You can restore it here anytime, or use Export selected to keep a separate copy.") or err,not snapshot)
+        else status(Tr("Select a dated backup, or import one you saved outside the game.")) end
         frame:SetFrameStrata(strata or "MEDIUM")
         refresh();frame:Show();frame:Raise()
     end

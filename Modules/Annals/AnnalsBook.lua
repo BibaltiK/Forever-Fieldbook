@@ -1,8 +1,9 @@
 local _,ns=...
+local Tr=ns.Tr
 local A,U=ns.Annals,ns.AtlasUI
 local PAGE_SIZE=8
-local HELP="Your character writes this history automatically: quest acceptance, removal and confirmed turn-in, plus deaths, flight departures, Hearthstone/teleport casts, cross-continent crossings, battleground transfers, dungeon/raid visits and lightweight links to Fieldbook discoveries. Existing quests are not backfilled. Removed does not always mean abandoned.\n\nJourney Trail is a separate approximate route. Uncheck Record Journey and choose Yes to stop future breadcrumbs; No keeps recording. Re-enabling is immediate; events and their locations remain. No history is erased. While Annals is open, changed recorded trail data updates Journey at most once per second without rebuilding the event list or storage estimate. Idle frames do no trail redraws. Balanced recording checks every two seconds but keeps ordinary points roughly 15–60 seconds apart while moving; stationary players add no periodic points. Events, confirmed stops and segment endpoints are exceptions. Stop arrival/departure times are retained without periodic idle samples. Loading and missing positions leave gaps. Successful Hearthstone, Astral Recall, Classic capital teleports and Moonglade casts record departures. Loading transitions record arrivals, battleground entry/exit and cross-continent travel with separate icons. Ship icons indicate observed continent crossings, not a confirmed vessel. Real logins and normal logouts are recorded with separate icons and filters. Logout is confirmed on the next real login; UI reloads create neither event. A red X marks possible missing history when two logins lack an intervening logout or recorded levels increase without the corresponding level-up events. Its timestamp is the later observation. A quiet interval alone supplies no evidence of missing play. Login/reload do not invent journeys. Ordinary same-continent loading does not create travel events. Dungeon, raid and scenario visits record entry/exit and hold the arrow at the last observed outdoor entrance while inside, including across reloads. Interior events remain in the timeline but do not move the outdoor arrow or create route lines. Exits and hearths out jump to the observed outdoor arrival. If the entrance was not observed, its position remains unknown. Unrecognized portal uses are not automatically identified. Subzone names do not interrupt flights.\n\nSearch matches partial words without case sensitivity across quest names, event details, dates, places and offered/received rewards. Multiple words can match different fields: sword Westfall finds recorded sword rewards in Westfall. Client item types, equipment slots, descriptions and readable tooltip text are included when available; results refresh when item data loads. Search combines with date/level/event filters and filters map markers without hiding the historical route or arrow. Clear it with the red cross or Now / reset. Enter dates as YYYY-MM-DD, optionally a character level, then Apply. Dates use your computer's local calendar. Select an event and Around event to inspect its surrounding hour, or Quest interval for discoveries during its observed acceptance-to-removal/turn-in period. Temporal overlap never means a quest caused those discoveries.\n\nThe timeline opens newest first at the top each session. The sort button beside the filter toggles newest first / oldest first. Use Latest, page buttons or the mouse wheel. Journey opens on This session by default, with all historical events on the left. The highlighted All history toggle beside Latest keeps the full timeline visible. Turn it off to match the list to the Journey dates or time window. Search, level and event-type filters apply in both modes. Selecting a timeline event pauses and seeks its recorded time and map; selecting an older event outside the Journey dates expands Journey to All time. Show detail sits in the left pane and glows while its scrollable detail overlay covers the timeline. Turn it off to restore the same timeline page and selection. The Journey map and playback remain available while details are open. Around selected event, Trail age contrast and Map icon size are in the right pane. The map footer shows date and time above the position, state and recorded level. Right-click either filter funnel to clear date, level, search and event filters. Hover the contrast slider for an explanation. Choose zone above the map selects a historical map. Combat entry and exit are saved with Journey Trail, without timeline rows or extra map pins. While in combat, your historical arrow and trail turn orange; the footer also says in combat or out of combat. The arrow turns grey after 90 seconds standing still out of combat, and yellow during observed Herbalism or Mining casts. Movement, gathering or combat ends idle; stopping again starts a fresh ten-second timer. Gathering completion, failure and interruption restore the normal colour. These activity colours affect the arrow, not the trail, and are recorded without timeline rows. Death, ghost and flight colours take priority, followed by combat. Combat colour describes your own recorded state, not nearby enemies or confirmed kills. Standing still preserves the combat interval without periodic idle points. Older history has no combat information and keeps its existing colours. Combat transitions follow Record Journey; existing events still retain their observed location and state. The Legend button opens compact Journey and Events tabs: Journey explains arrows and trail colours, while Events shows the map icons. Legend and Follow player glow while active. Instance icons show a green entry arrow or an orange exit arrow. Drag the time slider to browse. Confirmed logout-to-login gaps are skipped by playback and scrubbing, and excluded from elapsed / total time. Historical dates remain unchanged; missing logout markers leave unknown gaps intact. Play advances one logged-in second per real second at 1x; choose 8x, 32x, 64x, 128x or 256x to speed up, or enter a Custom speed (0.1-4096x) and press Enter. Use the arrow / pause symbol to start or stop playback. Pause, scrub or leave Journey to stop playback. Playback stops at the range end; Play there restarts from the beginning. Now / reset returns to the current time, clears search/date/level/event filters, restores This session, All history and 1x speed, disables Follow player, and returns to the current map (or the known outdoor entrance during an instance visit). Choose This session for Journey history since your last login (preserved across UI reloads). With All history off, the timeline matches that session too. Choose All time, 3 hours, 1 hour or 15 minutes to change slider resolution and show only that duration of trail behind the selected playback time. The mouse wheel makes precise second-by-second adjustments. Find player pauses at the selected time and centers its historical position, switching to the recorded map if needed. It keeps a closer zoom or zooms in to locate the arrow. Follow player keeps the historical arrow in view during playback, switching recorded zones and continents and jumping directly to observed hearth/teleport arrivals. Turn it off to pan freely while playback continues. Playback estimates movement between connected samples using their timestamps, with smooth arrow updates and a progressively revealed route. Estimates are labelled; no new positions are saved. Routes and markers also project onto continent and world maps where the client supplies map rectangles. Existing saved gaps are preserved. The clock uses recorded timestamps; the arrow moves between connected samples and holds at the last known position through gaps. Old recordings may lack stop timing; new recordings preserve it during simplification. Its heading follows recorded movement, not camera facing. Mount trails use Rare blue for 60% and Epic purple for 100%; these require newly recorded mount observations. Green means flight, red means dead, blue means ghost, orange means in combat, yellow means gathering, grey means idle and white means active or unknown. Level-ups record the observed new level, with a golden Holy Nova icon and a separate Level ups filter. Earlier levels are not backfilled. Event filter checkboxes combine types without hiding the arrow. Map icon size adjusts markers and the arrow.\n\nLarge map ranges display at most 64 recent chunks, 2,048 lines and the latest 15 located events at the selected time; the oldest five icons progressively fade. Scrub earlier or narrow dates for older geometry. The timeline always retains all matching events.\n\nAccepted quests retain the observed quest text and objectives alongside the potential item choices and guaranteed rewards observed in the quest dialogue, plus readable XP, money, currency and spell offers. If accepted before reward data loads, the new entry waits up to ten seconds for the matching quest log rewards; its original time and location stay fixed. The selected quest is restored after reads. Missing data stays explicitly unknown after the retry window or quest removal, and older entries are not backfilled. Completed quests retain observed quest text and objectives too, using the same recorded acceptance when turn-in text is unavailable. They show the chosen reward when the reward request and turn-in were observed; guaranteed items are separate. Hover reward icons or names for tooltips. Reward names are enlarged and use quality colours; single items omit the count. Timeline icons have drop shadows. Money uses gold, silver and copper units. Actual XP and money come from the turn-in event. Currency and spell offers are not proof of balance changes or learned spells. Reputation rewards are not captured. Older entries and unreadable offers remain explicitly unknown; opening them does not rewrite history. Source inspection and mock tests still require in-game API validation.\n\nAll history is local and character-specific, regardless of account tracking. SavedVariables persist on a successful logout or /reload; a client crash may lose the current session, as with other journals."
-HELP=HELP..'\n\nNew deaths retain a killer name and observed level when a fatal combat event or fresh death recap identifies the source. Player killers also retain race and class when available. The killing-blow ability is retained when readable, with ordinary swings labelled Melee attack. Environmental causes are recorded separately. Missing or restricted details remain unknown; your current target alone is never treated as the killer. Older deaths are not backfilled. Killer details appear in map tooltips and Show detail and can be searched.'
+local HELP=Tr("Your character writes this history automatically: quest acceptance, removal and confirmed turn-in, plus deaths, flight departures, Hearthstone/teleport casts, cross-continent crossings, battleground transfers, dungeon/raid visits and lightweight links to Fieldbook discoveries. Existing quests are not backfilled. Removed does not always mean abandoned.\n\nJourney Trail is a separate approximate route. Uncheck Record Journey and choose Yes to stop future breadcrumbs; No keeps recording. Re-enabling is immediate; events and their locations remain. No history is erased. While Annals is open, changed recorded trail data updates Journey at most once per second without rebuilding the event list or storage estimate. Idle frames do no trail redraws. Balanced recording checks every two seconds but keeps ordinary points roughly 15–60 seconds apart while moving; stationary players add no periodic points. Events, confirmed stops and segment endpoints are exceptions. Stop arrival/departure times are retained without periodic idle samples. Loading and missing positions leave gaps. Successful Hearthstone, Astral Recall, Classic capital teleports and Moonglade casts record departures. Loading transitions record arrivals, battleground entry/exit and cross-continent travel with separate icons. Ship icons indicate observed continent crossings, not a confirmed vessel. Real logins and normal logouts are recorded with separate icons and filters. Logout is confirmed on the next real login; UI reloads create neither event. A red X marks possible missing history when two logins lack an intervening logout or recorded levels increase without the corresponding level-up events. Its timestamp is the later observation. A quiet interval alone supplies no evidence of missing play. Login/reload do not invent journeys. Ordinary same-continent loading does not create travel events. Dungeon, raid and scenario visits record entry/exit and hold the arrow at the last observed outdoor entrance while inside, including across reloads. Interior events remain in the timeline but do not move the outdoor arrow or create route lines. Exits and hearths out jump to the observed outdoor arrival. If the entrance was not observed, its position remains unknown. Unrecognized portal uses are not automatically identified. Subzone names do not interrupt flights.\n\nSearch matches partial words without case sensitivity across quest names, event details, dates, places and offered/received rewards. Multiple words can match different fields: sword Westfall finds recorded sword rewards in Westfall. Client item types, equipment slots, descriptions and readable tooltip text are included when available; results refresh when item data loads. Search combines with date/level/event filters and filters map markers without hiding the historical route or arrow. Clear it with the red cross or Now / reset. Enter dates as YYYY-MM-DD, optionally a character level, then Apply. Dates use your computer's local calendar. Select an event and Around event to inspect its surrounding hour, or Quest interval for discoveries during its observed acceptance-to-removal/turn-in period. Temporal overlap never means a quest caused those discoveries.\n\nThe timeline opens newest first at the top each session. The sort button beside the filter toggles newest first / oldest first. Use Latest, page buttons or the mouse wheel. Journey opens on This session by default, with all historical events on the left. The highlighted All history toggle beside Latest keeps the full timeline visible. Turn it off to match the list to the Journey dates or time window. Search, level and event-type filters apply in both modes. Selecting a timeline event pauses and seeks its recorded time and map; selecting an older event outside the Journey dates expands Journey to All time. Show detail sits in the left pane and glows while its scrollable detail overlay covers the timeline. Turn it off to restore the same timeline page and selection. The Journey map and playback remain available while details are open. Around selected event, Trail age contrast and Map icon size are in the right pane. The map footer shows date and time above the position, state and recorded level. Right-click either filter funnel to clear date, level, search and event filters. Hover the contrast slider for an explanation. Choose zone above the map selects a historical map. Combat entry and exit are saved with Journey Trail, without timeline rows or extra map pins. While in combat, your historical arrow and trail turn orange; the footer also says in combat or out of combat. The arrow turns grey after 90 seconds standing still out of combat, and yellow during observed Herbalism or Mining casts. Movement, gathering or combat ends idle; stopping again starts a fresh ten-second timer. Gathering completion, failure and interruption restore the normal colour. These activity colours affect the arrow, not the trail, and are recorded without timeline rows. Death, ghost and flight colours take priority, followed by combat. Combat colour describes your own recorded state, not nearby enemies or confirmed kills. Standing still preserves the combat interval without periodic idle points. Older history has no combat information and keeps its existing colours. Combat transitions follow Record Journey; existing events still retain their observed location and state. The Legend button opens compact Journey and Events tabs: Journey explains arrows and trail colours, while Events shows the map icons. Legend and Follow player glow while active. Instance icons show a green entry arrow or an orange exit arrow. Drag the time slider to browse. Confirmed logout-to-login gaps are skipped by playback and scrubbing, and excluded from elapsed / total time. Historical dates remain unchanged; missing logout markers leave unknown gaps intact. Play advances one logged-in second per real second at 1x; choose 8x, 32x, 64x, 128x or 256x to speed up, or enter a Custom speed (0.1-4096x) and press Enter. Use the arrow / pause symbol to start or stop playback. Pause, scrub or leave Journey to stop playback. Playback stops at the range end; Play there restarts from the beginning. Now / reset returns to the current time, clears search/date/level/event filters, restores This session, All history and 1x speed, disables Follow player, and returns to the current map (or the known outdoor entrance during an instance visit). Choose This session for Journey history since your last login (preserved across UI reloads). With All history off, the timeline matches that session too. Choose All time, 3 hours, 1 hour or 15 minutes to change slider resolution and show only that duration of trail behind the selected playback time. The mouse wheel makes precise second-by-second adjustments. Find player pauses at the selected time and centers its historical position, switching to the recorded map if needed. It keeps a closer zoom or zooms in to locate the arrow. Follow player keeps the historical arrow in view during playback, switching recorded zones and continents and jumping directly to observed hearth/teleport arrivals. Turn it off to pan freely while playback continues. Playback estimates movement between connected samples using their timestamps, with smooth arrow updates and a progressively revealed route. Estimates are labelled; no new positions are saved. Routes and markers also project onto continent and world maps where the client supplies map rectangles. Existing saved gaps are preserved. The clock uses recorded timestamps; the arrow moves between connected samples and holds at the last known position through gaps. Old recordings may lack stop timing; new recordings preserve it during simplification. Its heading follows recorded movement, not camera facing. Mount trails use Rare blue for 60% and Epic purple for 100%; these require newly recorded mount observations. Green means flight, red means dead, blue means ghost, orange means in combat, yellow means gathering, grey means idle and white means active or unknown. Level-ups record the observed new level, with a golden Holy Nova icon and a separate Level ups filter. Earlier levels are not backfilled. Event filter checkboxes combine types without hiding the arrow. Map icon size adjusts markers and the arrow.\n\nLarge map ranges display at most 64 recent chunks, 2,048 lines and the latest 15 located events at the selected time; the oldest five icons progressively fade. Scrub earlier or narrow dates for older geometry. The timeline always retains all matching events.\n\nAccepted quests retain the observed quest text and objectives alongside the potential item choices and guaranteed rewards observed in the quest dialogue, plus readable XP, money, currency and spell offers. If accepted before reward data loads, the new entry waits up to ten seconds for the matching quest log rewards; its original time and location stay fixed. The selected quest is restored after reads. Missing data stays explicitly unknown after the retry window or quest removal, and older entries are not backfilled. Completed quests retain observed quest text and objectives too, using the same recorded acceptance when turn-in text is unavailable. They show the chosen reward when the reward request and turn-in were observed; guaranteed items are separate. Hover reward icons or names for tooltips. Reward names are enlarged and use quality colours; single items omit the count. Timeline icons have drop shadows. Money uses gold, silver and copper units. Actual XP and money come from the turn-in event. Currency and spell offers are not proof of balance changes or learned spells. Reputation rewards are not captured. Older entries and unreadable offers remain explicitly unknown; opening them does not rewrite history. Source inspection and mock tests still require in-game API validation.\n\nAll history is local and character-specific, regardless of account tracking. SavedVariables persist on a successful logout or /reload; a client crash may lose the current session, as with other journals.")
+HELP=HELP..Tr('\n\nNew deaths retain a killer name and observed level when a fatal combat event or fresh death recap identifies the source. Player killers also retain race and class when available. The killing-blow ability is retained when readable, with ordinary swings labelled Melee attack. Environmental causes are recorded separately. Missing or restricted details remain unknown; your current target alone is never treated as the killer. Older deaths are not backfilled. Killer details appear in map tooltips and Show detail and can be searched.')
 function A.ParseDate(text,ending)
     if not A.Text(text,10) then return end
     local y,m,d=text:match('^(%d%d%d%d)%-(%d%d)%-(%d%d)$');y,m,d=tonumber(y),tonumber(m),tonumber(d)
@@ -24,23 +25,23 @@ local function detailArea(parent)
         hideTooltip();self.event=e;self.visibleItems={}
         local blocks={}
         local function add(text,kind) blocks[#blocks+1]={text=text,kind=kind or 'text'} end
-        if not e then add(A.Paint('Select an event to read its historical details.','999999'))
+        if not e then add(A.Paint(Tr('Select an event to read its historical details.'),'999999'))
         else
-            add(A.Paint(e.title,'ffd100'),'title')
+            add(A.Paint(A.LocalTitle(e.title),'ffd100'),'title')
             add(A.Paint(A.eventNames[e.kind] or e.kind,A.eventColours[e.kind] or '55ddee'),'status')
-            add(A.Paint(U.Date(e.at)..(e.level and (' • Level '..e.level) or ''),'999999'))
+            add(A.Paint(U.Date(e.at)..(e.level and (Tr(' • Level ')..e.level) or ''),'999999'))
             if e.zone or e.subzone then
                 local location=e.zone or e.subzone
                 if e.zone and e.subzone and e.subzone~='' and e.subzone~=e.zone then location=location..' — '..e.subzone end
                 add(A.Paint(location,'dddddd'))
             end
-            if A.Int(e.x,0,10000) and A.Int(e.y,0,10000) then add(A.Paint(string.format('Coordinates: %.1f, %.1f',e.x/100,e.y/100),'999999')) end
-            if e.removal=='abandoned' then add(A.Paint('Abandon request observed.','999999')) end
+            if A.Int(e.x,0,10000) and A.Int(e.y,0,10000) then add(A.Paint(string.format(Tr('Coordinates: %.1f, %.1f'),e.x/100,e.y/100),'999999')) end
+            if e.removal=='abandoned' then add(A.Paint(Tr('Abandon request observed.'),'999999')) end
             local death=A.DeathText(e);if death then add(A.Paint(death,'ee7777')) end
             local instanceNote=A.InstanceNote(e);if instanceNote then add(A.Paint(instanceNote,'999999')) end
             for _,block in ipairs(A.QuestTextBlocks(e,true)) do blocks[#blocks+1]=block end
             for _,block in ipairs(A.RewardBlocks(e,true)) do blocks[#blocks+1]=block end
-            if e.link then add(A.Paint('Fieldbook discovery','55ddee'),'heading');add(A.Paint(e.link.section..' • Recorded during the journey.','dddddd')) end
+            if e.link then add(A.Paint('Fieldbook discovery','55ddee'),'heading');add(A.Paint(e.link.section..Tr(' • Recorded during the journey.'),'dddddd')) end
         end
         local y=0
         for i,block in ipairs(blocks) do
@@ -148,7 +149,7 @@ function ns.CreateAnnalsBook(j,shell)
         local button=self.main.play
         button.symbol:SetShown(not self.playing)
         for _,bar in ipairs(button.pauseBars) do bar:SetShown(self.playing==true) end
-        button.tooltipText=self.playing and 'Pause playback' or 'Play journey'
+        button.tooltipText=self.playing and Tr('Pause playback') or Tr('Play journey')
     end
     function c:SetPlaybackSpeed(rate)
         if not ns.Atlas.Number(rate,0.1,4096) then return false end
@@ -186,11 +187,11 @@ function ns.CreateAnnalsBook(j,shell)
             local hours=math.floor(value%86400/3600)
             local minutes=math.floor(value%3600/60)
             if showDays then
-                return string.format('%dd%02dh%02dm',math.floor(value/86400),hours,minutes)
+                return string.format(Tr('%dd%02dh%02dm'),math.floor(value/86400),hours,minutes)
             elseif value>=3600 then
-                return string.format('%dh%02dm%02ds',hours,minutes,value%60)
+                return string.format(Tr('%dh%02dm%02ds'),hours,minutes,value%60)
             elseif value>=60 then
-                return string.format('%dm%02ds',minutes,value%60)
+                return string.format(Tr('%dm%02ds'),minutes,value%60)
             end
             return string.format('%02ds',value%60)
         end
@@ -236,7 +237,7 @@ function ns.CreateAnnalsBook(j,shell)
         local known={};local rows={}
         local function add(id,zone) if A.Int(id,1,2147483647) and not known[id] then
             known[id]=true;local info=A.Read(C_Map and C_Map.GetMapInfo,id)
-            rows[#rows+1]={mapID=id,zone=zone or (type(info)=='table' and info.name) or ('Map '..id)}
+            rows[#rows+1]={mapID=id,zone=zone or (type(info)=='table' and info.name) or (Tr('Map ')..id)}
         end end
         for _,s in ipairs(j.db.segments) do if type(s)=='table' then add(s.mapID) end end
         for _,row in ipairs(j.events) do add(row.event.mapID,row.event.zone) end
@@ -245,7 +246,7 @@ function ns.CreateAnnalsBook(j,shell)
     function c:SetRange(first,last)
         self:PausePlayback();self.sliderStart=nil
         self.follow=false;self.liveRange=false;self.sessionRange=false
-        if self.main and self.main.timeZoom then self.main.timeZoom:SetText(self.sliderSpan and self.main.timeZoom:GetText() or 'All time') end
+        if self.main and self.main.timeZoom then self.main.timeZoom:SetText(self.sliderSpan and self.main.timeZoom:GetText() or Tr('All time')) end
         self.first,self.last=first,last;self.at=last;self.offset=0;self.index=nil
         if self.main then
             self.main.from:SetText(date and date('%Y-%m-%d',first) or '')
@@ -267,7 +268,7 @@ function ns.CreateAnnalsBook(j,shell)
         self.followPlayer=false;self.followBoundary=nil;self.main.followPlayer:SetSelected(false)
         self.level=nil;self.selected=nil;self.sliderSpan=nil;self.sliderStart=nil;self.sessionRange=true;self.allHistory=true
         self.query='';self.searchCache={};self.searchSync=true;self.main.search:SetText('');self.searchSync=false
-        self.main.level:SetText('');self.main.timeZoom:SetText('This session');self.main.detail:SetEvent(nil,true)
+        self.main.level:SetText('');self.main.timeZoom:SetText(Tr('This session'));self.main.detail:SetEvent(nil,true)
         for _,kind in ipairs(eventKinds) do self.filter[kind]=true end
         if not j.readOnly and not ns.InitializationBlocked then j.db.settings.eventFilters=A.Copy(self.filter) end
         self.mapID=A.Location().mapID or self.mapID
@@ -330,7 +331,7 @@ function ns.CreateAnnalsBook(j,shell)
                     self.sessionRange=false;self.liveRange=true
                     local first,last=j:Bounds()
                     self.first=math.min(first,e.at);self.last=math.max(last,A.Now(),e.at)
-                    if not self.sliderSpan then self.main.timeZoom:SetText('All time') end
+                    if not self.sliderSpan then self.main.timeZoom:SetText(Tr('All time')) end
                     self.main.from:SetText(date and date('%Y-%m-%d',self.first) or '')
                     self.main.to:SetText(date and date('%Y-%m-%d',self.last) or '')
                 end
@@ -342,7 +343,7 @@ function ns.CreateAnnalsBook(j,shell)
         end
     end
     function c:Around(quest)
-        local e=self.selected and j:GetEvent(self.selected);if not e then self:Message('Select an event first.');return end
+        local e=self.selected and j:GetEvent(self.selected);if not e then self:Message(Tr('Select an event first.'));return end
         local first,last=e.at-1800,e.at+1800
         if quest and e.questID then
             first,last=e.at,e.at
@@ -366,12 +367,12 @@ function ns.CreateAnnalsBook(j,shell)
         -- keeps source coordinates, so a stale arrow on the viewed map cannot win.
         local all=A.JourneyIndex(j,self.first,self.last,nil,nil,self.level)
         local p=A.JourneyPosition(all,at)
-        if not p then self:Message('No recorded player position at this time in the selected range.');return end
+        if not p then self:Message(Tr('No recorded player position at this time in the selected range.'));return end
         if not A.MapTransform(p.mapID,self.mapID) then self.mapID=p.mapID end
         self.index=nil;self:Journey()
-        if not self.main.map:CenterHistoricalPlayer() then self:Message('Player position found, but map artwork is unavailable.');return end
+        if not self.main.map:CenterHistoricalPlayer() then self:Message(Tr('Player position found, but map artwork is unavailable.'));return end
         p=self.main.map.historicalPlayer
-        self:Message(p.interpolated and 'Centered on the estimated player position at the selected time.' or 'Centered on the last recorded player position at or before the selected time.')
+        self:Message(p.interpolated and Tr('Centered on the estimated player position at the selected time.') or Tr('Centered on the last recorded player position at or before the selected time.'))
     end
     function c:ToggleFollowPlayer()
         self.followPlayer=not self.followPlayer;self.followBoundary=nil
@@ -401,14 +402,14 @@ function ns.CreateAnnalsBook(j,shell)
         if followPosition then self.main.map:CenterHistoricalPlayer(zoom) end
         local stamp=math.floor(self.at or self.last)
         self.main.clock:SetText((date and date('%Y-%m-%d %H:%M:%S',stamp) or U.Date(stamp))..(cursor and string.format(' • %.1f, %.1f',cursor.x/100,cursor.y/100) or ''))
-        self.main.sampleStatus:SetText(cursor and ('Last sample: '..U.Date(cursor.sampleAt or cursor.at)) or 'No sample on this map yet')
+        self.main.sampleStatus:SetText(cursor and (Tr('Last sample: ')..U.Date(cursor.sampleAt or cursor.at)) or Tr('No sample on this map yet'))
         local level=cursor and cursor.level;local lo,hi=1,#self.rows
         while lo<=hi do local mid=math.floor((lo+hi)/2);if self.rows[mid].event.at<=(self.at or self.last) then lo=mid+1 else hi=mid-1 end end
         if not level and self.rows[hi] then level=self.rows[hi].event.level end
         self.main.map.recordedLevel=level;self.main.map:ShowHistoricalPlayer()
-        self:Message((limited and 'Dense range: recent geometry shown. Scrub earlier or narrow dates. ' or 'Recorded routes projected onto this map. ')
-            ..(invalid>0 and (invalid..' malformed segments preserved but not drawn. ') or '')
-            ..(self.main.map.linesAvailable==false and 'Line rendering unavailable; markers and stored history remain.' or ''))
+        self:Message((limited and Tr('Dense range: recent geometry shown. Scrub earlier or narrow dates. ') or Tr('Recorded routes projected onto this map. '))
+            ..(invalid>0 and (invalid..Tr(' malformed segments preserved but not drawn. ')) or '')
+            ..(self.main.map.linesAvailable==false and Tr('Line rendering unavailable; markers and stored history remain.') or ''))
     end
     function c:RebuildTimelineData()
         self.index=nil;self.positionIndex=nil;self.searchCache={}
@@ -458,7 +459,7 @@ function ns.CreateAnnalsBook(j,shell)
         end
         self:SyncDetailOverlay()
         m.emptySearch:SetShown(#self.rows==0)
-        m.emptySearch:SetText(self.query~='' and 'No matching events. Try a broader search or reset the filters.' or 'No events match the current filters.')
+        m.emptySearch:SetText(self.query~='' and Tr('No matching events. Try a broader search or reset the filters.') or Tr('No events match the current filters.'))
         self:ShowTimelinePage(self.offset,true)
     end
     function c:ShowTimelinePage(offset,force)
@@ -473,16 +474,16 @@ function ns.CreateAnnalsBook(j,shell)
         m.timelineScroll:SetMinMaxValues(0,lastPage)
         m.timelineScroll:SetValue(offset/PAGE_SIZE);m.timelineScroll:SetShown(lastPage>0)
         m.timelineScroll.syncing=false
-        m.page:SetText(string.format('%d–%d / %d events',count>0 and offset+1 or 0,math.min(offset+PAGE_SIZE,count),count))
+        m.page:SetText(string.format(Tr('%d–%d / %d events'),count>0 and offset+1 or 0,math.min(offset+PAGE_SIZE,count),count))
         for i,row in ipairs(m.rows) do
             local index=offset+i
             local source=self.rows[self.newestFirst and (count-index+1) or index]
             row:StopTitleScroll();row:SetShown(source~=nil);row.record=source
             row.playheadHighlight:SetShown(source~=nil and source.id==self.playheadID)
             if source then
-                local e=source.event;row.icon:SetTexture(A.icons[e.kind]);row.iconShadow:SetTexture(A.icons[e.kind]);A.InstanceDirection(row,row.icon,e,0.6);row.label:SetText(A.Paint(e.title,'ffd100'))
+                local e=source.event;row.icon:SetTexture(A.icons[e.kind]);row.iconShadow:SetTexture(A.icons[e.kind]);A.InstanceDirection(row,row.icon,e,0.6);row.label:SetText(A.Paint(A.LocalTitle(e.title),'ffd100'))
                 row.status:SetText(A.Paint(A.eventNames[e.kind],A.eventColours[e.kind])..A.Paint(' • '..U.Date(e.at),'999999'))
-                row.location:SetText(A.Paint((e.zone or 'Unknown location')..(e.level and (' • Level '..e.level) or ''),'bbbbbb'))
+                row.location:SetText(A.Paint((e.zone or 'Unknown location')..(e.level and (Tr(' • Level ')..e.level) or ''),'bbbbbb'))
             end
         end
         self:SyncRowSelection()
@@ -525,7 +526,7 @@ function ns.CreateAnnalsBook(j,shell)
         updateMillFade()
         m.borrowedTimeCornerFade=ns.FieldbookUI.IllustrationCornerFade(content,shell,61)
         m.spine=ns.FieldbookUI.PageDivider(m)
-        ns.FieldbookUI.SectionTitle(m,"Adventurer's Annals")
+        ns.FieldbookUI.SectionTitle(m,Tr("Adventurer's Annals"))
         m.search=U.Search(m,70,-110,168,200);m.search:SetText(c.query)
         m.search:HookScript('OnTextChanged',function(self)
             if c.searchSync then return end
@@ -540,15 +541,15 @@ function ns.CreateAnnalsBook(j,shell)
             for key in pairs(keys) do cache.items[key]=nil end
             if c.query~='' and m:IsVisible() then c:QueueSearchRefresh() end
         end)
-        m.from=U.Field(m,'From date',342,-71,130,10);m.to=U.Field(m,'Through date',480,-71,130,10)
+        m.from=U.Field(m,Tr('From date'),342,-71,130,10);m.to=U.Field(m,Tr('Through date'),480,-71,130,10)
         m.level=U.Field(m,'Level',618,-71,60,3)
-        U.Button(m,'Apply',686,-91,75,function()
+        U.Button(m,Tr('Apply'),686,-91,75,function()
             local first,last=A.ParseDate(m.from:GetText()),A.ParseDate(m.to:GetText(),true)
             local levelText=m.level:GetText();local level=levelText~='' and tonumber(levelText) or nil
-            if not first or not last or first>last or (levelText~='' and not A.Int(level,1,1000)) then c:Message('Use valid YYYY-MM-DD dates, earliest first, and an optional level.');return end
+            if not first or not last or first>last or (levelText~='' and not A.Int(level,1,1000)) then c:Message(Tr('Use valid YYYY-MM-DD dates, earliest first, and an optional level.'));return end
             c.level=level;c:SetRange(first,last)
         end)
-        m.now=U.Button(m,'Now / reset',342,-143,106,function() c:ResetNow() end)
+        m.now=U.Button(m,Tr('Now / reset'),342,-143,106,function() c:ResetNow() end)
         local function showFilters(owner)
             m.search:ClearFocus()
             if not MenuUtil then return end
@@ -556,7 +557,7 @@ function ns.CreateAnnalsBook(j,shell)
                 local function allSelected()
                     for _,key in ipairs(eventKinds) do if not c.filter[key] then return false end end;return true
                 end
-                local all=root:CreateCheckbox('All events',allSelected,function() c:SetEventFilter('all',not allSelected()) end)
+                local all=root:CreateCheckbox(Tr('All events'),allSelected,function() c:SetEventFilter('all',not allSelected()) end)
                 all:SetResponse(MenuResponse.Refresh)
                 for _,kind in ipairs(eventKinds) do local key=kind
                     local label='|T'..A.icons[key]..':16:16:0:0|t '..A.eventNames[key]
@@ -575,7 +576,7 @@ function ns.CreateAnnalsBook(j,shell)
         end
         U.StyleSelection(m.filter)
         m.filter:SetScript('OnEnter',function(self)
-            if GameTooltip then GameTooltip:SetOwner(self,'ANCHOR_RIGHT');GameTooltip:SetText('Filter events\nRight-click to reset filters.');GameTooltip:Show() end
+            if GameTooltip then GameTooltip:SetOwner(self,'ANCHOR_RIGHT');GameTooltip:SetText(Tr('Filter events\nRight-click to reset filters.'));GameTooltip:Show() end
         end)
         m.filter:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end)
         m.sort=U.Button(m,'',270,-110,22,function(button)
@@ -591,14 +592,14 @@ function ns.CreateAnnalsBook(j,shell)
         m.sort:SetScript('OnEnter',function(self)
             if GameTooltip then
                 GameTooltip:SetOwner(self,'ANCHOR_RIGHT')
-                GameTooltip:SetText(c.newestFirst and 'Newest first' or 'Oldest first')
-                GameTooltip:AddLine(c.newestFirst and 'Click for oldest first.' or 'Click for newest first.',1,1,1)
+                GameTooltip:SetText(c.newestFirst and Tr('Newest first') or Tr('Oldest first'))
+                GameTooltip:AddLine(c.newestFirst and Tr('Click for oldest first.') or Tr('Click for newest first.'),1,1,1)
                 GameTooltip:Show()
             end
         end)
         m.sort:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end)
 
-        m.show=U.Button(m,'Show detail',42,-140,250,function() c.showDetail=not c.showDetail;c:SyncDetailOverlay() end)
+        m.show=U.Button(m,Tr('Show detail'),42,-140,250,function() c.showDetail=not c.showDetail;c:SyncDetailOverlay() end)
         U.StyleSelection(m.show)
         m.timeline=CreateFrame('Frame',nil,m);m.timeline:SetPoint('TOPLEFT',42,-169);m.timeline:SetSize(228,488)
         m.detailPane=CreateFrame('Frame',nil,m);m.detailPane:SetPoint('TOPLEFT',42,-169);m.detailPane:SetSize(250,493)
@@ -676,25 +677,25 @@ function ns.CreateAnnalsBook(j,shell)
             c:ShowTimelinePage(math.floor(value+0.5)*PAGE_SIZE)
         end)
         m.detail=detailArea(m.detailPane)
-        U.Button(m.detailPane,'Around event',0,-435,112,function() c:Around(false) end)
-        U.Button(m.detailPane,'Quest interval',118,-435,132,function() c:Around(true) end)
-        U.Button(m.detailPane,'Open linked journal',0,-469,250,function()
+        U.Button(m.detailPane,Tr('Around event'),0,-435,112,function() c:Around(false) end)
+        U.Button(m.detailPane,Tr('Quest interval'),118,-435,132,function() c:Around(true) end)
+        U.Button(m.detailPane,Tr('Open linked journal'),0,-469,250,function()
             local e=c.selected and j:GetEvent(c.selected)
-            if not e or not e.link then c:Message('Select a linked discovery first.');return end
+            if not e or not e.link then c:Message(Tr('Select a linked discovery first.'));return end
             local ok,message=c:OpenLink(e.link);if not ok then c:Message(message) end
         end)
         m.paging=CreateFrame('Frame',nil,m);m.paging:SetPoint('TOPLEFT',42,-638);m.paging:SetSize(250,58)
-        m.allHistory=U.Button(m.paging,'All history',0,-34,126,function() c:ToggleAllHistory() end)
+        m.allHistory=U.Button(m.paging,Tr('All history'),0,-34,126,function() c:ToggleAllHistory() end)
         U.StyleSelection(m.allHistory)
         m.allHistory:SetScript('OnEnter',function(self)
             if GameTooltip then
-                GameTooltip:SetOwner(self,'ANCHOR_TOP');GameTooltip:SetText('All history')
-                GameTooltip:AddLine('On: show events from all times. Off: match the Journey time window. Search, level and event-type filters apply in both modes.',1,1,1,true)
+                GameTooltip:SetOwner(self,'ANCHOR_TOP');GameTooltip:SetText(Tr('All history'))
+                GameTooltip:AddLine(Tr('On: show events from all times. Off: match the Journey time window. Search, level and event-type filters apply in both modes.'),1,1,1,true)
                 GameTooltip:Show()
             end
         end)
         m.allHistory:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end)
-        U.Button(m.paging,'Latest',132,-34,118,function() c:ShowTimelinePage(c:LatestOffset()) end)
+        U.Button(m.paging,Tr('Latest'),132,-34,118,function() c:ShowTimelinePage(c:LatestOffset()) end)
         m.page=ns.FieldbookUI.EntryCount(m)
         m.map=ns.CreateAnnalsMap(m.journey,j,function(id) c:Select(id,true);c.showDetail=true;c:SyncDetailOverlay() end,function(id) c.mapID=id;c.index=nil;c:Journey() end)
         m.mapFilter=ns.FieldbookUI.FilterButton(m.map,0,0,showFilters)
@@ -705,7 +706,7 @@ function ns.CreateAnnalsBook(j,shell)
         m.map:SetPoint('TOP',m.journey,'TOPLEFT',632,-205)
         m.zoneMenu=U.ZoneMenu(m.journey,0,0,256,function() return c:Maps() end,function(id) c.mapID=id;c.index=nil;c:Journey() end,function()
             local location=A.Location()
-            if not location.mapID then c:Message('Current zone is not available yet.');return end
+            if not location.mapID then c:Message(Tr('Current zone is not available yet.'));return end
             c.mapID=location.mapID;c.index=nil;c:Journey()
         end)
         m.zoneMenu:ClearAllPoints();m.zoneMenu:SetPoint('TOPLEFT',m.journey,'TOPLEFT',342,-174)
@@ -713,7 +714,7 @@ function ns.CreateAnnalsBook(j,shell)
         m.legend:SetPoint('CENTER',m.map,'CENTER',0,0);m.legend:SetFrameLevel(m.map:GetFrameLevel()+20);m.legend:EnableMouse(true)
         m.legend:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8',edgeFile='Interface\\DialogFrame\\UI-DialogBox-Border',edgeSize=16})
         m.legend:SetBackdropColor(0.06,0.045,0.025,0.97);m.legend:Hide()
-        U.Label(m.legend,'Journey legend',16,-16,410,'GameFontNormal')
+        U.Label(m.legend,Tr('Journey legend'),16,-16,410,'GameFontNormal')
         m.legend.icons={};m.legend.arrows={};m.legend.trails={}
         m.legend.journey=CreateFrame('Frame',nil,m.legend);m.legend.journey:SetAllPoints()
         m.legend.events=CreateFrame('Frame',nil,m.legend);m.legend.events:SetAllPoints()
@@ -721,17 +722,17 @@ function ns.CreateAnnalsBook(j,shell)
             self.journey:SetShown(page=='journey');self.events:SetShown(page=='events')
             self.journeyTab:SetSelected(page=='journey');self.eventsTab:SetSelected(page=='events')
         end
-        m.legend.journeyTab=U.Button(m.legend,'Journey',16,-39,100,function() m.legend:SelectPage('journey') end)
-        m.legend.eventsTab=U.Button(m.legend,'Events',122,-39,100,function() m.legend:SelectPage('events') end)
+        m.legend.journeyTab=U.Button(m.legend,Tr('Journey'),16,-39,100,function() m.legend:SelectPage('journey') end)
+        m.legend.eventsTab=U.Button(m.legend,Tr('Events'),122,-39,100,function() m.legend:SelectPage('events') end)
         U.StyleSelection(m.legend.journeyTab);U.StyleSelection(m.legend.eventsTab)
         m.legend:SelectPage('journey')
-        U.Label(m.legend.journey,'Player arrow',16,-76,208,'GameFontNormalSmall')
+        U.Label(m.legend.journey,Tr('Player arrow'),16,-76,208,'GameFontNormalSmall')
         U.Label(m.legend.journey,'Trail',262,-76,208,'GameFontNormalSmall')
         local legendEntries={}
         for _,kind in ipairs(eventKinds) do
             if kind=='instance' then
-                legendEntries[#legendEntries+1]={kind=kind,instanceAction='enter',label='Instance entry'}
-                legendEntries[#legendEntries+1]={kind=kind,instanceAction='exit',label='Instance exit'}
+                legendEntries[#legendEntries+1]={kind=kind,instanceAction='enter',label=Tr('Instance entry')}
+                legendEntries[#legendEntries+1]={kind=kind,instanceAction='exit',label=Tr('Instance exit')}
             else legendEntries[#legendEntries+1]={kind=kind,label=A.eventNames[kind]} end
         end
         local legendRows=math.ceil(#legendEntries/2)
@@ -741,24 +742,24 @@ function ns.CreateAnnalsBook(j,shell)
             local icon=holder:CreateTexture(nil,'ARTWORK');icon:SetTexture(A.icons[entry.kind]);icon:SetAllPoints();A.InstanceDirection(holder,icon,entry)
             m.legend.icons[entry.instanceAction or entry.kind]=icon;U.Label(m.legend.events,entry.label,x+28,y-3,208,'GameFontHighlightSmall')
         end
-        U.Label(m.legend.events,'Click map icons for details; repeat to cycle overlapping events.',16,-311,468,'GameFontDisableSmall'):SetWordWrap(true)
-        for i,entry in ipairs({{'Active / unknown','alive'},{'Flying','flight'},{'Dead','dead'},{'Ghost','ghost'},{'In combat','alive',true},{'Idle (90s at rest)','alive',false,'idle'},{'Gathering','alive',false,'gathering'}}) do
+        U.Label(m.legend.events,Tr('Click map icons for details; repeat to cycle overlapping events.'),16,-311,468,'GameFontDisableSmall'):SetWordWrap(true)
+        for i,entry in ipairs({{Tr('Active / unknown'),'alive'},{'Flying','flight'},{'Dead','dead'},{'Ghost','ghost'},{Tr('In combat'),'alive',true},{Tr('Idle (90s at rest)'),'alive',false,'idle'},{'Gathering','alive',false,'gathering'}}) do
             local icon=m.legend.journey:CreateTexture(nil,'ARTWORK');icon:SetTexture('Interface\\Minimap\\MinimapArrow');icon:SetVertexColor(A.PlayerColor(entry[2],entry[3],entry[4]))
             icon:SetSize(20,20);icon:SetPoint('TOPLEFT',16,-98-(i-1)*26);m.legend.arrows[i]=icon
             U.Label(m.legend.journey,entry[1],44,-101-(i-1)*26,208,'GameFontHighlightSmall')
         end
-        for i,entry in ipairs({{'Recent travel',0,false},{'Older travel (1 hour)',3600,false},{'Flight',0,true},{'60% mount (Rare)',0,false,60},{'100% mount (Epic)',0,false,100},{'Dead / ghost',0,false,nil,'dead'},{'In combat',0,false,nil,'alive',true}}) do
+        for i,entry in ipairs({{Tr('Recent travel'),0,false},{Tr('Older travel (1 hour)'),3600,false},{'Flight',0,true},{Tr('60% mount (Rare)'),0,false,60},{Tr('100% mount (Epic)'),0,false,100},{Tr('Dead / ghost'),0,false,nil,'dead'},{Tr('In combat'),0,false,nil,'alive',true}}) do
             local line=m.legend.journey:CreateTexture(nil,'ARTWORK');line:SetSize(25,3);line:SetPoint('TOPLEFT',262,-106-(i-1)*26)
             m.legend.trails[i]={texture=line,age=entry[2],flight=entry[3],mount=entry[4],state=entry[5],combat=entry[6]}
             U.Label(m.legend.journey,entry[1],294,-101-(i-1)*26,190,'GameFontHighlightSmall')
         end
-        U.Label(m.legend.journey,'Arrow: grey after 90s at rest; yellow while gathering.\nOrange marks combat. Instance visits hold at the entrance.',16,-294,468,'GameFontDisableSmall'):SetWordWrap(true)
+        U.Label(m.legend.journey,Tr('Arrow: grey after 90s at rest; yellow while gathering.\nOrange marks combat. Instance visits hold at the entrance.'),16,-294,468,'GameFontDisableSmall'):SetWordWrap(true)
         function m.legend:RefreshTrails()
             for _,entry in ipairs(m.legend.trails) do
                 local r,g,b,alpha=A.TrailColor(entry.age,0,j.db.settings.trailContrast,entry.flight,entry.mount,entry.state,entry.combat);entry.texture:SetColorTexture(r,g,b,alpha)
             end
         end
-        m.legendButton=U.Button(m.journey,'Legend',0,0,65,function()
+        m.legendButton=U.Button(m.journey,Tr('Legend'),0,0,65,function()
             m.legend:RefreshTrails()
             m.legend:SetShown(not m.legend:IsShown())
             m.legendButton:SetSelected(m.legend:IsShown())
@@ -766,19 +767,19 @@ function ns.CreateAnnalsBook(j,shell)
         U.StyleSelection(m.legendButton)
         m.legend:SetScript('OnHide',function() m.legendButton:SetSelected(false) end)
         m.legendButton:ClearAllPoints();m.legendButton:SetPoint('TOPLEFT',m.journey,'TOPLEFT',857,-174)
-        m.followPlayer=U.Button(m.journey,'Follow player',0,0,110,function() c:ToggleFollowPlayer() end);U.StyleSelection(m.followPlayer)
+        m.followPlayer=U.Button(m.journey,Tr('Follow player'),0,0,110,function() c:ToggleFollowPlayer() end);U.StyleSelection(m.followPlayer)
         m.followPlayer:ClearAllPoints();m.followPlayer:SetPoint('RIGHT',m.legendButton,'LEFT',-6,0)
-        m.findPlayer=U.Button(m.journey,'Find player',0,0,100,function() c:FindPlayer() end)
+        m.findPlayer=U.Button(m.journey,Tr('Find player'),0,0,100,function() c:FindPlayer() end)
         m.findPlayer:ClearAllPoints();m.findPlayer:SetPoint('RIGHT',m.followPlayer,'LEFT',-6,0)
         m.journey:SetScript('OnHide',function() m.legend:Hide() end)
-        m.around=U.Button(m.journey,'Around selected event',456,-143,200,function() c:Around(false) end)
+        m.around=U.Button(m.journey,Tr('Around selected event'),456,-143,200,function() c:Around(false) end)
         m.around:SetScript('OnEnter',function(self)
             if not GameTooltip then return end
-            GameTooltip:SetOwner(self,'ANCHOR_TOP');GameTooltip:SetText('Around selected event')
-            GameTooltip:AddLine('Selects a one-hour window: 30 minutes before and 30 minutes after the selected event. Pauses playback.',1,1,1,true)
+            GameTooltip:SetOwner(self,'ANCHOR_TOP');GameTooltip:SetText(Tr('Around selected event'))
+            GameTooltip:AddLine(Tr('Selects a one-hour window: 30 minutes before and 30 minutes after the selected event. Pauses playback.'),1,1,1,true)
             local e=c.selected and j:GetEvent(c.selected)
             if e then GameTooltip:AddLine(U.Date(math.max(0,e.at-1800))..' — '..U.Date(e.at+1800),1,0.82,0.14,true)
-            else GameTooltip:AddLine('Select a timeline event or map marker first.',0.6,0.6,0.6,true) end
+            else GameTooltip:AddLine(Tr('Select a timeline event or map marker first.'),0.6,0.6,0.6,true) end
             GameTooltip:Show()
         end)
         m.around:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end)
@@ -817,10 +818,10 @@ function ns.CreateAnnalsBook(j,shell)
             m.speeds[rate]=U.Button(m.journey,tostring(rate)..'x',380+(i-1)*47,-671,45,function() c:SetPlaybackSpeed(rate) end)
         end
         m.speeds[1]:SetEnabled(false)
-        m.timeZoom=U.MenuButton(m.journey,'This session',792,-671,128,function()
+        m.timeZoom=U.MenuButton(m.journey,Tr('This session'),792,-671,128,function()
             if not MenuUtil then return end
             MenuUtil.CreateContextMenu(m.timeZoom,function(_,root)
-                for _,choice in ipairs({{'All time',false},{'This session','session'},{'3 hours',10800},{'1 hour',3600},{'15 minutes',900}}) do
+                for _,choice in ipairs({{Tr('All time'),false},{Tr('This session'),'session'},{Tr('3 hours'),10800},{Tr('1 hour'),3600},{Tr('15 minutes'),900}}) do
                     local label,span=choice[1],choice[2]
                     root:CreateButton(label,function() c:SetTimeWindow(label,span) end)
                 end
@@ -834,7 +835,7 @@ function ns.CreateAnnalsBook(j,shell)
         m.customSpeed:SetText('1')
         m.customSpeed:SetScript('OnEnterPressed',function(self)
             if c:SetPlaybackSpeed(tonumber(self:GetText()))==false then
-                c:Message('Enter a playback speed from 0.1 to 4096.');self:SetText(tostring(c.playbackSpeed))
+                c:Message(Tr('Enter a playback speed from 0.1 to 4096.'));self:SetText(tostring(c.playbackSpeed))
             end
             self:ClearFocus()
         end)
@@ -848,7 +849,7 @@ function ns.CreateAnnalsBook(j,shell)
         m.rangeDuration=U.Label(m.journey,'',0,0,260,'GameFontNormalSmall')
         m.rangeDuration:SetJustifyH('RIGHT')
         m.rangeDuration:ClearAllPoints();m.rangeDuration:SetPoint('TOPRIGHT',m.slider,'BOTTOMRIGHT',0,-5)
-        U.Label(m.journey,'Map icon size',646,-594,92,'GameFontNormalSmall'):SetWordWrap(false)
+        U.Label(m.journey,Tr('Map icon size'),646,-594,92,'GameFontNormalSmall'):SetWordWrap(false)
         m.iconSize=CreateFrame('Slider',nil,m.journey,'OptionsSliderTemplate')
         m.iconSize:SetPoint('TOPLEFT',746,-591);m.iconSize:SetSize(110,18)
         m.iconSize.track=m.iconSize:CreateTexture(nil,'BACKGROUND')
@@ -863,7 +864,7 @@ function ns.CreateAnnalsBook(j,shell)
             if j.readOnly or ns.InitializationBlocked or not ns.Atlas.Number(value,6,40) then return end
             value=math.floor(value+0.5);j.db.settings.iconSize=value;m.iconSizeValue:SetText(tostring(value));c:Journey()
         end)
-        U.Label(m.journey,'Trail age contrast',350,-594,118,'GameFontNormalSmall'):SetWordWrap(false)
+        U.Label(m.journey,Tr('Trail age contrast'),350,-594,118,'GameFontNormalSmall'):SetWordWrap(false)
         m.contrast=CreateFrame('Slider',nil,m.journey,'OptionsSliderTemplate')
         m.contrast:SetPoint('TOPLEFT',476,-591);m.contrast:SetSize(98,18)
         m.contrast.track=m.contrast:CreateTexture(nil,'BACKGROUND')
@@ -876,8 +877,8 @@ function ns.CreateAnnalsBook(j,shell)
         m.contrastValue=U.Label(m.journey,math.floor(contrast*100+0.5)..'%',582,-594,44,'GameFontHighlightSmall')
         m.contrast:SetScript('OnEnter',function(self)
             if not GameTooltip then return end
-            GameTooltip:SetOwner(self,'ANCHOR_TOP');GameTooltip:SetText('Trail age contrast')
-            GameTooltip:AddLine('0%: uniform gold\n100%: strongest cooling and fading\nRecent: warm gold • Older: cool blue\nHalf cooled after 30 minutes.',1,1,1,true)
+            GameTooltip:SetOwner(self,'ANCHOR_TOP');GameTooltip:SetText(Tr('Trail age contrast'))
+            GameTooltip:AddLine(Tr('0%: uniform gold\n100%: strongest cooling and fading\nRecent: warm gold • Older: cool blue\nHalf cooled after 30 minutes.'),1,1,1,true)
             GameTooltip:Show()
         end)
         m.contrast:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end)
@@ -893,24 +894,24 @@ function ns.CreateAnnalsBook(j,shell)
         local shade=m.recordConfirm:CreateTexture(nil,'BACKGROUND');shade:SetAllPoints();shade:SetColorTexture(0,0,0,0.45)
         local dialog=CreateFrame('Frame',nil,m.recordConfirm,'BackdropTemplate');dialog:SetSize(360,132);dialog:SetPoint('CENTER');dialog:EnableMouse(true)
         dialog:SetBackdrop({bgFile='Interface\\Buttons\\WHITE8X8',edgeFile='Interface\\DialogFrame\\UI-DialogBox-Border',edgeSize=20});dialog:SetBackdropColor(0.09,0.065,0.035,1)
-        U.Label(dialog,'Stop recording your Journey?',24,-26,312,'GameFontNormal')
-        m.recordConfirm.yes=U.Button(dialog,'Yes',70,-82,95,function()
+        U.Label(dialog,Tr('Stop recording your Journey?'),24,-26,312,'GameFontNormal')
+        m.recordConfirm.yes=U.Button(dialog,Tr('Yes'),70,-82,95,function()
             j.trail:SetEnabled(false);m.record:SetChecked(j.db.settings.trail~=false);m.recordConfirm:Hide()
         end)
-        m.recordConfirm.no=U.Button(dialog,'No',195,-82,95,function() m.recordConfirm:Hide() end)
-        m.record=U.Check(m,'Record Journey',773,-91,140,function(value)
+        m.recordConfirm.no=U.Button(dialog,Tr('No'),195,-82,95,function() m.recordConfirm:Hide() end)
+        m.record=U.Check(m,Tr('Record Journey'),773,-91,140,function(value)
             if value then j.trail:SetEnabled(true)
             elseif j.db.settings.trail~=false then m.recordConfirm:Show() end
             m.record:SetChecked(j.db.settings.trail~=false)
         end)
-        m.capacity=U.Label(m,'Archive: calculating…',42,-701,250,'GameFontDisableSmall');m.capacity:SetWordWrap(false)
+        m.capacity=U.Label(m,Tr('Archive: calculating…'),42,-701,250,'GameFontDisableSmall');m.capacity:SetWordWrap(false)
         m.capacityHover=CreateFrame('Frame',nil,m);m.capacityHover:SetPoint('TOPLEFT',42,-699);m.capacityHover:SetSize(250,20)
         m.capacityHover:EnableMouse(true)
         local storageJob,storageDetail
         local function storageTooltip()
             if GameTooltip then
                 GameTooltip:SetOwner(m.capacityHover,'ANCHOR_RIGHT');GameTooltip:SetText(m.capacity:GetText())
-                GameTooltip:AddLine(storageDetail or 'Calculating estimated saved-data size…',1,1,1,true);GameTooltip:Show()
+                GameTooltip:AddLine(storageDetail or Tr('Calculating estimated saved-data size…'),1,1,1,true);GameTooltip:Show()
             end
         end
         function c:RefreshStorage()
@@ -920,8 +921,8 @@ function ns.CreateAnnalsBook(j,shell)
                 return {title=title,detail=detail}
             end,function(ok,result)
                 storageJob=nil
-                m.capacity:SetText(ok and result.title or 'Archive: usage unavailable')
-                storageDetail=ok and result.detail or 'Could not estimate saved data.'
+                m.capacity:SetText(ok and result.title or Tr('Archive: usage unavailable'))
+                storageDetail=ok and result.detail or Tr('Could not estimate saved data.')
                 if GameTooltip and GameTooltip:IsOwned(m.capacityHover) then storageTooltip() end
             end,m)
         end
@@ -954,11 +955,11 @@ function ns.CreateAnnalsBook(j,shell)
         end)
         c.sessionRange=true;c.liveRange=true;c.follow=true
     end
-    shell:RegisterSection('annals',{title="Adventurer's Annals",icon='Interface\\Icons\\INV_Misc_PocketWatch_02',
+    shell:RegisterSection('annals',{title=Tr("Adventurer's Annals"),icon='Interface\\Icons\\INV_Misc_PocketWatch_02',
         frameName='ForeverFieldbookAnnalsSection',help=HELP,build=build,onOpen=function()
             c:Refresh(true)
             c:RefreshStorage()
-            if j.readOnly then c:Message('Unsupported or malformed Annals store: recording disabled; original data preserved.') end
+            if j.readOnly then c:Message(Tr('Unsupported or malformed Annals store: recording disabled; original data preserved.')) end
         end})
     return c
 end

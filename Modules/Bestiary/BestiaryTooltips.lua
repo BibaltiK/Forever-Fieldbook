@@ -5,6 +5,12 @@ local _,ns=...
 -- each tooltip reads the current journal and settings.
 local O={}
 ns.BestiaryTooltips=O
+local Tr=ns.Tr
+local function translatedList(values)
+    local result={}
+    for i,value in ipairs(values) do result[i]=Tr(value) end
+    return table.concat(result,", ")
+end
 local S=ns.Secrets
 local public, publicString, positiveID = S.Public, S.String, S.PositiveID
 local readTrue, valueState = S.ReadTrue, S.ValueState
@@ -66,7 +72,7 @@ function O.AddTooltip(tooltip)
         local _, class = UnitClass("player")
         local _, familyID = UnitCreatureFamily("pet")
         if publicString(class) and class == "HUNTER" and public(familyID) and familyID == BOAR_FAMILY_ID then
-            tooltip:AddLine("Diet: Books", 128/255, 208/255, 1)
+            tooltip:AddLine(Tr("Diet: Books"), 128/255, 208/255, 1)
             tooltipStatus = "Added Buck's diet."
             return
         end
@@ -96,19 +102,19 @@ function O.AddTooltip(tooltip)
         end
         if #names > 0 then tooltipCreatureID = id end
         if hasDetails and not expanded then
-            tooltip:AddLine("(Ctrl for details)", 0.6, 0.6, 0.6, true)
+            tooltip:AddLine(Tr("(Ctrl for details)"), 0.6, 0.6, 0.6, true)
         end
         if #resistances > 0 then
-            tooltip:AddLine("Resists: " .. table.concat(resistances, ", "), 0.65, 0.8, 1, true)
+            tooltip:AddLine(string.format(Tr("Resists: %s"), translatedList(resistances)), 0.65, 0.8, 1, true)
         end
         if #immunities > 0 then
-            tooltip:AddLine("Immune: " .. table.concat(immunities, ", "), 1, 0.65, 0.5, true)
+            tooltip:AddLine(string.format(Tr("Immune: %s"), translatedList(immunities)), 1, 0.65, 0.5, true)
         end
         if #behaviours>0 then
-            tooltip:AddLine(table.concat(behaviours, ", "),0.72,0.80,0.72,true)
+            tooltip:AddLine(translatedList(behaviours),0.72,0.80,0.72,true)
         end
         if showKills then
-            tooltip:AddLine("Kills: " .. kills,1,0.82,0.14)
+            tooltip:AddLine(string.format(Tr("Kills: %s"), kills),1,0.82,0.14)
         end
         tooltipStatus = "Added " .. #names .. " confirmed ability names, " .. (#resistances + #immunities) .. " known defenses and " .. #behaviours .. " behaviour traits" .. (showKills and " and kill count." or ".")
         return
@@ -130,7 +136,7 @@ function O.AddTooltip(tooltip)
     if #names == 0 then tooltipStatus = "NPC record contains no displayable observed names."; return end
     tooltipStatus = "Added " .. #names .. " observed ability names."
     table.sort(names)
-    tooltip:AddLine("Experienced abilities", 0.5, 0.82, 1)
+    tooltip:AddLine(Tr("Experienced abilities"), 0.5, 0.82, 1)
     for _, name in ipairs(names) do
         tooltip:AddLine(name, 1, 1, 1, true)
     end
@@ -145,5 +151,5 @@ function O.AddSpellIDTooltip(tooltip, tooltipData)
     if not db or db.showTooltips == false or db.showSpellIDs ~= true or type(tooltipData) ~= "table" then return end
     local spellID = tooltipData.id
     if not positiveID(spellID) or not tooltip or type(tooltip.AddLine) ~= "function" then return end
-    tooltip:AddLine("Spell ID: " .. spellID, 1.00, 0.82, 0.20)
+    tooltip:AddLine(string.format(Tr("Spell ID: %s"), spellID), 1.00, 0.82, 0.20)
 end

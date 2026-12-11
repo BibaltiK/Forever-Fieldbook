@@ -1,4 +1,5 @@
 local _,ns=...
+local Tr=ns.Tr
 local function paused()
     return ns.InitializationBlocked or ns.IsFieldbookSectionEnabled and not ns.IsFieldbookSectionEnabled("annals")
 end
@@ -748,8 +749,8 @@ function ns.CreateAnnalsTracking(j,shell)
         if db.settings.reloadReminderPopup==true and StaticPopupDialogs and StaticPopup_Show then
             if StaticPopup_Visible and StaticPopup_Visible('AZEROTHFIELDBOOK_ANNALS_SAVE') then return end
             StaticPopupDialogs.AZEROTHFIELDBOOK_ANNALS_SAVE={
-                text="Reload to save addon data?\n\nReloading writes all addon data to disk, including every Fieldbook journal and settings. This helps protect recent data if the game crashes or your connection drops. Logging out normally also saves it.\n\nRemind me later snoozes this reminder for 10 minutes.",
-                button1="Reload now",button2="Remind me later",
+                text=Tr("Reload to save addon data?\n\nReloading writes all addon data to disk, including every Fieldbook journal and settings. This helps protect recent data if the game crashes or your connection drops. Logging out normally also saves it.\n\nRemind me later snoozes this reminder for 10 minutes."),
+                button1=Tr("Reload now"),button2=Tr("Remind me later"),
                 OnAccept=reloadNow,
                 OnCancel=function()
                     t.reminderAt=A.Now()-t:GetReloadReminderMinutes()*60+600
@@ -762,7 +763,7 @@ function ns.CreateAnnalsTracking(j,shell)
             end
         end
         if DEFAULT_CHAT_FRAME then
-            DEFAULT_CHAT_FRAME:AddMessage("|cffffd100Forever Fieldbook:|r Reload your UI when convenient (/reload) to save all addon data to disk, including every Fieldbook journal and settings. This helps protect recent data from crashes or disconnects. Logging out normally also saves it.")
+            DEFAULT_CHAT_FRAME:AddMessage(Tr("|cffffd100Forever Fieldbook:|r Reload your UI when convenient (/reload) to save all addon data to disk, including every Fieldbook journal and settings. This helps protect recent data from crashes or disconnects. Logging out normally also saves it."))
             reminderShown()
         end
     end

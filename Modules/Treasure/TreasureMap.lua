@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr=ns.Tr
 local T=ns.Treasure
 function ns.CreateTreasureMap(parent,journal,state,onEncounter)
     local adapter={};local points={}
@@ -33,7 +34,7 @@ function ns.CreateTreasureMap(parent,journal,state,onEncounter)
         self.empty:SetWidth(self:GetWidth()-24)
         -- The same fixed fit rectangle is retained even without a usable point.
         if noHistory then
-            self.empty:SetText("No historical find coordinates on this map.\nOpening/carried locations are metadata, not places to find containers.")
+            self.empty:SetText(Tr("No historical find coordinates on this map.\nOpening/carried locations are metadata, not places to find containers."))
             self.empty:Show()
         end
         for _,pin in ipairs(self.pins or {}) do if pin.group and pin:IsShown() then
@@ -43,18 +44,18 @@ function ns.CreateTreasureMap(parent,journal,state,onEncounter)
             pin.icon:SetVertexColor(v.reported and 0.55 or 1,v.reported and 0.7 or 1,1)
             pin:SetScript("OnEnter",function(self)
                 if not GameTooltip then return end
-                GameTooltip:SetOwner(self,"ANCHOR_LEFT");GameTooltip:SetText("Past finds — current availability unknown")
+                GameTooltip:SetOwner(self,"ANCHOR_LEFT");GameTooltip:SetText(Tr("Past finds — current availability unknown"))
                 for i,marker in ipairs(self.group) do
-                    if i>8 then GameTooltip:AddLine("More overlapping encounters; click repeatedly or use History.",1,1,1,true);break end
+                    if i>8 then GameTooltip:AddLine(Tr("More overlapping encounters; click repeatedly or use History."),1,1,1,true);break end
                     local p=marker.point;local encounter=p.encounter
                     GameTooltip:AddLine(T.Safe(p.name),1,0.82,0.14,true)
                     GameTooltip:AddLine(T.Safe(T.LocationText(encounter.location)),1,1,1,true)
-                    GameTooltip:AddLine(T.Safe((encounter.reported and "Reported by " or "Personal / "..encounter.origin.method..": ")..encounter.origin.source.." • "..T.Date(encounter.origin.at)),0.75,0.8,1,true)
+                    GameTooltip:AddLine(T.Safe((encounter.reported and Tr("Reported by ") or Tr("Personal / ")..encounter.origin.method..": ")..encounter.origin.source.." • "..T.Date(encounter.origin.at)),0.75,0.8,1,true)
                     GameTooltip:AddLine(T.Safe(T.Outcome(encounter)),1,1,1,true)
                     if encounter.note~="" then GameTooltip:AddLine(T.Safe(encounter.note),1,1,1,true) end
-                    if encounter.reported then GameTooltip:AddLine("Received "..T.Date(encounter.received),1,1,1,true) end
+                    if encounter.reported then GameTooltip:AddLine(Tr("Received ")..T.Date(encounter.received),1,1,1,true) end
                 end
-                if #self.group>1 then GameTooltip:AddLine("Click repeatedly to select each historical encounter.",1,0.82,0.14,true) end
+                if #self.group>1 then GameTooltip:AddLine(Tr("Click repeatedly to select each historical encounter."),1,0.82,0.14,true) end
                 GameTooltip:Show()
             end)
         end end

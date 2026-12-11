@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr = ns.Tr
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
 
 -- Session-only display evidence. Opaque spell fields go only to rendering APIs;
@@ -136,7 +137,7 @@ function ns.CreateDetectedAbilityHint(parent,journal)
         return f
     end
     frame.heading=text(frame,0,0,583);frame.heading:SetTextColor(0.5,0.82,1)
-    frame.heading:SetText("Last detected spells:  |cff999999Oldest first / Right-click a slot to clear|r")
+    frame.heading:SetText(Tr("Last detected spells:  |cff999999Oldest first / Right-click a slot to clear|r"))
     frame.slots={}
     local selected
     for index=1,4 do
@@ -166,10 +167,10 @@ function ns.CreateDetectedAbilityHint(parent,journal)
                 GameTooltip:SetOwner(self,"ANCHOR_CURSOR")
                 if not pcall(GameTooltip.SetText,GameTooltip,self.current.name) then GameTooltip:Hide();return end
                 if GameTooltip.AddDoubleLine then
-                    pcall(GameTooltip.AddDoubleLine,GameTooltip,"Observed spell ID",self.current.spellID)
+                    pcall(GameTooltip.AddDoubleLine,GameTooltip,Tr("Observed spell ID"),self.current.spellID)
                 end
             end
-            if GameTooltip.AddLine then GameTooltip:AddLine("Detected: " .. self.current.stamp,0.6,0.6,0.6) end
+            if GameTooltip.AddLine then GameTooltip:AddLine(string.format(Tr("Detected: %s"),self.current.stamp),0.6,0.6,0.6) end
             GameTooltip:Show()
         end)
         slot:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)

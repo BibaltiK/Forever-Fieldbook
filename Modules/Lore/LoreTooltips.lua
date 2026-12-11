@@ -1,4 +1,5 @@
 local _,ns=...
+local Tr=ns.Tr
 local L=ns.Lore
 
 -- Recognition metadata only: game-object IDs and source titles from the
@@ -491,8 +492,8 @@ function ns.CreateLoreTooltips(journal,settings)
                 end
             end
         end
-        if missing then return "[AFB] Chronicle: Missing pages ("..table.concat(missing,", ")..")",false end
-        if not stored then return "[AFB] Chronicle: Unread",false,not listed end
+        if missing then return "[AFB] Chronicle: "..string.format(Tr("Missing pages (%s)"),table.concat(missing,", ")),false end
+        if not stored then return "[AFB] Chronicle: "..Tr("Unread"),false,not listed end
         return nil,true
     end
     function t:Status(name,id,sourceKind)

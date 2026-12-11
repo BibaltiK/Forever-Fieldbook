@@ -1,4 +1,5 @@
 local _,ns=...
+local Tr=ns.Tr
 local A=ns.Annals
 -- Narrow optional publication bus. Sources call this only at an observed or
 -- deliberate discovery boundary; imports and database enumeration never emit.
@@ -28,7 +29,7 @@ function ns.InitializeAnnals(shell,sources)
         return adapter and adapter.resolve(link)
     end
     function c:OpenLink(link)
-        local e=self:Resolve(link);if not e then return false,'The linked record is unavailable in this scope. Its historical label is retained.' end
+        local e=self:Resolve(link);if not e then return false,Tr('The linked record is unavailable in this scope. Its historical label is retained.') end
         return self.adapters[link.section].open(e)
     end
     for section,source in pairs(sources or {}) do
@@ -142,7 +143,7 @@ function ns.InitializeAnnals(shell,sources)
             end
             if type(owner.Select)=='function' then owner:Select(e.id);return true end
             if type(owner.OpenEntry)=='function' then owner:OpenEntry(e.id);return true end
-            return false,'Opened the journal. Select '..tostring(e.name or e.title or e.id)..' in its index.'
+            return false,Tr('Opened the journal. Select ')..tostring(e.name or e.title or e.id)..Tr(' in its index.')
         end})
     end
     ns.RegisterFieldbookDiscoveryListener('annals',function(section,e,publisher)

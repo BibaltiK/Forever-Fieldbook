@@ -1,47 +1,47 @@
 local _, ns = ...
+local Tr=ns.Tr
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
 local L,U=ns.Lore,ns.AtlasUI
 local ROW_HEIGHT,LIST_HEIGHT=50,430
 local VISIBLE_ROWS=math.ceil(LIST_HEIGHT/ROW_HEIGHT)+1
 local icons={writing="Interface\\Icons\\INV_Misc_Book_09",landmark="Interface\\Icons\\INV_Misc_Map_01",person="Interface\\Icons\\INV_Misc_GroupLooking",mystery="Interface\\Icons\\INV_Misc_QuestionMark"}
-local statusNames={unread="Unread",partial="Partial archive",complete="Complete archive",interrupted="Capture interrupted",failed="Partial archive",unsupported="Automatic full-book capture unavailable"}
-local mysteryNames={open="Open",investigating="Investigating",resolved="Resolved by me"}
-local natureNames={source="Preserved source text",translation="Player translation",observation="Direct observation",account="Reported account",interpretation="Personal interpretation",annotation="Annotation",paraphrase="Paraphrase",rumour="Rumour",theory="Working theory"}
-local function dateText(at) return at and U.Date(at) or "Time unknown" end
+local statusNames={unread=Tr("Unread"),partial=Tr("Partial archive"),complete=Tr("Complete archive"),interrupted=Tr("Capture interrupted"),failed=Tr("Partial archive"),unsupported=Tr("Automatic full-book capture unavailable")}
+local mysteryNames={open=Tr("Open"),investigating=Tr("Investigating"),resolved=Tr("Resolved by me")}
+local natureNames={source=Tr("Preserved source text"),translation=Tr("Player translation"),observation=Tr("Direct observation"),account=Tr("Reported account"),interpretation=Tr("Personal interpretation"),annotation=Tr("Annotation"),paraphrase=Tr("Paraphrase"),rumour=Tr("Rumour"),theory=Tr("Working theory")}
+local function dateText(at) return at and U.Date(at) or Tr("Time unknown") end
 local function nonempty(value,fallback) return type(value)=="string" and value~="" and value or fallback end
 local function latestReceipt(report)
     local r=report.latestReceipt;if not r then return nil end
-    return "Latest delivery — received: "..dateText(r.received).."\n"..
-        (r.receivedFrom and "Received from (your record): "..r.receivedFrom or "Actual sender not recorded.")..
-        "\nSender claim: "..nonempty(r.sender,"unknown").." (not authenticated)\nExported: "..dateText(r.created)
+    return string.format(Tr("Latest delivery — received: %s\n%s\nSender claim: %s (not authenticated)\nExported: %s"),dateText(r.received),
+        r.receivedFrom and string.format(Tr("Received from (your record): %s"),r.receivedFrom) or Tr("Actual sender not recorded."),nonempty(r.sender,Tr("unknown")),dateText(r.created))
 end
 local function provenance(p,report,mail)
-    local lines={natureNames[p.nature] or "Preserved passage"}
+    local lines={natureNames[p.nature] or Tr("Preserved passage")}
     if report then
-        lines[#lines+1]="Origin: Received report"
-        lines[#lines+1]=report.receivedFrom and "Received from (your record): "..report.receivedFrom or "Actual sender not recorded."
-        lines[#lines+1]="Sender claim: "..nonempty(report.sender,"unknown").." (not authenticated)"
-        lines[#lines+1]="Claimed original observer: "..nonempty(report.originalSource,"unknown")
-        lines[#lines+1]="Reported source: "..nonempty(p.source,nonempty(p.sourceTitle,nonempty(report.sourceTitle,report.title or "Unknown")))
-        lines[#lines+1]="Not personally encountered. Original capture claims are unverified."
+        lines[#lines+1]=Tr("Origin: Received report")
+        lines[#lines+1]=report.receivedFrom and string.format(Tr("Received from (your record): %s"),report.receivedFrom) or Tr("Actual sender not recorded.")
+        lines[#lines+1]=string.format(Tr("Sender claim: %s (not authenticated)"),nonempty(report.sender,Tr("unknown")))
+        lines[#lines+1]=string.format(Tr("Claimed original observer: %s"),nonempty(report.originalSource,Tr("unknown")))
+        lines[#lines+1]=string.format(Tr("Reported source: %s"),nonempty(p.source,nonempty(p.sourceTitle,nonempty(report.sourceTitle,report.title or Tr("Unknown")))))
+        lines[#lines+1]=Tr("Not personally encountered. Original capture claims are unverified.")
         lines[#lines+1]=latestReceipt(report)
     elseif p.origin=="captured" then
-        lines[#lines+1]="Origin: Captured during your encounter"
-        lines[#lines+1]=p.personallyViewed and "Presented in the original reader; no claim that you read it." or "Automatically retrieved; not personally opened in the original reader."
+        lines[#lines+1]=Tr("Origin: Captured during your encounter")
+        lines[#lines+1]=p.personallyViewed and Tr("Presented in the original reader; no claim that you read it.") or Tr("Automatically retrieved; not personally opened in the original reader.")
     elseif p.origin=="reported" then
-        lines[#lines+1]="Origin: Received from "..nonempty(p.sender,"unknown sender").." • not personally encountered"
-    else lines[#lines+1]="Origin: Manually recorded by you" end
+        lines[#lines+1]=string.format(Tr("Origin: Received from %s • not personally encountered"),nonempty(p.sender,Tr("unknown sender")))
+    else lines[#lines+1]=Tr("Origin: Manually recorded by you") end
     if mail and not report and p.origin=="captured" and p.sender and p.sender~="" then
-        lines[#lines+1]="From: "..p.sender
-    elseif not report and p.source and p.source~="" then lines[#lines+1]="Source: "..p.source end
-    if p.sourceTitle and p.sourceTitle~="" then lines[#lines+1]="Source title: "..p.sourceTitle end
-    if p.private then lines[#lines+1]=report and "Private passage explicitly included by the sender." or "Private passage; excluded from export unless selected explicitly." end
-    if p.speaker and p.speaker~="" then lines[#lines+1]="Speaker: "..p.speaker end
+        lines[#lines+1]=string.format(Tr("From: %s"),p.sender)
+    elseif not report and p.source and p.source~="" then lines[#lines+1]=string.format(Tr("Source: %s"),p.source) end
+    if p.sourceTitle and p.sourceTitle~="" then lines[#lines+1]=string.format(Tr("Source title: %s"),p.sourceTitle) end
+    if p.private then lines[#lines+1]=report and Tr("Private passage explicitly included by the sender.") or Tr("Private passage; excluded from export unless selected explicitly.") end
+    if p.speaker and p.speaker~="" then lines[#lines+1]=string.format(Tr("Speaker: %s"),p.speaker) end
     if p.translation then
         lines[#lines+1]=L.TranslationLabel(p.translation)
-        lines[#lines+1]='Player contribution; language and translator attribution are claims. Original text remains separately available.'
+        lines[#lines+1]=Tr("Player contribution; language and translator attribution are claims. Original text remains separately available.")
     end
-    lines[#lines+1]="Method: "..(p.method=="manual" and "manual transcription / record" or p.method or "unknown").." • "..dateText(p.at)
+    lines[#lines+1]=string.format(Tr("Method: %s • %s"),(p.method=="manual" and Tr("manual transcription / record") or p.method or Tr("unknown")),dateText(p.at))
     return table.concat(lines,"\n")
 end
 local function sourceReader(parent)
@@ -99,7 +99,7 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
     function c:Message(message) if self.main then self.main.message:SetText(L.Safe(message or "")) end end
     function c:Menu(button,build)
         if MenuUtil and type(MenuUtil.CreateContextMenu)=="function" then MenuUtil.CreateContextMenu(button,build)
-        else self:Message("This client does not expose the supported menu control.") end
+        else self:Message(Tr("This client does not expose the supported menu control.")) end
     end
     function c:Remember()
         if not self.main or not state.selected or not self.main.readerKey then return end
@@ -125,67 +125,67 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
         self:Remember();state.view=view;self:Refresh()
     end
     function c:Sources(e)
-        local rows={{id="overview",label="Entry & personal notes",overview=true}}
+        local rows={{id="overview",label=Tr("Entry & personal notes"),overview=true}}
         local keys={};for key in pairs(e.pages or {}) do keys[#keys+1]=key end
         for _,number in ipairs(journal:WritingSummary(e).missing) do keys[#keys+1]=number end
         table.sort(keys,function(a,b) if type(a)==type(b) then return a<b end;return type(a)=="number" end)
         for _,key in ipairs(keys) do
-            rows[#rows+1]={id="page:"..key,label=type(key)=="number" and ("Page "..key..(not e.pages[key] and " — missing" or "")) or "Page order unknown",page=e.pages[key],missing=not e.pages[key],number=type(key)=="number" and key}
+            rows[#rows+1]={id="page:"..key,label=type(key)=="number" and (not e.pages[key] and string.format(Tr("Page %s — missing"),key) or string.format(Tr("Page %s"),key)) or Tr("Page order unknown"),page=e.pages[key],missing=not e.pages[key],number=type(key)=="number" and key}
         end
         local function passage(p,id,label,report)
             rows[#rows+1]={id=id,label=p.translation and L.TranslationLabel(p.translation) or label,page=p,report=report}
-            if p.translation then rows[#rows+1]={id=id..':original',label='Original for '..L.TranslationLabel(p.translation),translationOriginal=p.translation,report=report} end
+            if p.translation then rows[#rows+1]={id=id..':original',label=string.format(Tr("Original for %s"),L.TranslationLabel(p.translation)),translationOriginal=p.translation,report=report} end
         end
-        for i,p in ipairs(e.passages or {}) do passage(p,"passage:"..(p.id or i),"Passage "..i.." • "..(natureNames[p.nature] or "Source")) end
+        for i,p in ipairs(e.passages or {}) do passage(p,"passage:"..(p.id or i),string.format(Tr("Passage %s • %s"),i,natureNames[p.nature] or Tr("Source"))) end
         for index,report in ipairs(e.reports or {}) do
-            rows[#rows+1]={id="report:"..index,label="Received report "..index.." • source & selected annotations",report=report}
-            for i,p in ipairs(report.pages or {}) do rows[#rows+1]={id="report:"..index..":page:"..i,label="Report "..index.." • "..(p.number and "page "..p.number or "page order unknown"),page=p,report=report} end
-            for i,p in ipairs(report.passages or {}) do passage(p,"report:"..index..":passage:"..i,"Report "..index.." • passage "..i,report) end
+            rows[#rows+1]={id="report:"..index,label=string.format(Tr("Received report %s • source & selected annotations"),index),report=report}
+            for i,p in ipairs(report.pages or {}) do rows[#rows+1]={id="report:"..index..":page:"..i,label=string.format(Tr("Report %s • %s"),index,p.number and string.format(Tr("page %s"),p.number) or Tr("page order unknown")),page=p,report=report} end
+            for i,p in ipairs(report.passages or {}) do passage(p,"report:"..index..":passage:"..i,string.format(Tr("Report %s • passage %s"),index,i),report) end
         end
         return rows
     end
     function c:Overview(e)
-        local lines={L.kinds[e.kind]..(e.subtype~="" and " • "..e.subtype or ""),"Created "..dateText(e.created).." • Updated "..dateText(e.updated)}
-        if e.firstEncounter then lines[#lines+1]="First encounter "..dateText(e.firstEncounter).." • Last encounter "..dateText(e.lastEncounter) end
-        if e.sourceTitle and e.sourceTitle~="" then lines[#lines+1]="Observed source title: "..e.sourceTitle end
+        local lines={L.kinds[e.kind]..(e.subtype~="" and " • "..e.subtype or ""),string.format(Tr("Created %s • Updated %s"),dateText(e.created),dateText(e.updated))}
+        if e.firstEncounter then lines[#lines+1]=string.format(Tr("First encounter %s • Last encounter %s"),dateText(e.firstEncounter),dateText(e.lastEncounter)) end
+        if e.sourceTitle and e.sourceTitle~="" then lines[#lines+1]=string.format(Tr("Observed source title: %s"),e.sourceTitle) end
         if e.kind=="writing" then
             local s=journal:WritingSummary(e)
-            lines[#lines+1]=(statusNames[s.status] or "Partial archive").." • Pages captured: "..s.captured..(s.last and s.first==1 and " / "..s.last or " • total unknown")
-            if #s.missing>0 then lines[#lines+1]="Missing pages: "..table.concat(s.missing,", ") end
-            if s.reason and s.reason~="" then lines[#lines+1]="Capture detail: "..s.reason end
-            if e.variantOf then lines[#lines+1]="Content variant of "..e.variantOf..". Conflicting text is preserved separately." end
+            lines[#lines+1]=string.format(Tr("%s • Pages captured: %s"),statusNames[s.status] or Tr("Partial archive"),s.captured)..(s.last and s.first==1 and " / "..s.last or Tr(" • total unknown"))
+            if #s.missing>0 then lines[#lines+1]=string.format(Tr("Missing pages: %s"),table.concat(s.missing,", ")) end
+            if s.reason and s.reason~="" then lines[#lines+1]=string.format(Tr("Capture detail: %s"),Tr(s.reason)) end
+            if e.variantOf then lines[#lines+1]=string.format(Tr("Content variant of %s. Conflicting text is preserved separately."),e.variantOf) end
             if s.status=="unread" then
-                lines[#lines+1]="Open the item to archive its pages."
+                lines[#lines+1]=Tr("Open the item to archive its pages.")
             else
-                lines[#lines+1]="Capturing a source preserves its claims; it does not establish their truth. Choose a captured page or passage above."
+                lines[#lines+1]=Tr("Capturing a source preserves its claims; it does not establish their truth. Choose a captured page or passage above.")
             end
-        elseif e.kind=="mystery" then lines[#lines+1]="Status: "..(mysteryNames[e.status] or "Open").." • your investigation" end
-        if e.description and e.description~="" then lines[#lines+1]="Your description / observations (private)\n"..e.description end
-        if e.theory and e.theory~="" then lines[#lines+1]="Your working theory (private)\n"..e.theory end
-        if e.nextStep and e.nextStep~="" then lines[#lines+1]="Next step (private)\n"..e.nextStep end
-        if e.notes and e.notes~="" then lines[#lines+1]="Your personal notes (private)\n"..e.notes end
-        if #e.tags>0 then lines[#lines+1]="Tags: "..table.concat(e.tags,", ") end
-        if e.revisit then lines[#lines+1]="Revisit / follow up flagged" end
-        if #e.passages>0 then lines[#lines+1]=#e.passages.." source passages / observations available in the reader selector." end
-        if #(e.reports or {})>0 then lines[#lines+1]=#e.reports.." received reports. Select a report in the reader to inspect its source claims and chosen annotations." end
+        elseif e.kind=="mystery" then lines[#lines+1]=string.format(Tr("Status: %s • your investigation"),mysteryNames[e.status] or Tr("Open")) end
+        if e.description and e.description~="" then lines[#lines+1]=Tr("Your description / observations (private)").."\n"..e.description end
+        if e.theory and e.theory~="" then lines[#lines+1]=Tr("Your working theory (private)").."\n"..e.theory end
+        if e.nextStep and e.nextStep~="" then lines[#lines+1]=Tr("Next step (private)").."\n"..e.nextStep end
+        if e.notes and e.notes~="" then lines[#lines+1]=Tr("Your personal notes (private)").."\n"..e.notes end
+        if #e.tags>0 then lines[#lines+1]=string.format(Tr("Tags: %s"),table.concat(e.tags,", ")) end
+        if e.revisit then lines[#lines+1]=Tr("Revisit / follow up flagged") end
+        if #e.passages>0 then lines[#lines+1]=string.format(Tr("%s source passages / observations available in the reader selector."),#e.passages) end
+        if #(e.reports or {})>0 then lines[#lines+1]=string.format(Tr("%s received reports. Select a report in the reader to inspect its source claims and chosen annotations."),#e.reports) end
         if #e.locations>0 then
-            local locations={"Locations"};for _,p in ipairs(e.locations) do locations[#locations+1]=L.LocationLabel(p) end
+            local locations={Tr("Locations")};for _,p in ipairs(e.locations) do locations[#locations+1]=L.LocationLabel(p) end
             lines[#lines+1]=table.concat(locations,"\n")
         end
         if #e.links>0 then
-            local links={"Related entries — open / manage with Related"}
+            local links={Tr("Related entries — open / manage with Related")}
             for _,ref in ipairs(e.links) do
                 local current,title=c.references:Resolve(ref)
-                links[#links+1]=title..": "..(ref.label or ref.name or "Reference")..(current.missing and " [unavailable]" or "")..
+                links[#links+1]=title..": "..(ref.label or ref.name or Tr("Reference"))..(current.missing and Tr(" [unavailable]") or "")..
                     (ref.explanation and ref.explanation~="" and " — "..ref.explanation or "")
             end
             lines[#lines+1]=table.concat(links,"\n")
         end
         local blocks={}
         local headings={
-            ["Your description / observations (private)"]=true,["Your working theory (private)"]=true,
-            ["Next step (private)"]=true,["Your personal notes (private)"]=true,
-            ["Locations"]=true,["Related entries — open / manage with Related"]=true,
+            [Tr("Your description / observations (private)")]=true,[Tr("Your working theory (private)")]=true,
+            [Tr("Next step (private)")]=true,[Tr("Your personal notes (private)")]=true,
+            [Tr("Locations")]=true,[Tr("Related entries — open / manage with Related")]=true,
         }
         for i,value in ipairs(lines) do
             local heading,body=value:match("^([^\n]+)\n(.*)$")
@@ -198,35 +198,35 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
     end
     function c:SourceText(e,row)
         if row.overview then return self:Overview(e) end
-        if row.missing then return "This page has not been preserved. Missing text is never filled from an external source." end
+        if row.missing then return Tr("This page has not been preserved. Missing text is never filled from an external source.") end
         if row.translationOriginal then
             local t=row.translationOriginal
-            local metadata='Original supplied with translation\n'..t.sourceTitle..'\n'..L.TranslationLabel(t)..
-                (row.report and '\nReceived with a player report; not personally encountered or independently verified.' or '\nExact source text selected when this translation was recorded.')
+            local metadata=string.format(Tr("Original supplied with translation\n%s\n%s%s"),t.sourceTitle,L.TranslationLabel(t),
+                row.report and Tr("\nReceived with a player report; not personally encountered or independently verified.") or Tr("\nExact source text selected when this translation was recorded."))
             local text=L.Plain(t.sourceRaw);return metadata..'\n\n'..text,metadata,text
         end
         if row.page then
             local p=row.page
             local source=row.report or e
             local metadata=provenance(p,row.report,L.IsMail(source))
-            if source.subtype and source.subtype~="" then metadata=metadata.."\nSource type: "..source.subtype end
+            if source.subtype and source.subtype~="" then metadata=metadata..string.format(Tr("\nSource type: %s"),source.subtype) end
             if not row.report then
                 local itemID=(e.identity or ""):match('^item:(%d+)$')
-                if itemID then metadata=metadata.."\nSource item ID: "..itemID end
+                if itemID then metadata=metadata..string.format(Tr("\nSource item ID: %s"),itemID) end
             end
-            local lore=p.raw=="" and "[This source page was empty.]" or L.Plain(p.raw or "")
+            local lore=p.raw=="" and Tr("[This source page was empty.]") or L.Plain(p.raw or "")
             return metadata.."\n\n"..lore,metadata,lore
         end
-        local r=row.report;local lines={row.label,r.receivedFrom and "Received from (your record): "..r.receivedFrom or "Actual sender not recorded.",
-            "Sender claim: "..nonempty(r.sender,"unknown").." (not authenticated)","Claimed original observer: "..nonempty(r.originalSource,"unknown"),"Received: "..dateText(r.received),
-            "Reported source: "..nonempty(r.sourceTitle,nonempty(r.title,"Unknown")),"Not personally encountered. Sender and original observer claims are not independently verified."}
+        local r=row.report;local lines={row.label,r.receivedFrom and string.format(Tr("Received from (your record): %s"),r.receivedFrom) or Tr("Actual sender not recorded."),
+            string.format(Tr("Sender claim: %s (not authenticated)"),nonempty(r.sender,Tr("unknown"))),string.format(Tr("Claimed original observer: %s"),nonempty(r.originalSource,Tr("unknown"))),string.format(Tr("Received: %s"),dateText(r.received)),
+            string.format(Tr("Reported source: %s"),nonempty(r.sourceTitle,nonempty(r.title,Tr("Unknown")))),Tr("Not personally encountered. Sender and original observer claims are not independently verified.")}
         lines[#lines+1]=latestReceipt(r)
         for _,key in ipairs({"description","notes","theory","nextStep"}) do
             local value=r.annotations and r.annotations[key]
-            if value and value~="" then lines[#lines+1]="Reported "..key.." (sender explicitly included)\n"..value end
+            if value and value~="" then lines[#lines+1]=string.format(Tr("Reported %s (sender explicitly included)\n%s"),key,value) end
         end
-        for _,p in ipairs(r.locations or {}) do lines[#lines+1]="Reported: "..L.LocationLabel(p) end
-        for _,ref in ipairs(r.references or {}) do lines[#lines+1]="Reference only: "..(ref.label or ref.name or "Unknown") end
+        for _,p in ipairs(r.locations or {}) do lines[#lines+1]=string.format(Tr("Reported: %s"),L.LocationLabel(p)) end
+        for _,ref in ipairs(r.references or {}) do lines[#lines+1]=string.format(Tr("Reference only: %s"),ref.label or ref.name or Tr("Unknown")) end
         return table.concat(lines,"\n\n")
     end
     function c:Page(delta,id)
@@ -239,7 +239,7 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
         local m=self.main;if not m or not m.spoken then return end
         local available,playing=false,false
         if ns.LoreSpoken then available,playing=ns.LoreSpoken:Status(self.spokenTarget) end
-        m.spoken:SetShown(available);m.spoken:SetText(playing and "Stop" or "Play")
+        m.spoken:SetShown(available);m.spoken:SetText(playing and Tr("Stop") or Tr("Play"))
         m.name:ClearAllPoints();m.name:SetPoint("TOPLEFT",342,-60)
         if available then
             local width=math.max(0,m:GetWidth()-342-24-104-16-44)
@@ -275,32 +275,32 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
             if e then
                 local mail=L.IsMail(e)
                 row.name:SetText(L.Safe(journal:Title(e)));row.icon:SetTexture(mail and L.MAIL_ICON or icons[e.kind]);row:SetSelected(e.id==state.selected)
-                local text=mail and "Mail" or L.kinds[e.kind]
+                local text=mail and Tr("Mail") or L.kinds[e.kind]
                 if mail then
                     local page=e.pages and e.pages[1]
-                    text=text.." • "..nonempty(page and page.sender,"Unknown sender")
+                    text=text.." • "..nonempty(page and page.sender,Tr("Unknown sender"))
                 elseif e.kind=="writing" then
                     local summary=journal:WritingSummary(e)
-                    text=text.." • "..(summary.status=="unread" and "Unread" or summary.complete and "complete" or "partial")
+                    text=text.." • "..(summary.status=="unread" and Tr("Unread") or summary.complete and Tr("complete") or Tr("partial"))
                 end
-                if e.kind=="mystery" then text=text.." • "..(mysteryNames[e.status] or "Open") end
-                if e.revisit then text=text.." • revisit" end
-                if #(e.reports or {})>0 then text=text.." • reports" end
+                if e.kind=="mystery" then text=text.." • "..(mysteryNames[e.status] or Tr("Open")) end
+                if e.revisit then text=text.." • "..Tr("revisit") end
+                if #(e.reports or {})>0 then text=text.." • "..Tr("reports") end
                 row.context:SetText((L.IsAutomatic(e) and "|cff80d0ff[A]|r " or "")..L.Safe(text))
             end
         end
-        m.empty:SetShown(#rows==0);m.empty:SetText(next(journal.entries) and "No matching entries.\nTry clearing the filters." or
-            "Your archive begins empty.\n\nOpen supported readable lore to preserve it, or record a writing, landmark, person or mystery.")
+        m.empty:SetShown(#rows==0);m.empty:SetText(next(journal.entries) and Tr("No matching entries.\nTry clearing the filters.") or
+            Tr("Your archive begins empty.\n\nOpen supported readable lore to preserve it, or record a writing, landmark, person or mystery."))
         local usage=journal:StorageStatus();m.capacity:SetText(usage)
         m.count:SetCounts(#journal:List(),#rows)
         local filters=0;for _,key in ipairs({"kind","zone","origin","revisit","status","completeness"}) do if state[key] then filters=filters+1 end end
         m.filters:SetSelected(filters>0)
-        local e=journal:Get(state.selected);m.name:SetText(e and L.AutomaticLabel(journal:Title(e),L.IsAutomatic(e)) or "Your personal archive")
+        local e=journal:Get(state.selected);m.name:SetText(e and L.AutomaticLabel(journal:Title(e),L.IsAutomatic(e)) or Tr("Your personal archive"))
         m.deleteButton:SetEnabled(e~=nil and not journal.readOnly)
         for _,control in ipairs({m.edit,m.revisit,m.related,m.more,m.sourceMenu,m.locationMenu,m.addLocation,m.place}) do control:SetEnabled(e~=nil and not journal.readOnly) end
         -- Reading and reference navigation remain available for a future-schema archive.
         m.sourceMenu:SetEnabled(e~=nil);m.related:SetEnabled(e~=nil);m.locationMenu:SetEnabled(e~=nil)
-        m.revisit:SetText(e and e.revisit and "Revisit: Yes" or "Revisit: No")
+        m.revisit:SetText(e and e.revisit and Tr("Revisit: Yes") or Tr("Revisit: No"))
         m.locationView:SetSelected(state.view=="location")
         for _,control in ipairs({m.reader,m.sourceMenu,m.pagePrevious,m.pageNext}) do control:SetShown(state.view=="entry") end
         for _,control in ipairs({m.map,m.locationMenu,m.addLocation,m.place,m.locationDescription,m.mapZone}) do control:SetShown(state.view=="location") end
@@ -318,21 +318,21 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
                 content,metadata,lore,blocks=self:SourceText(e,selected);key=e.id..":"..selected.id;scroll=type(r.scroll)=="number" and r.scroll or 0
                 m.sourceMenu:SetText(L.Safe(selected.label));m.pagePrevious:SetEnabled(index>1);m.pageNext:SetEnabled(index<#sources)
             else
-                content="The Atlas remembers where something is. Lorekeeper's Chronicle remembers what you found out about it—and what you still don't understand.\n\nEncounter a source, preserve its words, add your thoughts, connect your evidence and leave yourself a reason to return.\n\nAutomatic book capture works in the background. It never opens this window or changes your selected entry."
-                m.sourceMenu:SetText("Preserved sources & personal notes");m.pagePrevious:SetEnabled(false);m.pageNext:SetEnabled(false);scroll=0
+                content=Tr("The Atlas remembers where something is. Lorekeeper's Chronicle remembers what you found out about it—and what you still don't understand.\n\nEncounter a source, preserve its words, add your thoughts, connect your evidence and leave yourself a reason to return.\n\nAutomatic book capture works in the background. It never opens this window or changes your selected entry.")
+                m.sourceMenu:SetText(Tr("Preserved sources & personal notes"));m.pagePrevious:SetEnabled(false);m.pageNext:SetEnabled(false);scroll=0
             end
             if m.readerContent~=content or m.readerKey~=key then m.reader:SetText(content,metadata,lore,blocks);m.readerContent=content;m.readerKey=key;m.reader:SetVerticalScroll(scroll) end
         else
             local locations=L.VisibleLocations(e);local p=locations[state.location]
             if not p and #locations>0 then state.location=1;p=locations[1] end
-            m.locationMenu:SetText(p and L.Safe(L.LocationLabel(p)) or "No local location recorded")
-            m.locationDescription:SetText(L.Safe(p and (L.LocationLabel(p)..(p.note and p.note~="" and "\n"..p.note or "")) or "Add an observation or deliberately place a landmark. A mentioned place does not create a discovered location."))
-            m.mapZone:SetText(state.mapID and "Map "..state.mapID or "Choose map")
-            m.map:Render();m.place:SetText(m.map.placing and "Cancel placement" or "Place landmark on map")
+            m.locationMenu:SetText(p and L.Safe(L.LocationLabel(p)) or Tr("No local location recorded"))
+            m.locationDescription:SetText(L.Safe(p and (L.LocationLabel(p)..(p.note and p.note~="" and "\n"..p.note or "")) or Tr("Add an observation or deliberately place a landmark. A mentioned place does not create a discovered location.")))
+            m.mapZone:SetText(state.mapID and string.format(Tr("Map %s"),state.mapID) or Tr("Choose map"))
+            m.map:Render();m.place:SetText(m.map.placing and Tr("Cancel placement") or Tr("Place landmark on map"))
         end
         self:RefreshSpoken(e,spokenRow)
-        if journal.readOnly then self:Message("Unsupported Lore save: read-only view. Original saved data is untouched.")
-        elseif journal.invalid>0 then self:Message(journal.invalid.." malformed saved entries are preserved but excluded from this view.") end
+        if journal.readOnly then self:Message(Tr("Unsupported Lore save: read-only view. Original saved data is untouched."))
+        elseif journal.invalid>0 then self:Message(string.format(Tr("%s malformed saved entries are preserved but excluded from this view."),journal.invalid)) end
     end
     L.InstallEditors(c)
     local function build(content)
@@ -412,7 +412,7 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
         c.paperStackEdgeFades=paperFades
         local m=CreateFrame("Frame",nil,content);m:SetAllPoints();c.main=m
         local spine=ns.FieldbookUI.PageDivider(m)
-        m.pageTitle=ns.FieldbookUI.SectionTitle(m,"Lorekeeper's Chronicle")
+        m.pageTitle=ns.FieldbookUI.SectionTitle(m,Tr("Lorekeeper's Chronicle"))
         m.search=U.Search(m,70,-110,168,200);m.search:SetText(state.query)
         m.search:HookScript("OnTextChanged",function() state.query=m.search:GetText();c:Filter() end)
         m.filters=ns.FieldbookUI.FilterButton(m,244,-110,function(button)
@@ -426,32 +426,32 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
                     item:SetResponse(MenuResponse.Refresh)
                     return item
                 end
-                local kinds=root:CreateButton("Entry Kinds")
-                checkbox(kinds,"All entry kinds","kind",nil)
+                local kinds=root:CreateButton(Tr("Entry Kinds"))
+                checkbox(kinds,Tr("All entry kinds"),"kind",nil)
                 for _,kind in ipairs({"writing","landmark","person","mystery"}) do checkbox(kinds,L.kinds[kind],"kind",kind) end
-                root:CreateDivider();root:CreateTitle("Filters")
-                local zones=root:CreateButton("Zone / location");zones:SetScrollMode(420)
-                checkbox(zones,"All recorded zones","zone",nil)
+                root:CreateDivider();root:CreateTitle(Tr("Filters"))
+                local zones=root:CreateButton(Tr("Zone / location"));zones:SetScrollMode(420)
+                checkbox(zones,Tr("All recorded zones"),"zone",nil)
                 local all={};for _,e in pairs(journal.entries) do
                     for _,p in ipairs(e.locations) do if p.zone~="" then all[p.zone]=true end end
                     for _,r in ipairs(e.reports or {}) do for _,p in ipairs(r.locations or {}) do if p.zone and p.zone~="" then all[p.zone]=true end end end
                 end
                 local names={};for name in pairs(all) do names[#names+1]=name end;table.sort(names)
                 for _,name in ipairs(names) do checkbox(zones,L.Safe(name),"zone",name) end
-                local origin=root:CreateButton("Origin")
-                for _,row in ipairs({{"","Any origin"},{"captured","Captured in your interaction"},{"manual","Manually recorded"},{"reported","Received reports"}}) do
+                local origin=root:CreateButton(Tr("Origin"))
+                for _,row in ipairs({{"",Tr("Any origin")},{"captured",Tr("Captured in your interaction")},{"manual",Tr("Manually recorded")},{"reported",Tr("Received reports")}}) do
                     checkbox(origin,row[2],"origin",row[1]~="" and row[1] or nil)
                 end
-                local revisit=root:CreateCheckbox("Only revisit / follow up",function() return state.revisit==true end,function() state.revisit=not state.revisit or nil;c:Filter() end)
+                local revisit=root:CreateCheckbox(Tr("Only revisit / follow up"),function() return state.revisit==true end,function() state.revisit=not state.revisit or nil;c:Filter() end)
                 revisit:SetResponse(MenuResponse.Refresh)
-                local complete=root:CreateButton("Writing completeness")
-                checkbox(complete,"Any","completeness",nil)
+                local complete=root:CreateButton(Tr("Writing completeness"))
+                checkbox(complete,Tr("Any"),"completeness",nil)
                 for _,key in ipairs({"unread","complete","partial","interrupted","unsupported"}) do checkbox(complete,statusNames[key],"completeness",key) end
-                local status=root:CreateButton("Mystery status")
-                checkbox(status,"Any","status",nil)
+                local status=root:CreateButton(Tr("Mystery status"))
+                checkbox(status,Tr("Any"),"status",nil)
                 for _,key in ipairs({"open","investigating","resolved"}) do checkbox(status,mysteryNames[key],"status",key) end
                 root:CreateDivider()
-                local clear=root:CreateButton("Clear",function() c:ResetFilters() end)
+                local clear=root:CreateButton(Tr("Clear"),function() c:ResetFilters() end)
                 clear:SetResponse(MenuResponse.Refresh)
             end)
         end)
@@ -460,9 +460,9 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
         m.sort=U.Button(m,"",270,-110,22,function(button)
             m.search:ClearFocus()
             c:Menu(button,function(_,root)
-                root:CreateTitle("Sort by")
-                for _,choice in ipairs({{"","Title"},{"newest","Recently added"},{"updated","Recently updated"}}) do
-                    root:CreateButton((state.sort or "")==choice[1] and choice[2].." (selected)" or choice[2],function() state.sort=choice[1]~="" and choice[1] or nil;c:Filter() end)
+                root:CreateTitle(Tr("Sort by"))
+                for _,choice in ipairs({{"",Tr("Title")},{"newest",Tr("Recently added")},{"updated",Tr("Recently updated")}}) do
+                    root:CreateButton((state.sort or "")==choice[1] and string.format(Tr("%s (selected)"),choice[2]) or choice[2],function() state.sort=choice[1]~="" and choice[1] or nil;c:Filter() end)
                 end
             end)
         end)
@@ -471,7 +471,7 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
             local stroke=m.sort:CreateTexture(nil,"OVERLAY")
             stroke:SetSize(9-row*2,1);stroke:SetPoint("CENTER",0,2-row);stroke:SetColorTexture(1,0.82,0.14,1)
         end
-        for _,item in ipairs({{m.filters,"Filter entries\nRight-click to reset filters."},{m.sort,"Sort"}}) do
+        for _,item in ipairs({{m.filters,Tr("Filter entries\nRight-click to reset filters.")},{m.sort,Tr("Sort")}}) do
             item[1]:SetScript("OnEnter",function(self)
                 if GameTooltip then GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText(item[2]);GameTooltip:Show() end
             end)
@@ -512,36 +512,36 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
         end)
         m.capacityHover:SetScript('OnLeave',function() if GameTooltip then GameTooltip:Hide() end end)
         m.count=ns.FieldbookUI.EntryCount(m)
-        m.new=U.MenuButton(m,"Record…",42,-638,120,function(button)
+        m.new=U.MenuButton(m,Tr("Record…"),42,-638,120,function(button)
             c:Menu(button,function(_,root)
-                for _,row in ipairs({{"writing","Transcribe writing"},{"landmark","Record Landmark"},{"person","Manual person"},{"mystery","Create Mystery"}}) do root:CreateButton(row[2],function() c:Edit(row[1]) end) end
-                root:CreateDivider();root:CreateButton("Record current Person",function()
-                    local e,err=tracking:RecordPerson();if e then c:Select(e.id) else c:Message(err or "No supported NPC. Use Manual person.") end
+                for _,row in ipairs({{"writing",Tr("Transcribe writing")},{"landmark",Tr("Record Landmark")},{"person",Tr("Manual person")},{"mystery",Tr("Create Mystery")}}) do root:CreateButton(row[2],function() c:Edit(row[1]) end) end
+                root:CreateDivider();root:CreateButton(Tr("Record current Person"),function()
+                    local e,err=tracking:RecordPerson();if e then c:Select(e.id) else c:Message(err or Tr("No supported NPC. Use Manual person.")) end
                 end)
-                root:CreateButton("Capture / retry current text",function()
-                    local ok,err=tracking:CaptureCurrent();c:Message(err or (ok and "Capture requested. Keep the source interaction open." or "No supported readable interaction is active."));c:Refresh()
+                root:CreateButton(Tr("Capture / retry current text"),function()
+                    local ok,err=tracking:CaptureCurrent();c:Message(err or (ok and Tr("Capture requested. Keep the source interaction open.") or Tr("No supported readable interaction is active.")));c:Refresh()
                 end)
             end)
         end)
-        m.savePassage=U.Button(m,"Save Passage",173,-638,119,function()
-            local e,err=tracking:SavePassage();if e then c:Select(e.id) else c:Message(err or "No supported displayed dialogue. Use manual transcription.") end
+        m.savePassage=U.Button(m,Tr("Save Passage"),173,-638,119,function()
+            local e,err=tracking:SavePassage();if e then c:Select(e.id) else c:Message(err or Tr("No supported displayed dialogue. Use manual transcription.")) end
         end)
         m.shareButton=U.ShareButton(m,function()
             c:Menu(m.shareButton,function(_,root)
-                root:CreateButton("Export report",function() if c.reportUI then c.reportUI:OpenExport() end end)
-                root:CreateButton("Import report",function() if c.reportUI then c.reportUI:OpenImport() end end)
+                root:CreateButton(Tr("Export report"),function() if c.reportUI then c.reportUI:OpenExport() end end)
+                root:CreateButton(Tr("Import report"),function() if c.reportUI then c.reportUI:OpenImport() end end)
             end)
         end)
         m.name=U.Label(m,"",342,-60,566,"GameFontNormalLarge");m.name:SetWordWrap(false)
         m.name:SetShadowColor(0,0,0,0.85);m.name:SetShadowOffset(1,-1)
         local titlePath,titleSize,titleFlags=m.name:GetFont()
         if titlePath and titleSize then m.name:SetFont(titlePath,titleSize+2,titleFlags) end
-        m.locationView=U.Button(m,"Location",832,-60,104,function()
+        m.locationView=U.Button(m,Tr("Location"),832,-60,104,function()
             c:SetView(state.view=="location" and "entry" or "location")
         end);U.StyleSelection(m.locationView)
         m.locationView:ClearAllPoints();m.locationView:SetPoint("TOPRIGHT",m,"TOPRIGHT",-24,-60)
         m.name:SetWidth(0);m.name:SetPoint("TOPRIGHT",m.locationView,"TOPLEFT",-8,0)
-        m.spoken=U.Button(m,"Play",0,0,44,function()
+        m.spoken=U.Button(m,Tr("Play"),0,0,44,function()
             local ok,err
             if ns.LoreSpoken then ok,err=ns.LoreSpoken:Toggle(c.spokenTarget) end
             if not ok then c:Message(err) end
@@ -550,8 +550,8 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
         m.spoken:ClearAllPoints();m.spoken:SetPoint("LEFT",m.name,"RIGHT",8,0)
         m.spoken:SetScript("OnEnter",function(self)
             if GameTooltip then
-                GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText("Spoken narration")
-                GameTooltip:AddLine("Play or stop this writing's recording from the selected page. Spoken's whole-book setting may continue through later pages. Archive playback does not mark the original book found or read.",1,1,1,true)
+                GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText(Tr("Spoken narration"))
+                GameTooltip:AddLine(Tr("Play or stop this writing's recording from the selected page. Spoken's whole-book setting may continue through later pages. Archive playback does not mark the original book found or read."),1,1,1,true)
                 GameTooltip:Show()
             end
         end)
@@ -568,29 +568,29 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
         m:SetScript("OnEvent",function(_,_,addon)
             if type(addon)=="string" and addon:find("^Spoken") and m:IsVisible() then c:Refresh() end
         end)
-        m.edit=U.Button(m,"Edit",566,-99,76,function() c:Edit(nil,state.selected) end)
-        m.revisit=U.Button(m,"Revisit: No",652,-99,128,function() local e=journal:Get(state.selected);if e then journal:Update(e.id,{revisit=not e.revisit});c:Refresh() end end)
-        m.related=U.Button(m,"Related",790,-99,120,function() c:Relationships() end)
-        m.more=U.MenuButton(m,"Sources / manage",342,-137,190,function(button)
+        m.edit=U.Button(m,Tr("Edit"),566,-99,76,function() c:Edit(nil,state.selected) end)
+        m.revisit=U.Button(m,Tr("Revisit: No"),652,-99,128,function() local e=journal:Get(state.selected);if e then journal:Update(e.id,{revisit=not e.revisit});c:Refresh() end end)
+        m.related=U.Button(m,Tr("Related"),790,-99,120,function() c:Relationships() end)
+        m.more=U.MenuButton(m,Tr("Sources / manage"),342,-137,190,function(button)
             c:Menu(button,function(_,root)
-                root:CreateButton("Add passage / transcription",function() c:Passage() end)
-                root:CreateButton("Add translation of selected text",function() c:Translation() end)
-                root:CreateButton("Remove manual annotation",function() c:RemovePassage() end)
-                root:CreateButton("Add location",function() c:Location() end)
+                root:CreateButton(Tr("Add passage / transcription"),function() c:Passage() end)
+                root:CreateButton(Tr("Add translation of selected text"),function() c:Translation() end)
+                root:CreateButton(Tr("Remove manual annotation"),function() c:RemovePassage() end)
+                root:CreateButton(Tr("Add location"),function() c:Location() end)
             end)
         end)
-        m.deleteButton=U.Button(m,"Delete",174,-672,118,function()
+        m.deleteButton=U.Button(m,Tr("Delete"),174,-672,118,function()
             local e=journal:Get(state.selected);if not m:IsVisible() or not e or journal.readOnly then return end
             local id=e.id
-            m.deleteForm=m.deleteForm or ns.FieldbookUI.DeletePanel(m,shell,"Delete archive entry")
-            m.deleteForm:Open("Delete “"..journal:Title(e).."” and its preserved text, personal notes and reports?\n\nOther entries and linked evidence remain. This cannot be undone. You can archive this source again later.",function()
-                if state.selected~=id or journal:Get(id)~=e then return nil,"Selection changed; nothing deleted." end
+            m.deleteForm=m.deleteForm or ns.FieldbookUI.DeletePanel(m,shell,Tr("Delete archive entry"))
+            m.deleteForm:Open(string.format(Tr("Delete “%s” and its preserved text, personal notes and reports?\n\nOther entries and linked evidence remain. This cannot be undone. You can archive this source again later."),journal:Title(e)),function()
+                if state.selected~=id or journal:Get(id)~=e then return nil,Tr("Selection changed; nothing deleted.") end
                 local ok,err=journal:Delete(id)
                 if ok then c:Refresh() end
                 return ok,err
             end)
         end)
-        m.sourceMenu=U.MenuButton(m,"Preserved sources & notes",342,-175,392,function(button)
+        m.sourceMenu=U.MenuButton(m,Tr("Preserved sources & notes"),342,-175,392,function(button)
             local e=journal:Get(state.selected);if not e then return end
             c:Menu(button,function(_,root) root:SetScrollMode(420);for _,row in ipairs(c:Sources(e)) do root:CreateButton(L.Safe(row.label),function() c:Page(0,row.id) end) end end)
         end)
@@ -598,7 +598,7 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
         m.pageNext=U.Button(m,">",832,-175,78,function() c:Page(1) end)
         m.reader=sourceReader(m)
         m.reader:HookScript("OnVerticalScroll",function() c:Remember() end)
-        m.locationMenu=U.MenuButton(m,"Recorded location",342,-175,569,function(button)
+        m.locationMenu=U.MenuButton(m,Tr("Recorded location"),342,-175,569,function(button)
             local e=journal:Get(state.selected);if not e then return end
             c:Menu(button,function(_,root) root:SetScrollMode(420);for i,p in ipairs(L.VisibleLocations(e)) do root:CreateButton(L.Safe(L.LocationLabel(p)),function() state.location=i;state.mapID=p.mapID;c:Refresh() end) end end)
         end)
@@ -616,15 +616,15 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
         m.mapZone=U.ZoneMenu(m,342,-638,180,function()
             local ids={};for _,e in pairs(journal.entries) do for _,p in ipairs(L.VisibleLocations(e)) do if p.mapID then ids[#ids+1]=p.mapID end end end;return ids
         end,function(id) state.mapID=id;c:Refresh() end)
-        m.addLocation=U.MenuButton(m,"Locations…",534,-638,150,function(button)
+        m.addLocation=U.MenuButton(m,Tr("Locations…"),534,-638,150,function(button)
             c:Menu(button,function(_,root)
-                root:CreateButton("Add observation / location",function() c:Location() end)
-                root:CreateButton("Inspect / remove selected",function() c:Location(state.location) end)
+                root:CreateButton(Tr("Add observation / location"),function() c:Location() end)
+                root:CreateButton(Tr("Inspect / remove selected"),function() c:Location(state.location) end)
             end)
         end)
-        m.place=U.Button(m,"Place landmark on map",697,-638,214,function()
-            if not state.mapID or not m.map.available then c:Message("Choose an available map first.");return end
-            m.map.placing=not m.map.placing;c:Refresh();c:Message(m.map.placing and "Click a deliberate landmark position on the map; review it before saving." or "Placement cancelled.")
+        m.place=U.Button(m,Tr("Place landmark on map"),697,-638,214,function()
+            if not state.mapID or not m.map.available then c:Message(Tr("Choose an available map first."));return end
+            m.map.placing=not m.map.placing;c:Refresh();c:Message(m.map.placing and Tr("Click a deliberate landmark position on the map; review it before saving.") or Tr("Placement cancelled."))
         end)
         m.message=U.Label(m,"",342,-677,568,"GameFontHighlightSmall");m.message:SetWordWrap(true)
         if ns.CreateLoreReportUI then c.reportUI=ns.CreateLoreReportUI(content,journal,function() return state.selected end,function(id)
@@ -637,8 +637,8 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
         end)
         c:Refresh()
     end
-    shell:RegisterSection("lore",{title="Lorekeeper's Chronicle",icon=icons.writing,frameName="ForeverFieldbookLoreSection",build=build,sharedEventLog=true,
-        help=L.HELP or "Lorekeeper's Chronicle preserves writings, significant places, people and personal investigations. Use search and Filters to find known entries by kind, location or source.\n\nOpen a supported readable source to archive its text. Automatically archive readable lore and Only archive pages I open both start on in Options. Turn off the second option to request the whole accessible book where supported; keep the reader open while pages are retrieved. An interrupted capture can leave a partial archive. Automatically retrieved pages are labelled separately from pages presented to you; neither proves you read or understood them.\n\nUse Record… > Capture / retry current text for an open supported source, or Record… > Transcribe writing for a manual entry. After saving, Sources / manage > Add passage / transcription lets you enter source text. Edit keeps your description and private notes separate from that text.\n\nFor People, use Record… > Record current Person with a supported NPC selected or in conversation. Save Passage preserves the currently displayed supported gossip or quest text. Manual person and Add passage / transcription let you record other sources yourself.\n\nIn Entry, use the reader selector to choose captured pages, manual passages, received reports or Entry & personal notes. Archived text remains available away from its source and after reload. A partial archive contains only the pages actually preserved.\n\nUse Record… > Record Landmark to create a place entry. Location shows its recorded positions; Place landmark on map lets you place one deliberately. Read here records where text was encountered, not where a carried letter originated. Approximate observation positions are distinct from landmark positions.\n\nCreate Mystery records a question, working theory, next step and status. Related links it to known evidence. Resolved by me is your conclusion and can be reopened. Removing a link does not delete its evidence.\n\nFor a copyable report, select Share > Export report, choose the pages, passages and locations, then Prepare exact preview. Private notes and interpretations start excluded. To receive one, use Share > Import report, paste the text, Preview pasted report, then Accept reported material. Received material retains source attribution and stays separate from your own encounters; accepting it does not verify its claims.\n\nFor a player translation, share the original page with another player. They select it in their reader and use Sources / manage > Add translation of selected text. They can enter readable text or choose their own readable capture, then export Local sources with Passages / translations included. Select your original entry when importing the reply and check Attach to selected entry. Both the translation and its original snapshot remain in the reader, with language labels and translator credit. Translations are player contributions, not automatic decoding.\n\nAccount-wide tracking in Options applies to Lore too. It starts on; turn it off to use this character's separate archive after /reload. Existing character entries import once; later changes in the two scopes stay separate.",
+    shell:RegisterSection("lore",{title=Tr("Lorekeeper's Chronicle"),icon=icons.writing,frameName="ForeverFieldbookLoreSection",build=build,sharedEventLog=true,
+        help=L.HELP or Tr("Lorekeeper's Chronicle preserves writings, significant places, people and personal investigations. Use search and Filters to find known entries by kind, location or source.\n\nOpen a supported readable source to archive its text. Automatically archive readable lore and Only archive pages I open both start on in Options. Turn off the second option to request the whole accessible book where supported; keep the reader open while pages are retrieved. An interrupted capture can leave a partial archive. Automatically retrieved pages are labelled separately from pages presented to you; neither proves you read or understood them.\n\nUse Record… > Capture / retry current text for an open supported source, or Record… > Transcribe writing for a manual entry. After saving, Sources / manage > Add passage / transcription lets you enter source text. Edit keeps your description and private notes separate from that text.\n\nFor People, use Record… > Record current Person with a supported NPC selected or in conversation. Save Passage preserves the currently displayed supported gossip or quest text. Manual person and Add passage / transcription let you record other sources yourself.\n\nIn Entry, use the reader selector to choose captured pages, manual passages, received reports or Entry & personal notes. Archived text remains available away from its source and after reload. A partial archive contains only the pages actually preserved.\n\nUse Record… > Record Landmark to create a place entry. Location shows its recorded positions; Place landmark on map lets you place one deliberately. Read here records where text was encountered, not where a carried letter originated. Approximate observation positions are distinct from landmark positions.\n\nCreate Mystery records a question, working theory, next step and status. Related links it to known evidence. Resolved by me is your conclusion and can be reopened. Removing a link does not delete its evidence.\n\nFor a copyable report, select Share > Export report, choose the pages, passages and locations, then Prepare exact preview. Private notes and interpretations start excluded. To receive one, use Share > Import report, paste the text, Preview pasted report, then Accept reported material. Received material retains source attribution and stays separate from your own encounters; accepting it does not verify its claims.\n\nFor a player translation, share the original page with another player. They select it in their reader and use Sources / manage > Add translation of selected text. They can enter readable text or choose their own readable capture, then export Local sources with Passages / translations included. Select your original entry when importing the reply and check Attach to selected entry. Both the translation and its original snapshot remain in the reader, with language labels and translator credit. Translations are player contributions, not automatic decoding.\n\nAccount-wide tracking in Options applies to Lore too. It starts on; turn it off to use this character's separate archive after /reload. Existing character entries import once; later changes in the two scopes stay separate."),
         onOpen=function(context)
             if context and context.entryID then c:Select(context.entryID) end
             c:Refresh()

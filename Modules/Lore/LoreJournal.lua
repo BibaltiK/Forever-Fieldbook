@@ -1,10 +1,11 @@
 local _,ns=...
+local Tr=ns.Tr
 -- Lore owns the selected archive. These utilities never select an account store.
 local L={SCHEMA=1,MAX_ENTRIES=2000,MAX_PAGES=256,MAX_PAGE_BYTES=131072,MAX_WORK_BYTES=4194304,
     MAX_ARCHIVE_BYTES=33554432,MAX_PASSAGES=256,MAX_LOCATIONS=100,MAX_LINKS=100,MAX_TAGS=32,MAX_REPORTS=32}
 ns.Lore=L
 L.MAIL_ICON='Interface\\Icons\\INV_Letter_15'
-L.MAIL_DUPLICATE="This mail text is already in Lorekeeper's Chronicle."
+L.MAIL_DUPLICATE=Tr("This mail text is already in Lorekeeper's Chronicle.")
 function L.IsMail(source)
     -- Received reports carry the subtype. Local captures also keep the original source kind.
     if not source or source.kind~='writing' then return false end
@@ -15,7 +16,7 @@ for _,key in ipairs({'Public','Read','Text','Safe','AutomaticLabel','Number','In
 function L.IsAutomatic(entry)
     return type(entry)=='table' and entry.origin=='captured'
 end
-L.kinds={writing='Writings',landmark='Landmarks',person='People',mystery='Mysteries'}
+L.kinds={writing=Tr('Writings'),landmark=Tr('Landmarks'),person=Tr('People'),mystery=Tr('Mysteries')}
 local aliases={writings='writing',landmarks='landmark',people='person',mysteries='mystery'}
 local origins={captured=true,manual=true,reported=true}
 local natures={source=true,translation=true,observation=true,account=true,interpretation=true,annotation=true,paraphrase=true,rumour=true,theory=true}
@@ -77,32 +78,32 @@ function L.Plain(raw)
     local cleaned=out:gsub('[%z\1-\8\11\12\14-\31\127]','');return cleaned
 end
 function L.Location(value,meaning)
-    if not plainTable(value) then return nil,'Invalid location.' end
+    if not plainTable(value) then return nil,Tr("Invalid location.") end
     local out={};meaning=meaning or value.meaning or 'observation'
     if meaning=='read' then meaning='read-here' elseif meaning=='found' then meaning='found-here' end
-    if not meanings[meaning] then return nil,'Choose what this location records.' end
+    if not meanings[meaning] then return nil,Tr("Choose what this location records.") end
     out.meaning=meaning
     for _,key in ipairs({'zone','subzone','floor','instance','source','note'}) do
-        if not L.Text(value[key] or '',key=='note' and 4000 or 200,true) then return nil,'Invalid location label.' end
+        if not L.Text(value[key] or '',key=='note' and 4000 or 200,true) then return nil,Tr("Invalid location label.") end
         out[key]=value[key] or ''
     end
     if value.mapID~=nil then
-        if not L.Integer(value.mapID,1,2147483647) then return nil,'Invalid map ID.' end
+        if not L.Integer(value.mapID,1,2147483647) then return nil,Tr("Invalid map ID.") end
         out.mapID=value.mapID
     end
     out.precision=value.precision or ((value.x~=nil and value.origin=='manual') and 'manual' or 'unknown');out.method=value.method or 'manual'
-    if out.precision~='unknown' and out.precision~='player' and out.precision~='manual' then return nil,'Invalid coordinate precision.' end
-    if not methods[out.method] then return nil,'Invalid location method.' end
+    if out.precision~='unknown' and out.precision~='player' and out.precision~='manual' then return nil,Tr("Invalid coordinate precision.") end
+    if not methods[out.method] then return nil,Tr("Invalid location method.") end
     if value.x~=nil or value.y~=nil then
-        if meaning=='mentioned' then return nil,'A merely mentioned place has no established coordinates; leave its position unknown.' end
-        if not L.Position(value) or (value.x==0 and value.y==0) or out.precision=='unknown' then return nil,'Coordinates require a map, both values and an explicit approximation.' end
+        if meaning=='mentioned' then return nil,Tr("A merely mentioned place has no established coordinates; leave its position unknown.") end
+        if not L.Position(value) or (value.x==0 and value.y==0) or out.precision=='unknown' then return nil,Tr("Coordinates require a map, both values and an explicit approximation.") end
         out.x,out.y=value.x,value.y
     else out.precision='unknown' end
     out.origin=value.origin or (out.method=='manual' and 'manual' or 'captured')
-    if not origins[out.origin] then return nil,'Invalid location origin.' end
-    if value.at~=nil and not L.Integer(value.at,0,9999999999) then return nil,'Invalid location time.' end
+    if not origins[out.origin] then return nil,Tr("Invalid location origin.") end
+    if value.at~=nil and not L.Integer(value.at,0,9999999999) then return nil,Tr("Invalid location time.") end
     out.at=value.at or L.Now()
-    if value.id~=nil then if not L.Text(value.id,64) then return nil,'Invalid location ID.' end;out.id=value.id end
+    if value.id~=nil then if not L.Text(value.id,64) then return nil,Tr("Invalid location ID.") end;out.id=value.id end
     return out
 end
 function L.CurrentLocation(meaning)
@@ -110,35 +111,35 @@ function L.CurrentLocation(meaning)
     p.instance=L.Read(GetInstanceInfo) or '';return L.Location(p,meaning or 'observation')
 end
 function L.LocationText(p)
-    if type(p)~='table' then return 'Location unknown' end
-    local label=p.zone and p.zone~='' and p.zone or 'Unknown zone'
+    if type(p)~='table' then return Tr('Location unknown') end
+    local label=p.zone and p.zone~='' and p.zone or Tr('Unknown zone')
     if p.subzone and p.subzone~='' then label=label..' / '..p.subzone end
     if p.floor and p.floor~='' then label=label..' / '..p.floor end
     if p.instance and p.instance~='' then label=label..' / '..p.instance end
-    if L.Position(p) then label=label..string.format(' • %.2f, %.2f (%s)',p.x/100,p.y/100,p.precision=='player' and 'approximate player position' or 'manually placed') end
-    return label..' • '..(p.meaning or 'observation')
+    if L.Position(p) then label=label..string.format(Tr(' • %.2f, %.2f (%s)'),p.x/100,p.y/100,p.precision=='player' and Tr('approximate player position') or Tr('manually placed')) end
+    return label..' • '..Tr(p.meaning or 'observation')
 end
 local function provenance(value,out)
     out.origin=value.origin or 'manual';out.nature=value.nature or 'annotation';out.method=value.method or 'manual'
-    if not origins[out.origin] or not natures[out.nature] or not methods[out.method] then return nil,'Invalid passage provenance.' end
-    if value.personallyViewed~=nil and type(value.personallyViewed)~='boolean' then return nil,'Invalid viewed flag.' end
+    if not origins[out.origin] or not natures[out.nature] or not methods[out.method] then return nil,Tr("Invalid passage provenance.") end
+    if value.personallyViewed~=nil and type(value.personallyViewed)~='boolean' then return nil,Tr("Invalid viewed flag.") end
     out.personallyViewed=out.origin=='captured' and value.personallyViewed==true
     for _,key in ipairs({'source','sourceTitle','speaker','sender','claimedObserver','claim','locale'}) do
-        if not L.Text(value[key] or '',key=='claim' and 1000 or 200,true) then return nil,'Invalid source attribution.' end
+        if not L.Text(value[key] or '',key=='claim' and 1000 or 200,true) then return nil,Tr("Invalid source attribution.") end
         out[key]=value[key] or ''
     end
-    if value.at~=nil and not L.Integer(value.at,0,9999999999) then return nil,'Invalid passage time.' end
+    if value.at~=nil and not L.Integer(value.at,0,9999999999) then return nil,Tr("Invalid passage time.") end
     out.at=value.at or L.Now()
-    if value.received~=nil then if not L.Integer(value.received,0,9999999999) then return nil,'Invalid received time.' end;out.received=value.received end
+    if value.received~=nil then if not L.Integer(value.received,0,9999999999) then return nil,Tr("Invalid received time.") end;out.received=value.received end
     return out
 end
 function L.Page(value)
-    if not plainTable(value) or not rawText(value.raw,L.MAX_PAGE_BYTES,true) then return nil,'Source page is unreadable or exceeds 128 KiB; nothing was truncated.' end
+    if not plainTable(value) or not rawText(value.raw,L.MAX_PAGE_BYTES,true) then return nil,Tr("Source page is unreadable or exceeds 128 KiB; nothing was truncated.") end
     local out={raw=value.raw,nature='source'}
-    if value.number~=nil then if not L.Integer(value.number,1,L.MAX_PAGES) then return nil,'Page number is outside 1–256.' end;out.number=value.number end
-    if value.sourcePage~=nil then if not L.Integer(value.sourcePage,0,100000) then return nil,'Invalid original page number.' end;out.sourcePage=value.sourcePage end
+    if value.number~=nil then if not L.Integer(value.number,1,L.MAX_PAGES) then return nil,Tr("Page number is outside 1–256.") end;out.number=value.number end
+    if value.sourcePage~=nil then if not L.Integer(value.sourcePage,0,100000) then return nil,Tr("Invalid original page number.") end;out.sourcePage=value.sourcePage end
     for _,key in ipairs({'first','last','hasNext'}) do
-        if value[key]~=nil and type(value[key])~='boolean' then return nil,'Invalid page boundary evidence.' end
+        if value[key]~=nil and type(value[key])~='boolean' then return nil,Tr("Invalid page boundary evidence.") end
         if value[key]~=nil then out[key]=value[key] end
     end
     local _,err=provenance(value,out);if err then return nil,err end
@@ -148,22 +149,22 @@ end
 -- a foreign archive ID. It remains understandable after forwarding/deletion.
 local translationFields={translator=200,fromLanguage=80,toLanguage=80,sourceTitle=200,sourceRaw=131072}
 function L.Translation(value)
-    if not plainTable(value) then return nil,'Translation details are missing.' end
-    for key in pairs(value) do if not translationFields[key] and key~='page' then return nil,'Unexpected translation detail.' end end
+    if not plainTable(value) then return nil,Tr("Translation details are missing.") end
+    for key in pairs(value) do if not translationFields[key] and key~='page' then return nil,Tr("Unexpected translation detail.") end end
     local out={}
     for key,max in pairs(translationFields) do
         local valid=key=='sourceRaw' and rawText(value[key],max) or key~='sourceRaw' and L.Text(value[key],max)
-        if not valid then return nil,'Enter a translator, both languages, source title and original text within their limits.' end
+        if not valid then return nil,Tr("Enter a translator, both languages, source title and original text within their limits.") end
         out[key]=value[key]
     end
     if value.page~=nil then
-        if not L.Integer(value.page,0,100000) then return nil,'Invalid translated page number.' end
+        if not L.Integer(value.page,0,100000) then return nil,Tr("Invalid translated page number.") end
         out.page=value.page
     end
     return out
 end
 function L.TranslationLabel(t)
-    return 'Translation • '..t.fromLanguage..' → '..t.toLanguage..(t.page~=nil and ' • page '..t.page or '')..' • '..t.translator
+    return string.format(Tr('Translation • %s → %s%s • %s'),t.fromLanguage,t.toLanguage,t.page~=nil and string.format(Tr(' • page %s'),t.page) or '',t.translator)
 end
 local function sameTranslation(a,b)
     if not a or not b then return a==b end
@@ -171,26 +172,26 @@ local function sameTranslation(a,b)
     return a.page==b.page
 end
 function L.Passage(value)
-    if not plainTable(value) or not rawText(value.raw or value.text,L.MAX_PAGE_BYTES) then return nil,'Enter passage text, up to 128 KiB; nothing was truncated.' end
+    if not plainTable(value) or not rawText(value.raw or value.text,L.MAX_PAGE_BYTES) then return nil,Tr("Enter passage text, up to 128 KiB; nothing was truncated.") end
     local out={raw=value.raw or value.text}
     local _,err=provenance(value,out);if err then return nil,err end
     if out.nature=='translation' then
         out.translation,err=L.Translation(value.translation);if not out.translation then return nil,err end
-    elseif value.translation~=nil then return nil,'Translation details require a translation passage.' end
-    if value.id~=nil then if not L.Text(value.id,64) then return nil,'Invalid passage ID.' end;out.id=value.id end
-    if value.private~=nil and type(value.private)~='boolean' then return nil,'Invalid privacy flag.' end
+    elseif value.translation~=nil then return nil,Tr("Translation details require a translation passage.") end
+    if value.id~=nil then if not L.Text(value.id,64) then return nil,Tr("Invalid passage ID.") end;out.id=value.id end
+    if value.private~=nil and type(value.private)~='boolean' then return nil,Tr("Invalid privacy flag.") end
     if value.private~=nil then out.private=value.private
     else out.private=not (out.nature=='source' or out.nature=='translation' or (out.nature=='account' and out.origin=='captured')) end
     return out
 end
 function L.Link(value)
-    if not plainTable(value) then return nil,'Invalid related record.' end
+    if not plainTable(value) then return nil,Tr("Invalid related record.") end
     local out={section=value.section,id=value.id or value.key,label=value.label or value.name or '',explanation=value.explanation or value.reason or ''}
     if not ({lore=true,bestiary=true,gathering=true,atlas=true,angling=true,merchants=true,ledger=true,treasure=true})[out.section]
         or not (L.Text(out.id,160) or L.Integer(out.id,1,2147483647)) or not L.Text(out.label,200,true)
-        or not L.Text(out.explanation,4000,true) then return nil,'Choose a valid related record and plain labels.' end
+        or not L.Text(out.explanation,4000,true) then return nil,Tr("Choose a valid related record and plain labels.") end
     if value.atlasOwner~=nil then
-        if out.section~='atlas' or not L.Integer(value.atlasOwner,1,2147483647) then return nil,'Invalid Atlas reference owner.' end
+        if out.section~='atlas' or not L.Integer(value.atlasOwner,1,2147483647) then return nil,Tr("Invalid Atlas reference owner.") end
         out.atlasOwner=value.atlasOwner
     end
     return out
@@ -207,39 +208,39 @@ end
 local fieldLimits={title=200,sourceTitle=200,subtype=80,description=16000,notes=32000,theory=16000,nextStep=4000,
     sourceName=200,sourceKind=80,locale=40,identity=200,captureReason=1000}
 local function fields(value,kind)
-    if not plainTable(value) then return nil,'Invalid entry fields.' end
+    if not plainTable(value) then return nil,Tr("Invalid entry fields.") end
     local out={kind=aliases[kind] or kind}
-    if not L.kinds[out.kind] then return nil,'Choose writings, landmarks, people or mysteries.' end
+    if not L.kinds[out.kind] then return nil,Tr("Choose writings, landmarks, people or mysteries.") end
     for key,max in pairs(fieldLimits) do
-        if not L.Text(value[key] or '',max,key~='title') then return nil,'Invalid or oversized '..key..'.' end
+        if not L.Text(value[key] or '',max,key~='title') then return nil,string.format(Tr('Invalid or oversized %s.'),key) end
         out[key]=value[key] or ''
     end
-    out.tags=tags(value.tags);if not out.tags then return nil,'Use at most 32 plain tags, each up to 80 bytes.' end
-    if value.revisit~=nil and type(value.revisit)~='boolean' then return nil,'Invalid revisit flag.' end
+    out.tags=tags(value.tags);if not out.tags then return nil,Tr("Use at most 32 plain tags, each up to 80 bytes.") end
+    if value.revisit~=nil and type(value.revisit)~='boolean' then return nil,Tr("Invalid revisit flag.") end
     out.revisit=value.revisit==true;out.status=value.status or 'open'
-    out.origin=value.origin or 'manual';if not origins[out.origin] then return nil,'Invalid entry origin.' end
-    if not statuses[out.status] then return nil,'Choose open, investigating or resolved.' end
+    out.origin=value.origin or 'manual';if not origins[out.origin] then return nil,Tr("Invalid entry origin.") end
+    if not statuses[out.status] then return nil,Tr("Choose open, investigating or resolved.") end
     out.captureStatus=value.captureStatus or 'partial'
-    if not captureStatuses[out.captureStatus] then return nil,'Invalid writing capture status.' end
-    if value.npcID~=nil then if not L.Integer(value.npcID,1,2147483647) then return nil,'Invalid NPC ID.' end;out.npcID=value.npcID end
+    if not captureStatuses[out.captureStatus] then return nil,Tr("Invalid writing capture status.") end
+    if value.npcID~=nil then if not L.Integer(value.npcID,1,2147483647) then return nil,Tr("Invalid NPC ID.") end;out.npcID=value.npcID end
     for _,key in ipairs({'firstPage','lastPage'}) do
-        if value[key]~=nil then if not L.Integer(value[key],1,L.MAX_PAGES) then return nil,'Invalid known page boundary.' end;out[key]=value[key] end
+        if value[key]~=nil then if not L.Integer(value[key],1,L.MAX_PAGES) then return nil,Tr("Invalid known page boundary.") end;out[key]=value[key] end
     end
-    if out.firstPage and out.lastPage and out.lastPage<out.firstPage then return nil,'Page boundaries are inconsistent.' end
+    if out.firstPage and out.lastPage and out.lastPage<out.firstPage then return nil,Tr("Page boundaries are inconsistent.") end
     return out
 end
 local function reports(values)
     -- At most 32 historical copies could predate evidence deduplication. Keeping
     -- all of them can leave at most 31 redundant copies alongside 32 revisions.
     -- This physical ceiling and the unchanged byte limits bound preserved data.
-    if not L.Array(values or {},L.MAX_REPORTS*2-1) then return nil,'Too many stored report snapshots.' end
+    if not L.Array(values or {},L.MAX_REPORTS*2-1) then return nil,Tr("Too many stored report snapshots.") end
     local out,seen,count={},{},0
     for _,report in ipairs(values or {}) do
-        if not ns.LoreReports then return nil,'Report validation is unavailable; saved data was preserved.' end
+        if not ns.LoreReports then return nil,Tr("Report validation is unavailable; saved data was preserved.") end
         local valid,err=ns.LoreReports.NormalizeStored(report);if not valid then return nil,err end
         local key=ns.LoreReports.EvidenceKey(valid)
         if not seen[key] then seen[key]=true;count=count+1 end
-        if count>L.MAX_REPORTS then return nil,'Use at most 32 evidence revisions per entry.' end
+        if count>L.MAX_REPORTS then return nil,Tr("Use at most 32 evidence revisions per entry.") end
         out[#out+1]=valid
     end
     return out
@@ -255,39 +256,39 @@ local function reportBytes(values)
 end
 local bytesOf
 function L.ValidateEntry(value,id)
-    if not plainTable(value) or not L.Text(id or value.id,64) or (id and value.id~=id) then return nil,'Invalid entry identity.' end
+    if not plainTable(value) or not L.Text(id or value.id,64) or (id and value.id~=id) then return nil,Tr("Invalid entry identity.") end
     local out,err=fields(value,value.kind);if not out then return nil,err end
     out.id=id or value.id
     for _,key in ipairs({'created','updated'}) do
-        if not L.Integer(value[key],0,9999999999) then return nil,'Invalid entry time.' end;out[key]=value[key]
+        if not L.Integer(value[key],0,9999999999) then return nil,Tr("Invalid entry time.") end;out[key]=value[key]
     end
     for _,key in ipairs({'firstEncounter','lastEncounter'}) do
-        if value[key]~=nil then if not L.Integer(value[key],0,9999999999) then return nil,'Invalid encounter time.' end;out[key]=value[key] end
+        if value[key]~=nil then if not L.Integer(value[key],0,9999999999) then return nil,Tr("Invalid encounter time.") end;out[key]=value[key] end
     end
-    if out.firstEncounter and out.lastEncounter and out.lastEncounter<out.firstEncounter then return nil,'Encounter dates are inconsistent.' end
+    if out.firstEncounter and out.lastEncounter and out.lastEncounter<out.firstEncounter then return nil,Tr("Encounter dates are inconsistent.") end
     out.locations={};out.links={};out.passages={};out.pages={};local bytes=0
     for _,spec in ipairs({{'locations',L.MAX_LOCATIONS,L.Location},{'links',L.MAX_LINKS,L.Link},{'passages',L.MAX_PASSAGES,L.Passage}}) do
-        if not L.Array(value[spec[1]] or {},spec[2]) then return nil,'Invalid or excessive '..spec[1]..'.' end
+        if not L.Array(value[spec[1]] or {},spec[2]) then return nil,string.format(Tr('Invalid or excessive %s.'),spec[1]) end
         local seen={}
         for _,item in ipairs(value[spec[1]] or {}) do
             local v,e=spec[3](item);if not v then return nil,e end
-            if spec[1]~='links' and (not v.id or seen[v.id]) then return nil,'Missing or duplicate record identity.' end
+            if spec[1]~='links' and (not v.id or seen[v.id]) then return nil,Tr("Missing or duplicate record identity.") end
             if v.id then seen[v.id]=true end
             if v.raw then bytes=bytes+#v.raw end
             out[spec[1]][#out[spec[1]]+1]=v
         end
     end
-    if not plainTable(value.pages or {}) or L.Count(value.pages or {})>L.MAX_PAGES then return nil,'Invalid or excessive writing pages.' end
+    if not plainTable(value.pages or {}) or L.Count(value.pages or {})>L.MAX_PAGES then return nil,Tr("Invalid or excessive writing pages.") end
     for key,page in pairs(value.pages or {}) do
-        if not (L.Integer(key,1,L.MAX_PAGES) or (L.Text(key,64) and key:match('^unknown:%d+$'))) then return nil,'Invalid local page key.' end
+        if not (L.Integer(key,1,L.MAX_PAGES) or (L.Text(key,64) and key:match('^unknown:%d+$'))) then return nil,Tr("Invalid local page key.") end
         local p,e=L.Page(page);if not p then return nil,e end
-        if type(key)=='number' and p.number~=key then return nil,'Page number does not match its key.' end
-        if type(key)=='string' and p.number~=nil then return nil,'Unknown page has an invented number.' end
+        if type(key)=='number' and p.number~=key then return nil,Tr("Page number does not match its key.") end
+        if type(key)=='string' and p.number~=nil then return nil,Tr("Unknown page has an invented number.") end
         out.pages[key]=p;bytes=bytes+#p.raw
     end
     out.reports,err=reports(value.reports);if not out.reports then return nil,err end
-    if bytesOf(out)>L.MAX_WORK_BYTES then return nil,'Work exceeds 4 MiB; nothing was truncated.' end
-    if value.variantOf~=nil then if not L.Text(value.variantOf,64) then return nil,'Invalid variant identity.' end;out.variantOf=value.variantOf end
+    if bytesOf(out)>L.MAX_WORK_BYTES then return nil,Tr("Work exceeds 4 MiB; nothing was truncated.") end
+    if value.variantOf~=nil then if not L.Text(value.variantOf,64) then return nil,Tr("Invalid variant identity.") end;out.variantOf=value.variantOf end
     return out
 end
 local function itemBytes(value)
@@ -356,7 +357,7 @@ function ns.CreateLoreJournal(saved)
         end
         return found
     end
-    function j:Title(e) if type(e)~='table' then e=self:Get(e) end;return e and e.title or 'Missing record' end
+    function j:Title(e) if type(e)~='table' then e=self:Get(e) end;return e and e.title or Tr('Missing record') end
     function j:Changed(e)
         self.revision=self.revision+1
         local id=type(e)=='table' and e.id or e
@@ -376,16 +377,16 @@ function ns.CreateLoreJournal(saved)
     -- Requested by the visible catalogue only; uses the capture/import byte
     -- model, not serialized file size. Never normalizes or writes saved data.
     function j:StorageStatus()
-        if self.readOnly then return 'Archive: read-only', 'Saved data is unsupported; archive usage is unavailable. Preserved data has not been measured.' end
+        if self.readOnly then return Tr('Archive: read-only'), Tr('Saved data is unsupported; archive usage is unavailable. Preserved data has not been measured.') end
         local bytes,entries=self:ArchiveBytes(),L.Count(db.entries)
-        local usage=string.format('Archive: %.2f / %g MiB',math.floor(bytes/1048576*100)/100,L.MAX_ARCHIVE_BYTES/1048576)
-        local detail=string.format('%d / %d archive bytes\n%d / %d entry slots',bytes,L.MAX_ARCHIVE_BYTES,entries,L.MAX_ENTRIES)
-        detail=detail..string.format('\nCounts archived text and evidence, not total SavedVariables file size. Each entry also has a %g MiB limit.',L.MAX_WORK_BYTES/1048576)
+        local usage=string.format(Tr('Archive: %.2f / %g MiB'),math.floor(bytes/1048576*100)/100,L.MAX_ARCHIVE_BYTES/1048576)
+        local detail=string.format(Tr('%d / %d archive bytes\n%d / %d entry slots'),bytes,L.MAX_ARCHIVE_BYTES,entries,L.MAX_ENTRIES)
+        detail=detail..string.format(Tr('\nCounts archived text and evidence, not total SavedVariables file size. Each entry also has a %g MiB limit.'),L.MAX_WORK_BYTES/1048576)
         if self.invalid>0 then
-            usage='Archive: usage incomplete'
-            detail=detail..'\nByte usage covers valid entries only. '..self.invalid..' invalid saved entries are preserved but cannot be measured.'
-        elseif bytes>=L.MAX_ARCHIVE_BYTES or entries>=L.MAX_ENTRIES then detail='An archive limit has been reached.\n'..detail
-        elseif bytes>=L.MAX_ARCHIVE_BYTES*0.9 or entries>=L.MAX_ENTRIES*0.9 then detail='Near an archive limit.\n'..detail end
+            usage=Tr('Archive: usage incomplete')
+            detail=detail..string.format(Tr('\nByte usage covers valid entries only. %s invalid saved entries are preserved but cannot be measured.'),self.invalid)
+        elseif bytes>=L.MAX_ARCHIVE_BYTES or entries>=L.MAX_ENTRIES then detail=Tr('An archive limit has been reached.\n')..detail
+        elseif bytes>=L.MAX_ARCHIVE_BYTES*0.9 or entries>=L.MAX_ENTRIES*0.9 then detail=Tr('Near an archive limit.\n')..detail end
         return usage,detail
     end
     function j:Encounter(e,at)
@@ -394,8 +395,8 @@ function ns.CreateLoreJournal(saved)
         e.lastEncounter=e.lastEncounter and math.max(e.lastEncounter,at) or at
     end
     function j:CanAddBytes(e,n)
-        if bytesOf(e)+n>L.MAX_WORK_BYTES then return nil,'Work is full (4 MiB); nothing was truncated.' end
-        if self:ArchiveBytes()+n>L.MAX_ARCHIVE_BYTES then return nil,'Archive is full (32 MiB); nothing was removed.' end
+        if bytesOf(e)+n>L.MAX_WORK_BYTES then return nil,Tr("Work is full (4 MiB); nothing was truncated.") end
+        if self:ArchiveBytes()+n>L.MAX_ARCHIVE_BYTES then return nil,Tr("Archive is full (32 MiB); nothing was removed.") end
         return true
     end
     function j:Recorded(e)
@@ -403,11 +404,11 @@ function ns.CreateLoreJournal(saved)
         if self.onRecorded then self.onRecorded(e) end
     end
     function j:Create(kind,value,deferRecorded,dryRun)
-        if self.readOnly then return nil,'This archive uses an unsupported schema and is read-only.' end
-        if L.Count(db.entries)>=L.MAX_ENTRIES then return nil,'Archive is full (2,000 entries); nothing was removed.' end
+        if self.readOnly then return nil,Tr("This archive uses an unsupported schema and is read-only.") end
+        if L.Count(db.entries)>=L.MAX_ENTRIES then return nil,Tr("Archive is full (2,000 entries); nothing was removed.") end
         local e,err=fields(value or {},kind);if not e then return nil,err end
         e.reports,err=reports(value and value.reports);if not e.reports then return nil,err end
-        if bytesOf(e)>L.MAX_WORK_BYTES or self:ArchiveBytes()+bytesOf(e)>L.MAX_ARCHIVE_BYTES then return nil,'Archive capacity exceeded; nothing was removed.' end
+        if bytesOf(e)>L.MAX_WORK_BYTES or self:ArchiveBytes()+bytesOf(e)>L.MAX_ARCHIVE_BYTES then return nil,Tr("Archive capacity exceeded; nothing was removed.") end
         if dryRun then return e end
         e.id=self:Next();e.created=L.Now();e.updated=e.created;e.locations={};e.links={};e.passages={};e.pages={}
         e.reference=L.RecordReference(db,e)
@@ -417,21 +418,21 @@ function ns.CreateLoreJournal(saved)
         return e
     end
     function j:ReplaceEntry(id,candidate,dryRun)
-        if self.readOnly then return nil,'Archive is read-only.' end
-        local old=self:Get(id);if not old then return nil,'Entry no longer exists.' end
+        if self.readOnly then return nil,Tr("Archive is read-only.") end
+        local old=self:Get(id);if not old then return nil,Tr("Entry no longer exists.") end
         id=old.id
         local replacement,err=L.ValidateEntry(candidate,id);if not replacement then return nil,err end
-        if replacement.kind~=old.kind then return nil,'An entry cannot change kind.' end
-        if bytesOf(replacement)>L.MAX_WORK_BYTES or self:ArchiveBytes()-bytesOf(old)+bytesOf(replacement)>L.MAX_ARCHIVE_BYTES then return nil,'Archive is full (32 MiB); nothing was changed.' end
+        if replacement.kind~=old.kind then return nil,Tr("An entry cannot change kind.") end
+        if bytesOf(replacement)>L.MAX_WORK_BYTES or self:ArchiveBytes()-bytesOf(old)+bytesOf(replacement)>L.MAX_ARCHIVE_BYTES then return nil,Tr("Archive is full (32 MiB); nothing was changed.") end
         -- Preserve unrecognized local metadata while validating every owned collection.
         local merged=L.EntryCandidate(candidate);for key,v in pairs(replacement) do merged[key]=v end
         if dryRun then return merged end
         db.entries[id]=merged;self.entries[id]=merged;self:Changed(merged);return merged
     end
     function j:Update(id,value)
-        if self.readOnly then return nil,'Archive is read-only.' end
-        local e=self:Get(id);if not e then return nil,'Entry no longer exists.' end
-        if not plainTable(value) then return nil,'Invalid entry fields.' end
+        if self.readOnly then return nil,Tr("Archive is read-only.") end
+        local e=self:Get(id);if not e then return nil,Tr("Entry no longer exists.") end
+        if not plainTable(value) then return nil,Tr("Invalid entry fields.") end
         local merged=L.EntryCandidate(e)
         for key in pairs(fieldLimits) do if value[key]~=nil then merged[key]=value[key] end end
         for _,key in ipairs({'tags','revisit','status','npcID'}) do if value[key]~=nil then merged[key]=value[key] end end
@@ -439,7 +440,7 @@ function ns.CreateLoreJournal(saved)
         local proposed=bytesOf(e)
         for key in pairs(fieldLimits) do proposed=proposed-itemBytes(e[key])+itemBytes(normalized[key]) end
         proposed=proposed-itemBytes(e.tags)+itemBytes(normalized.tags)
-        if proposed>L.MAX_WORK_BYTES or self:ArchiveBytes()-bytesOf(e)+proposed>L.MAX_ARCHIVE_BYTES then return nil,'Archive capacity exceeded; no annotations were changed.' end
+        if proposed>L.MAX_WORK_BYTES or self:ArchiveBytes()-bytesOf(e)+proposed>L.MAX_ARCHIVE_BYTES then return nil,Tr("Archive capacity exceeded; no annotations were changed.") end
         -- Captured identity, title and page boundaries are historical source facts, not editable annotations.
         for key,v in pairs(normalized) do
             if key~='identity' and key~='sourceTitle' and key~='sourceKind' and key~='locale' and key~='captureStatus' and key~='captureReason'
@@ -448,15 +449,15 @@ function ns.CreateLoreJournal(saved)
         self:Changed(e);return e
     end
     function j:Delete(id)
-        if self.readOnly then return nil,'Archive is read-only.' end
-        local entry=self:Get(id);if not entry then return nil,'Entry no longer exists.' end;id=entry.id
+        if self.readOnly then return nil,Tr("Archive is read-only.") end
+        local entry=self:Get(id);if not entry then return nil,Tr("Entry no longer exists.") end;id=entry.id
         db.entries[id]=nil;self.entries[id]=nil
         for key,s in pairs(self.sessions) do if s.id==id then self.sessions[key]=nil end end
         self:Changed();return true
     end
     function j:AddPassage(id,value)
-        if self.readOnly then return nil,'Archive is read-only.' end
-        local e=self:Get(id);if not e then return nil,'Entry no longer exists.' end
+        if self.readOnly then return nil,Tr("Archive is read-only.") end
+        local e=self:Get(id);if not e then return nil,Tr("Entry no longer exists.") end
         local p,err=L.Passage(value);if not p then return nil,err end
         for _,old in ipairs(e.passages) do
             if old.raw==p.raw and old.origin==p.origin and old.nature==p.nature and old.source==p.source and old.speaker==p.speaker
@@ -466,24 +467,24 @@ function ns.CreateLoreJournal(saved)
                 return old
             end
         end
-        if #e.passages>=L.MAX_PASSAGES then return nil,'Entry has 256 passages; nothing was removed.' end
+        if #e.passages>=L.MAX_PASSAGES then return nil,Tr("Entry has 256 passages; nothing was removed.") end
         local ok;ok,err=self:CanAddBytes(e,itemBytes(p));if not ok then return nil,err end
         p.id=self:Next('passage:');e.passages[#e.passages+1]=p
         if p.origin=='captured' then self:Encounter(e,p.at) end
         self:Changed(e);return p
     end
     function j:RemovePassage(id,passageID)
-        if self.readOnly then return nil,'Archive is read-only.' end
-        local e=self:Get(id);if not e then return nil,'Entry no longer exists.' end
+        if self.readOnly then return nil,Tr("Archive is read-only.") end
+        local e=self:Get(id);if not e then return nil,Tr("Entry no longer exists.") end
         for i,p in ipairs(e.passages) do if p.id==passageID then
-            if p.origin~='manual' then return nil,'Captured and reported source passages are immutable; remove the entry instead.' end
+            if p.origin~='manual' then return nil,Tr("Captured and reported source passages are immutable; remove the entry instead.") end
             table.remove(e.passages,i);self:Changed(e);return true
         end end
-        return nil,'Passage no longer exists.'
+        return nil,Tr("Passage no longer exists.")
     end
     function j:AddLocation(id,value)
-        if self.readOnly then return nil,'Archive is read-only.' end
-        local e=self:Get(id);if not e then return nil,'Entry no longer exists.' end
+        if self.readOnly then return nil,Tr("Archive is read-only.") end
+        local e=self:Get(id);if not e then return nil,Tr("Entry no longer exists.") end
         local p,err=L.Location(value);if not p then return nil,err end
         for _,old in ipairs(e.locations) do
             if sameLocation(old,p) then
@@ -491,32 +492,32 @@ function ns.CreateLoreJournal(saved)
                 return old
             end
         end
-        if #e.locations>=L.MAX_LOCATIONS then return nil,'Entry has 100 locations; nothing was removed.' end
+        if #e.locations>=L.MAX_LOCATIONS then return nil,Tr("Entry has 100 locations; nothing was removed.") end
         local ok;ok,err=self:CanAddBytes(e,itemBytes(p));if not ok then return nil,err end
         p.id=self:Next('location:');e.locations[#e.locations+1]=p
         if p.origin=='captured' and p.meaning~='mentioned' and p.meaning~='reported' then self:Encounter(e,p.at) end
         self:Changed(e);return p
     end
     function j:RemoveLocation(id,locationID)
-        if self.readOnly then return nil,'Archive is read-only.' end
-        local e=self:Get(id);if not e then return nil,'Entry no longer exists.' end
+        if self.readOnly then return nil,Tr("Archive is read-only.") end
+        local e=self:Get(id);if not e then return nil,Tr("Entry no longer exists.") end
         for i,p in ipairs(e.locations) do if p.id==locationID then table.remove(e.locations,i);self:Changed(e);return true end end
-        return nil,'Location no longer exists.'
+        return nil,Tr("Location no longer exists.")
     end
     function j:AddLink(id,value)
-        if self.readOnly then return nil,'Archive is read-only.' end
-        local e=self:Get(id);if not e then return nil,'Entry no longer exists.' end
+        if self.readOnly then return nil,Tr("Archive is read-only.") end
+        local e=self:Get(id);if not e then return nil,Tr("Entry no longer exists.") end
         local p,err=L.Link(value);if not p then return nil,err end
         for _,old in ipairs(e.links) do if old.section==p.section and old.id==p.id then return old end end
-        if #e.links>=L.MAX_LINKS then return nil,'Entry has 100 links; nothing was removed.' end
+        if #e.links>=L.MAX_LINKS then return nil,Tr("Entry has 100 links; nothing was removed.") end
         local ok;ok,err=self:CanAddBytes(e,itemBytes(p));if not ok then return nil,err end
         e.links[#e.links+1]=p;self:Changed(e);return p
     end
     function j:RemoveLink(id,linkID,section)
-        if self.readOnly then return nil,'Archive is read-only.' end
-        local e=self:Get(id);if not e then return nil,'Entry no longer exists.' end
+        if self.readOnly then return nil,Tr("Archive is read-only.") end
+        local e=self:Get(id);if not e then return nil,Tr("Entry no longer exists.") end
         for i,p in ipairs(e.links) do if (p.id==linkID or (not section and type(linkID)=='number' and i==linkID)) and (not section or p.section==section) then table.remove(e.links,i);self:Changed(e);return true end end
-        return nil,'Link no longer exists.'
+        return nil,Tr("Link no longer exists.")
     end
     function j:WritingSummary(e)
         if type(e)~='table' then e=self:Get(e) end
@@ -540,10 +541,10 @@ function ns.CreateLoreJournal(saved)
         return {status=status,captured=captured,first=e.firstPage,last=e.lastPage,missing=missing,complete=complete,reason=e.captureReason}
     end
     function j:SetCaptureStatus(id,status,reason)
-        if self.readOnly then return nil,'Archive is read-only.' end
-        local e=self:Get(id);if not e or e.kind~='writing' then return nil,'Writing no longer exists.' end
-        if not captureStatuses[status] or not L.Text(reason or '',1000,true) then return nil,'Invalid capture status.' end
-        if status=='complete' and not self:WritingSummary(e).complete then return nil,'A complete capture requires every page from the known beginning to the known end.' end
+        if self.readOnly then return nil,Tr("Archive is read-only.") end
+        local e=self:Get(id);if not e or e.kind~='writing' then return nil,Tr("Writing no longer exists.") end
+        if not captureStatuses[status] or not L.Text(reason or '',1000,true) then return nil,Tr("Invalid capture status.") end
+        if status=='complete' and not self:WritingSummary(e).complete then return nil,Tr("A complete capture requires every page from the known beginning to the known end.") end
         e.captureStatus=status;e.captureReason=reason or '';self:Changed(e);return true
     end
     function j:EndCapture(sessionID) self.sessions[sessionID]=nil end
@@ -572,7 +573,7 @@ function ns.CreateLoreJournal(saved)
     end
     local function mergeWriting(source,target)
         local merged=L.Copy(target)
-        if not merged then return nil,'The work could not be staged safely.' end
+        if not merged then return nil,Tr("The work could not be staged safely.") end
         local serial=db.serial
         local function childID()
             serial=serial+1;return 'merged:'..serial
@@ -581,7 +582,7 @@ function ns.CreateLoreJournal(saved)
             if source[key]~='' and source[key]~=target[key] then
                 local p=L.Passage({raw=source[key],origin='manual',nature='annotation',method='manual',
                     source='Merged entry '..source.id..' '..key,private=true,at=source.updated})
-                if not p then return nil,'An annotation could not be preserved.' end
+                if not p then return nil,Tr("An annotation could not be preserved.") end
                 p.id=childID();merged.passages[#merged.passages+1]=p
             end
         end
@@ -589,7 +590,7 @@ function ns.CreateLoreJournal(saved)
             local ids={};for _,old in ipairs(merged[key]) do if old.id then ids[old.id]=true end end
             for _,value in ipairs(source[key]) do
                 local item=L.Copy(value)
-                if not item then return nil,'Source metadata could not be preserved.' end
+                if not item then return nil,Tr("Source metadata could not be preserved.") end
                 if item.id and ids[item.id] then item.id=childID() end
                 if item.id then ids[item.id]=true end
                 merged[key][#merged[key]+1]=item
@@ -621,12 +622,12 @@ function ns.CreateLoreJournal(saved)
         for key in pairs(fieldLimits) do owned[key]=true end
         for key,v in pairs(source) do if not owned[key] then
             alias.metadata=alias.metadata or {};alias.metadata[key]=L.Copy(v)
-            if alias.metadata[key]==nil and v~=nil then return nil,'Extension metadata could not be preserved.' end
+            if alias.metadata[key]==nil and v~=nil then return nil,Tr("Extension metadata could not be preserved.") end
         end end
         local valid,reason=L.ValidateEntry(merged,target.id)
         if not valid then return nil,reason end
         if j:ArchiveBytes()-bytesOf(source)-bytesOf(target)+bytesOf(merged)+itemBytes(alias)>L.MAX_ARCHIVE_BYTES then
-            return nil,'Archive is full (32 MiB).'
+            return nil,Tr("Archive is full (32 MiB).")
         end
         -- Publish only after every collection, annotation and byte limit passes.
         for key in pairs(target) do target[key]=nil end
@@ -640,8 +641,8 @@ function ns.CreateLoreJournal(saved)
         return target
     end
     function j:CapturePage(context,value)
-        if self.readOnly then return nil,'Archive is read-only.' end
-        if not plainTable(context) or not plainTable(value) or not L.Text(context.sessionID,160) then return nil,'Readable source needs a valid session identity.' end
+        if self.readOnly then return nil,Tr("Archive is read-only.") end
+        if not plainTable(context) or not plainTable(value) or not L.Text(context.sessionID,160) then return nil,Tr("Readable source needs a valid session identity.") end
         local name=context.sourceName or context.itemName
         local sourceName=L.Text(name,200) and name or nil
         -- With no numeric ID, the clicked object's name identifies a reread
@@ -657,10 +658,10 @@ function ns.CreateLoreJournal(saved)
         local loc;if context.location then loc,err=L.Location(context.location);if not loc then return nil,err end end
         local s=self.sessions[context.sessionID]
         if s and (s.identity~=meta.identity or s.title~=meta.sourceTitle or s.locale~=meta.locale or s.sourceKind~=meta.sourceKind) then
-            return nil,'The readable source changed during this session; begin a fresh capture.'
+            return nil,Tr("The readable source changed during this session; begin a fresh capture.")
         end
         if not s then
-            if L.Count(self.sessions)>=32 then return nil,'Too many open reading sessions; close an earlier readable before starting another.' end
+            if L.Count(self.sessions)>=32 then return nil,Tr("Too many open reading sessions; close an earlier readable before starting another.") end
             s={identity=meta.identity,title=meta.sourceTitle,locale=meta.locale,sourceKind=meta.sourceKind,pages={},locations={}}
         end
         local key=p.number
@@ -724,7 +725,7 @@ function ns.CreateLoreJournal(saved)
         local first=context.firstPage or (value.first and p.number) or (not changedPage and s.first or nil)
         local last=context.lastPage or (value.last and p.number) or (not changedPage and s.last or nil)
         if first~=nil and not L.Integer(first,1,L.MAX_PAGES) or last~=nil and not L.Integer(last,1,L.MAX_PAGES)
-            or first and last and last<first then return nil,'Invalid known page boundary.' end
+            or first and last and last<first then return nil,Tr("Invalid known page boundary.") end
         if e and s.borrowed and ((first and e.firstPage and first~=e.firstPage) or (last and e.lastPage and last~=e.lastPage)) then
             s.variantOf=e.id;e=nil;s.borrowed=false;old=nil
         end
@@ -741,12 +742,12 @@ function ns.CreateLoreJournal(saved)
             -- byte cost. The page still passes every ordinary archive limit.
             if sessionLocation then table.remove(sessionLocations) end
             loc=nil;newLocation=false
-            locationNotice='Page archived. This reading location was not saved because the entry has reached the 100-location limit.'
+            locationNotice=Tr('Page archived. This reading location was not saved because the entry has reached the 100-location limit.')
         end
         local count,total=0,bytesOf(meta)+itemBytes(sessionLocations);for _,item in pairs(pending) do count=count+1;total=total+itemBytes(item) end
-        if count>L.MAX_PAGES then return nil,'Work has 256 pages; nothing was removed.' end
-        if total>L.MAX_WORK_BYTES then return nil,'Work exceeds 4 MiB; nothing was truncated.' end
-        if not e and self:ArchiveBytes()+total>L.MAX_ARCHIVE_BYTES then return nil,'Archive is full (32 MiB); nothing was removed.' end
+        if count>L.MAX_PAGES then return nil,Tr("Work has 256 pages; nothing was removed.") end
+        if total>L.MAX_WORK_BYTES then return nil,Tr("Work exceeds 4 MiB; nothing was truncated.") end
+        if not e and self:ArchiveBytes()+total>L.MAX_ARCHIVE_BYTES then return nil,Tr("Archive is full (32 MiB); nothing was removed.") end
         if e then
             local additional=(not old and itemBytes(p) or 0)+(newLocation and itemBytes(loc) or 0)
             if sighting then
@@ -805,9 +806,9 @@ function ns.CreateLoreJournal(saved)
         return false
     end
     function j:CopyMail(subject,sender,raw)
-        if not rawText(raw,L.MAX_PAGE_BYTES) then return nil,'This letter has no readable text or exceeds the page limit.' end
+        if not rawText(raw,L.MAX_PAGE_BYTES) then return nil,Tr("This letter has no readable text or exceeds the page limit.") end
         if self:HasWritingText(raw) then return nil,L.MAIL_DUPLICATE end
-        if not L.Public(subject) or not L.Public(sender) then return nil,'The mail header is unavailable.' end
+        if not L.Public(subject) or not L.Public(sender) then return nil,Tr("The mail header is unavailable.") end
         subject=subject and L.Safe(subject) or ''
         sender=sender and L.Safe(sender) or ''
         local context={sessionID='mail',title=subject:find('%S') and subject or 'Untitled mail',sourceTitle=subject,
@@ -818,7 +819,7 @@ function ns.CreateLoreJournal(saved)
     end
     function j:SearchText(e)
         local cached=self.cache[e.id];if cached then return cached end
-        local out={e.title,e.sourceTitle,e.sourceName,e.subtype,e.description,e.notes,e.theory,e.nextStep}
+        local out={e.title,e.sourceTitle,e.sourceName,e.subtype,e.description,e.notes,e.theory,e.nextStep,e.subtype and ns.Tr(e.subtype)}
         local function translation(p)
             local t=p.translation;if not t then return end
             out[#out+1]=L.TranslationLabel(t);out[#out+1]=t.sourceTitle;out[#out+1]=L.Plain(t.sourceRaw)
@@ -900,7 +901,7 @@ function ns.CreateLoreJournal(saved)
             local target=group.rows[1]
             for i=2,#group.rows do
                 local ok,result,reason=pcall(mergeWriting,group.rows[i],target)
-                if not ok or not result then self.consolidationNotice='Duplicate writings kept separate: '..(reason or 'The complete merge could not be validated; original records were preserved.') end
+                if not ok or not result then self.consolidationNotice=string.format(Tr('Duplicate writings kept separate: %s'),reason or Tr('The complete merge could not be validated; original records were preserved.')) end
             end
         end end
     end

@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr=ns.Tr
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
 local A=ns.Atlas
 local function categoryInfo(id)
@@ -327,8 +328,8 @@ function ns.CreateAtlasMap(parent,journal,onSelect,onPlace,onNavigate)
         local low,high
         if self.observedLevelRange then low,high=self.observedLevelRange(displayedMapID) end
         local levels=low and (low==high and string.format("%d",low) or string.format("%d–%d",low,high)) or "Unknown"
-        self.observationText:SetText("|cffffd100Observed Weather:|r "..journal:WeatherText(displayedMapID)
-            .." |cffffd100Observed levels:|r "..levels)
+        self.observationText:SetText(Tr("|cffffd100Observed Weather:|r ")..journal:WeatherText(displayedMapID)
+            ..Tr(" |cffffd100Observed levels:|r ")..levels)
     end
     local player=CreateFrame("Frame",nil,canvas)
     player:SetAllPoints();player:SetFrameLevel(map:GetFrameLevel()+5);player:EnableMouse(false)
@@ -339,7 +340,7 @@ function ns.CreateAtlasMap(parent,journal,onSelect,onPlace,onNavigate)
         self:UpdateRegionHighlight()
         if self.RenderSubzones then self:RenderSubzones();self:SubzoneHover() end
         local arrow=self.playerArrow;arrow:Hide()
-        self.playerCoordinates:SetText("Player coordinates unavailable")
+        self.playerCoordinates:SetText(Tr("Player coordinates unavailable"))
         if not C_Map then return end
         if A.Read(self.IsVisible,self)==false then return end
         local currentMapID=A.Read(C_Map.GetBestMapForUnit,"player")
@@ -348,8 +349,8 @@ function ns.CreateAtlasMap(parent,journal,onSelect,onPlace,onNavigate)
         if type(position)~="table" then return end
         local x,y=A.Read(function() return position.x end),A.Read(function() return position.y end)
         if not A.Number(x,0,1) or not A.Number(y,0,1) or (x==0 and y==0) then return end
-        self.playerCoordinates:SetText(string.format("Player: %.2f, %.2f",x*100,y*100)..
-            (currentMapID~=displayedMapID and " (other map)" or ""))
+        self.playerCoordinates:SetText(string.format(Tr("Player: %.2f, %.2f"),x*100,y*100)..
+            (currentMapID~=displayedMapID and Tr(" (other map)") or ""))
         if not self.available or currentMapID~=displayedMapID then return end
         local facing=A.Read(GetPlayerFacing)
         if not A.Number(facing,0,2*math.pi) then return end
@@ -437,8 +438,8 @@ function ns.CreateAtlasMap(parent,journal,onSelect,onPlace,onNavigate)
         positionCanvas()
         displayedMapID=mapID;self.displayedMapID=mapID;self.subzoneMapID=mapID;self:ResumePlayer();self:UpdateWeather()
         self.empty:SetShown(not self.available)
-        self.empty:SetText(mapID and "Map artwork unavailable in this client.\nCoordinates and the index remain available." or "Choose a zone or use Current Zone.\nAdd Discovery can also save an unpositioned record.")
-        if not self.available then return "Map unavailable; use the index." end
+        self.empty:SetText(mapID and Tr("Map artwork unavailable in this client.\nCoordinates and the index remain available.") or Tr("Choose a zone or use Current Zone.\nAdd Discovery can also save an unpositioned record."))
+        if not self.available then return Tr("Map unavailable; use the index.") end
         local markers={};local entry=journal:Get(selected)
         if entry and entry.category=="route" and not entry.entrance then
             local routePins,segments=journal:RouteMap(entry,mapID)
@@ -464,13 +465,13 @@ function ns.CreateAtlasMap(parent,journal,onSelect,onPlace,onNavigate)
             -- A passage can be recorded as a position before an itinerary is
             -- built. Show that observation without manufacturing a stop.
             if e.category=="route" and #e.stops==0 and e.mapID==mapID and A.Position(e) and journal:Layer("route") then
-                markers[#markers+1]={id=e.id,point=e,category="route",name=e.name..(e.entrance and " • observed entrance" or " • recorded passage position")}
+                markers[#markers+1]={id=e.id,point=e,category="route",name=e.name..(e.entrance and Tr(" • observed entrance") or Tr(" • recorded passage position"))}
             elseif e.category~="route" and A.Position(e) and journal:Layer(e.category) then
                 markers[#markers+1]={id=e.id,point=e,category=e.category,name=e.name}
             elseif e.category=="route" and e.id~=selected and journal:Layer("route") then
                 local routePins=journal:RouteMap(e,mapID)
                 local p=routePins[1]
-                if p then markers[#markers+1]={id=e.id,point=p,category="route",name=e.name.." • select for itinerary"} end
+                if p then markers[#markers+1]={id=e.id,point=p,category="route",name=e.name..Tr(" • select for itinerary")} end
             end
         end
         -- Pixel buckets collect overlapping icons. Repeated clicks cycle every
@@ -514,18 +515,18 @@ function ns.CreateAtlasMap(parent,journal,onSelect,onPlace,onNavigate)
                 end)
                 p:SetScript("OnEnter",function(self)
                     if not GameTooltip then return end
-                    GameTooltip:SetOwner(self,"ANCHOR_LEFT");GameTooltip:SetText("Atlas discoveries")
+                    GameTooltip:SetOwner(self,"ANCHOR_LEFT");GameTooltip:SetText(Tr("Atlas discoveries"))
                     for n,m in ipairs(self.group) do
-                        if n>8 then GameTooltip:AddLine("… "..(#self.group-8).." more; use the index.");break end
+                        if n>8 then GameTooltip:AddLine("… "..(#self.group-8)..Tr(" more; use the index."));break end
                         GameTooltip:AddLine(A.AutomaticLabel(m.name,m.point.entrance).." — "..categoryInfo(m.category).label,1,1,1,true)
                         GameTooltip:AddLine(string.format("%.1f, %.1f",m.point.x/100,m.point.y/100),0.75,0.8,0.8)
                         if m.point.entrance then
                             local e=m.point.evidence
-                            GameTooltip:AddLine(e.entries.." entries / "..e.exits.." exits • "..e.evidence,0.75,0.8,0.8)
-                            GameTooltip:AddLine("Type: "..m.point.classification.kind,0.75,0.8,0.8)
+                            GameTooltip:AddLine(e.entries..Tr(" entries / ")..e.exits..Tr(" exits • ")..e.evidence,0.75,0.8,0.8)
+                            GameTooltip:AddLine(Tr("Type: ")..m.point.classification.kind,0.75,0.8,0.8)
                         end
                     end
-                    if #self.group>1 then GameTooltip:AddLine("Click repeatedly to cycle overlapping entries.",1,0.82,0.14,true) end
+                    if #self.group>1 then GameTooltip:AddLine(Tr("Click repeatedly to cycle overlapping entries."),1,0.82,0.14,true) end
                     GameTooltip:Show()
                 end)
                 p:SetScript("OnLeave",leave);p:SetScript("OnHide",leave);pins[i]=p
@@ -550,12 +551,12 @@ function ns.CreateAtlasMap(parent,journal,onSelect,onPlace,onNavigate)
         end
         self.pins,self.lines=pins,lines
         local caption=""
-        if #groups>192 then caption="192 marker groups shown; use the index for the full journal." end
+        if #groups>192 then caption=Tr("192 marker groups shown; use the index for the full journal.") end
         if entry and entry.category=="route" and not entry.entrance then
             if #entry.stops==0 then
-                caption=A.Position(entry) and "Recorded passage position; no itinerary stops added yet." or "Unpositioned passage; add a map position or itinerary stops."
+                caption=A.Position(entry) and Tr("Recorded passage position; no itinerary stops added yet.") or Tr("Unpositioned passage; add a map position or itinerary stops.")
             else
-                caption=self.linesAvailable and "Numbered stops; lines are recorded connections, not safe paths." or "Numbered stops only; line rendering is unavailable."
+                caption=self.linesAvailable and Tr("Numbered stops; lines are recorded connections, not safe paths.") or Tr("Numbered stops only; line rendering is unavailable.")
             end
         end
         return caption

@@ -19,7 +19,7 @@ def client():
         rows={{leftText='Forest Wolf'},{leftText='Level 12 Beast'}}
         C_TooltipInfo={GetUnit=function() return {lines=rows} end}
     ''')
-    for filename in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BeastLore.lua', 'BestiaryJournal.lua']:
+    for filename in ['Locale.lua', 'Util.lua', 'Identity.lua', 'SharingReport.lua', 'BeastLore.lua', 'BestiaryJournal.lua']:
         lua.execute(lua_path(filename).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
     lua.execute('''
         db={};j=ns.CreateBestiaryJournal(db,identify)

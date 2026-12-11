@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr=ns.Tr
 local function paused()
     return ns.InitializationBlocked or ns.IsFieldbookSectionEnabled and not ns.IsFieldbookSectionEnabled("angling")
 end
@@ -123,7 +124,7 @@ local function slotInfo(slot)
     return {itemID=id,name=label,quantity=quantity,icon=A.Integer(texture,1,2147483647) and texture or nil}
 end
 function ns.CreateAnglingTracking(journal)
-    local t={journal=journal,status="Fishing catches record automatically when fishing loot is readable."}
+    local t={journal=journal,status=Tr("Fishing catches record automatically when fishing loot is readable.")}
     local cast,assignment,failedWindow
     if ns.RegisterSectionVisibilityListener then
         ns.RegisterSectionVisibilityListener("angling",function()
@@ -142,7 +143,7 @@ function ns.CreateAnglingTracking(journal)
     function t:ClearSource(reason)
         local hadSource=assignment~=nil
         if cast and not cast.context then cast.assignment=nil end
-        assignment=nil;journal:EndSession();self.status=reason or "Session source cleared; future catches are unclassified.";changed()
+        assignment=nil;journal:EndSession();self.status=reason or Tr("Session source cleared; future catches are unclassified.");changed()
         if hadSource then journal:Log("Source",self.status) end
     end
     function t:Assignment(location)
@@ -153,37 +154,37 @@ function ns.CreateAnglingTracking(journal)
             or (assignment.poolID and journal.db.pools[assignment.poolID].removed)
             or A.WaterKey(p)~=assignment.waterKey or clock()-assignment.last>300 or clock()<assignment.last
             or (assignment.x and (not p.x or math.abs(p.x-assignment.x)>50 or math.abs(p.y-assignment.y)>50)) then
-            self:ClearSource("Source assignment expired after a context change.");return
+            self:ClearSource(Tr("Source assignment expired after a context change."));return
         end
         return assignment
     end
     function t:Assign(source,id)
-        if journal.readOnly then return nil,"Newer Almanac schema: read-only." end
+        if journal.readOnly then return nil,Tr("Newer Almanac schema: read-only.") end
         local p=A.Location(A.CurrentLocation());local e=journal:Get(id)
-        if e and e.removed then return nil,"Restore this record before assigning it." end
+        if e and e.removed then return nil,Tr("Restore this record before assigning it.") end
         local value={source=source,waterKey=A.WaterKey(p),x=p.x,y=p.y,last=clock(),method="recorded"}
         if source=="pool" then
-            if e and e.kind=="pool" and e.removed then return nil,"Restore this pool type before assigning it." end
+            if e and e.kind=="pool" and e.removed then return nil,Tr("Restore this pool type before assigning it.") end
             if e and e.kind=="spot" then
-                if e.mapID~=p.mapID or e.zone~=p.zone or e.subzone~=p.subzone then return nil,"Visit the selected spot's waters before assigning it." end
+                if e.mapID~=p.mapID or e.zone~=p.zone or e.subzone~=p.subzone then return nil,Tr("Visit the selected spot's waters before assigning it.") end
                 value.spotID,value.poolID=e.id,e.poolID
             elseif e and e.kind=="pool" then value.poolID=e.id end
-            if not value.poolID then return nil,"Select a known pool type or pool sighting first." end
-            if journal.db.pools[value.poolID].removed then return nil,"Restore this pool type before assigning it." end
+            if not value.poolID then return nil,Tr("Select a known pool type or pool sighting first.") end
+            if journal.db.pools[value.poolID].removed then return nil,Tr("Restore this pool type before assigning it.") end
         elseif source=="open" or (source=="unclassified" and e and e.kind=="spot" and not e.poolID) then
             if e and e.kind=="spot" and not e.poolID and e.mapID==p.mapID and e.zone==p.zone and e.subzone==p.subzone then value.spotID=e.id end
         else self:ClearSource();return true end
         assignment=value;cast=nil;journal:EndSession()
-        self.status=A.SourceLabels[source].." — "..(source=="unclassified" and "spot" or "source").." player assigned for this session."
-        journal:Log("Source",self.status..(e and " "..e.name or "").." — "..p.zone)
+        self.status=string.format(Tr("%s — %s player assigned for this session."),A.SourceLabels[source],source=="unclassified" and Tr("spot") or Tr("source"))
+        journal:Log("Source",string.format(Tr("%s%s — %s"),self.status,e and " "..e.name or "",p.zone))
         changed();return true
     end
     function t:SessionText()
         local current=self:Assignment();local s=journal.session
-        local label=current and (A.SourceLabels[current.source]..(current.poolID and ": "..journal:Get(current.poolID).name or "").." (player assigned)")
-            or "Unclassified water — no source assigned"
+        local label=current and (A.SourceLabels[current.source]..(current.poolID and ": "..journal:Get(current.poolID).name or "")..Tr(" (player assigned)"))
+            or Tr("Unclassified water — no source assigned")
         if current and current.spotID then label=label.." • "..journal:Get(current.spotID).name end
-        if s then label=label.."\nThis session: "..s.events.." catch events • "..s.newItems.." new personal items" end
+        if s then label=label..string.format(Tr("\nThis session: %s catch events • %s new personal items"),s.events,s.newItems) end
         return label
     end
     local function alive()
@@ -196,7 +197,7 @@ function ns.CreateAnglingTracking(journal)
         for slot,item in pairs(cast.slots) do if cast.cleared[slot] then items[#items+1]=item end end
         if #items>0 then
             local fact,didChange=journal:RecordCatch(cast.guid,cast.context,items)
-            if fact and didChange then t.status="Fishing loot recorded. Source: "..A.SourceLabels[cast.context.source]..".";changed() end
+            if fact and didChange then t.status=string.format(Tr("Fishing loot recorded. Source: %s."),A.SourceLabels[cast.context.source]);changed() end
         end
     end
     local function snapshot(isFromItem,ready)
@@ -224,7 +225,7 @@ function ns.CreateAnglingTracking(journal)
         end
         if not fishing and not ready then
             cast.loot=false;cast.window=false
-            t.status="Loot was not identified as fishing by the client; no catch added."
+            t.status=Tr("Loot was not identified as fishing by the client; no catch added.")
             journal:Log("Capture skipped",t.status,"skip:"..cast.guid);changed();return
         end
         -- READY may precede the fishing flag, and autoloot may clear slots
@@ -247,7 +248,7 @@ function ns.CreateAnglingTracking(journal)
             -- another catch, and unreadable replacement values cannot erase it.
             if item and previous and not cast.cleared[slot] and (item.itemID~=previous.itemID or item.quantity~=previous.quantity) then
                 cast.slots[slot]=nil;cast.blocked[slot]=true
-                t.status="Loot slots changed; use Record catch for omitted items."
+                t.status=Tr("Loot slots changed; use Record catch for omitted items.")
                 journal:Log("Capture skipped",t.status,"slots:"..cast.guid);changed()
             elseif item and not previous and not cast.cleared[slot] and not cast.blocked[slot] then cast.slots[slot]=item end
         end
@@ -255,19 +256,19 @@ function ns.CreateAnglingTracking(journal)
     end
     function t:ManualCatch(input)
         local items=A.Array(input,50) and input or {input}
-        if #items==0 or #items>50 then return nil,"Enter between one and 50 items from one catch event." end
+        if #items==0 or #items>50 then return nil,Tr("Enter between one and 50 items from one catch event.") end
         for _,item in ipairs(items) do
             if type(item)~="table" or not A.ItemIdentity(item) or not A.Integer(item.quantity,1,1000000) then
-                return nil,"Enter an item ID or name and a whole quantity from 1 to 1,000,000."
+                return nil,Tr("Enter an item ID or name and a whole quantity from 1 to 1,000,000.")
             end
         end
         local p=A.Location(A.CurrentLocation())
         local context=journal:Context(p,self:Assignment(p),"recorded",{})
-        if not context then return nil,"Journal is read-only." end
+        if not context then return nil,Tr("Journal is read-only.") end
         -- Manual entry is an assertion about a past catch. Current skill is not
         -- historical evidence and is intentionally not attached to it.
         local fact,err=journal:RecordCatch(journal:ID("manual"),context,items)
-        if fact then self.status="One player-recorded catch event added.";changed() end
+        if fact then self.status=Tr("One player-recorded catch event added.");changed() end
         return fact,err
     end
     function t:OnEvent(event,a,b,c,d)
@@ -277,8 +278,8 @@ function ns.CreateAnglingTracking(journal)
             if failure then
                 local duplicate=failedWindow
                 cast=nil;failedWindow=true
-                self.status=failure=="ERR_FISH_ESCAPED" and "Fish got away; no catch recorded. Ready for the next cast."
-                    or "No fish was hooked; no catch recorded. Ready for the next cast."
+                self.status=failure=="ERR_FISH_ESCAPED" and Tr("Fish got away; no catch recorded. Ready for the next cast.")
+                    or Tr("No fish was hooked; no catch recorded. Ready for the next cast.")
                 if not duplicate then journal:Log("Fishing attempt",self.status) end
                 changed()
             end
@@ -286,7 +287,7 @@ function ns.CreateAnglingTracking(journal)
         end
         if event=="PLAYER_ENTERING_WORLD" or event=="PLAYER_LEAVING_WORLD" or event=="PLAYER_LOGOUT"
             or event=="ZONE_CHANGED" or event=="ZONE_CHANGED_INDOORS" or event=="ZONE_CHANGED_NEW_AREA" or event=="PLAYER_STARTED_MOVING" then
-            cast=nil;failedWindow=nil;self:ClearSource("Fishing context changed; session source cleared.");return
+            cast=nil;failedWindow=nil;self:ClearSource(Tr("Fishing context changed; session source cleared."));return
         end
         if event=="GET_ITEM_INFO_RECEIVED" then
             if not A.Integer(a,1,2147483647) or not A.Public(b) or not b then return end
@@ -310,7 +311,7 @@ function ns.CreateAnglingTracking(journal)
         if not A.Public(a) or a~="player" then return end
         local guid,spell=event=="UNIT_SPELLCAST_SENT" and c or b,event=="UNIT_SPELLCAST_SENT" and d or c
         if event=="UNIT_SPELLCAST_SENT" or event=="UNIT_SPELLCAST_CHANNEL_START" or event=="UNIT_SPELLCAST_START" then
-            if not fishingSpell(spell) then cast=nil;self:ClearSource("Another activity cleared the fishing source assignment.");return end
+            if not fishingSpell(spell) then cast=nil;self:ClearSource(Tr("Another activity cleared the fishing source assignment."));return end
             failedWindow=nil
             local readableGUID=A.Text(guid,200) and guid or nil
             if cast and ((readableGUID and cast.clientGUID==readableGUID) or
@@ -319,7 +320,7 @@ function ns.CreateAnglingTracking(journal)
             if current then current.last=clock() end
             cast={guid=readableGUID or journal:ID("cast"),clientGUID=readableGUID,started=clock(),position=p,
                 skill=A.ReadFishingSkill(),assignment=A.Copy(current),slots={},cleared={},blocked={}}
-            self.status="Fishing cast observed; waiting for collected fishing loot.";changed()
+            self.status=Tr("Fishing cast observed; waiting for collected fishing loot.");changed()
         elseif event=="UNIT_SPELLCAST_FAILED" or event=="UNIT_SPELLCAST_FAILED_QUIET" or event=="UNIT_SPELLCAST_INTERRUPTED" then
             if cast and ((A.Text(guid,200) and cast.clientGUID==guid) or (not A.Text(guid,200) and fishingSpell(spell))) then
                 if event=="UNIT_SPELLCAST_INTERRUPTED" then cast.interruptedAt=clock()

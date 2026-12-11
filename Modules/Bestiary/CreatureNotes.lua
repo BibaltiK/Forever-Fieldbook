@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr = ns.Tr
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
 
 function ns.CreateCreatureNotesWindow(journal,shell)
@@ -15,7 +16,7 @@ function ns.CreateCreatureNotesWindow(journal,shell)
             local ok, name = pcall(C_Spell.GetSpellName,id)
             if ok and public(name) and type(name)=="string" and name~="" then return name:gsub("|", "") end
         end
-        return "Spell " .. id
+        return string.format(Tr("Spell %s"), id)
     end
     local function tooltip(row, pinned)
         if not row.spellID then return end
@@ -31,7 +32,7 @@ function ns.CreateCreatureNotesWindow(journal,shell)
             tip:SetOwner(row,"ANCHOR_RIGHT")
             if type(tip.SetSpellByID)=="function" then pcall(tip.SetSpellByID,tip,row.spellID) end
         end
-        if journal:GetSpellIDTooltips() then tip:AddLine("Spell ID: " .. row.spellID,1,0.82,0) end
+        if journal:GetSpellIDTooltips() then tip:AddLine(string.format(Tr("Spell ID: %s"), row.spellID),1,0.82,0) end
         tip:Show()
     end
     local function render()
@@ -39,14 +40,14 @@ function ns.CreateCreatureNotesWindow(journal,shell)
         local log = selected and journal:GetIDNotes(selected)
         local basic=entry and journal.GetBasicInfo and journal:GetBasicInfo(selected) or entry
         frame.creature:SetText(basic and basic.name and (basic.name .. " |cff999999[#" .. selected .. "]|r")
-            or "Select a creature in the Bestiary.")
+            or Tr("Select a creature in the Bestiary."))
         local stamp,personal=journal:GetFirstEncounteredAt(selected)
-        local encountered=personal and "Unknown" or "Not personally encountered"
+        local encountered=personal and Tr("Unknown") or Tr("Not personally encountered")
         if stamp and type(date)=="function" then
             local ok,formatted=pcall(date,"%d %b %Y, %H:%M:%S",stamp)
             if ok and public(formatted) and type(formatted)=="string" then encountered=formatted end
         end
-        frame.firstEncountered:SetText(entry and ("First encountered: "..encountered) or "")
+        frame.firstEncountered:SetText(entry and string.format(Tr("First encountered: %s"),encountered) or "")
         frame.firstEncountered:SetShown(entry~=nil)
         frame.spellInput:SetShown(entry ~= nil)
         frame.inputLabel:SetShown(entry ~= nil)
@@ -67,7 +68,7 @@ function ns.CreateCreatureNotesWindow(journal,shell)
         frame.count:SetText(count .. "/10")
         local bottom = 152 + count*26
         frame.notesToggle:ClearAllPoints(); frame.notesToggle:SetPoint("TOPLEFT",16,-bottom)
-        frame.notesToggle:SetText(expanded and "Notes −" or "Notes +")
+        frame.notesToggle:SetText(expanded and Tr("Notes −") or Tr("Notes +"))
         frame.notesArea:ClearAllPoints(); frame.notesArea:SetPoint("TOPLEFT",18,-bottom-30)
         frame.notesArea:SetShown(entry ~= nil and expanded == true)
         frame.notesBorder:SetShown(entry ~= nil and expanded == true)
@@ -93,7 +94,7 @@ function ns.CreateCreatureNotesWindow(journal,shell)
         frame.paper:SetPoint("TOPLEFT",6,-6); frame.paper:SetPoint("BOTTOMRIGHT",-6,6)
         frame.paper:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
         shell:AddBackgroundLayer(frame.paper,0.504,0.504,0.48888)
-        label(frame,"Notes",18,-18,280,"GameFontNormalLarge")
+        label(frame,Tr("Notes"),18,-18,280,"GameFontNormalLarge")
         frame.creature=label(frame,"",18,-43,360,"GameFontNormal")
         frame.creature:SetHeight(28)
         frame.firstEncountered=label(frame,"",18,-73,360)
@@ -116,7 +117,7 @@ function ns.CreateCreatureNotesWindow(journal,shell)
         pinPart(8,2,0,4); pinPart(4,4,0,1)
         pinPart(10,2,0,-2); pinPart(1,4,0,-5)
         pin:SetScript("OnEnter",function()
-            if GameTooltip then GameTooltip:SetOwner(pin,"ANCHOR_RIGHT"); GameTooltip:SetText(pinned and "Unpin notes window" or "Pin notes window"); GameTooltip:Show() end
+            if GameTooltip then GameTooltip:SetOwner(pin,"ANCHOR_RIGHT"); GameTooltip:SetText(pinned and Tr("Unpin notes window") or Tr("Pin notes window")); GameTooltip:Show() end
         end)
         pin:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
         frame.pinButton=pin
@@ -140,7 +141,7 @@ function ns.CreateCreatureNotesWindow(journal,shell)
                 if not pinned then UISpecialFrames[#UISpecialFrames+1]="ForeverFieldbookCreatureNotes" end
             end
         end)
-        frame.inputLabel=label(frame,"Spell ID — press Enter to record",18,-99,300)
+        frame.inputLabel=label(frame,Tr("Spell ID — press Enter to record"),18,-99,300)
         frame.spellInput=CreateFrame("EditBox",nil,frame,"InputBoxTemplate"); if ns.TextSize then ns.TextSize:StyleControl(frame.spellInput) end
         frame.spellInput:SetSize(145,22); frame.spellInput:SetPoint("TOPLEFT",23,-116)
         frame.spellInput:SetAutoFocus(false); frame.spellInput:SetMaxLetters(10)

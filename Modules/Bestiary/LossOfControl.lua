@@ -170,10 +170,10 @@ function ns.CreateLossOfControlObserver(journal, identify, say)
             end
         end
         if not state.saved and not state.notified then
-            local spell = name and (name .. " (Spell ID " .. spellID .. ")") or ("Spell ID " .. spellID)
-            local explanation = recordingDisabled and "Automatic recording is disabled."
-                or "Source could not be identified safely."
-            say("Loss of Control detected — " .. label .. " — " .. spell .. ". " .. explanation .. " Add the spell manually once identified.")
+            local spell = name and string.format(ns.Tr("%s (Spell ID %s)"), name, spellID) or string.format(ns.Tr("Spell ID %s"), spellID)
+            local explanation = recordingDisabled and ns.Tr("Automatic recording is disabled.")
+                or ns.Tr("Source could not be identified safely.")
+            say(string.format(ns.Tr("Loss of Control detected — %s — %s. %s Add the spell manually once identified."), label, spell, explanation))
             state.notified = true
         end
         local result = "locType=" .. (text(locType) or typeState) .. "; spellID=" .. spellID

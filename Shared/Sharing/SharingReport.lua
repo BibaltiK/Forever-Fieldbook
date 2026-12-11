@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr = ns.Tr
 
 -- Deliberately small, literal, versioned reports. No Lua evaluation, compression,
 -- SavedVariables serialization, authorship field, or received-rumour forwarding.
@@ -70,10 +71,10 @@ function report.CopyLore(value)
     return copy
 end
 function report.LoreText(value, formatted)
-    local lines={"Observed at creature level " .. value.level}
+    local lines={string.format(Tr("Observed at creature level %s"),value.level)}
     for _,row in ipairs(value.rows) do lines[#lines+1]=row.left .. (row.right and ("  " .. row.right) or "") end
     if formatted then
-        lines[1]="|cff80d0ffObserved at creature level:|r "..value.level
+        lines[1]="|cff80d0ff"..Tr("Observed at creature level:").."|r "..value.level
         for i=2,#lines do
             local heading,body=lines[i]:match("^([^:]+:)(.*)$")
             if heading then lines[i]="|cff80d0ff"..heading.."|r"..body end
@@ -82,11 +83,11 @@ function report.LoreText(value, formatted)
     return table.concat(lines,"\n")
 end
 function report.ClaimText(claim)
-    if claim.kind=="ability" then return "Casts " .. claim.value end
-    if claim.kind=="offense" then return "Uses " .. claim.value .. " magic" end
-    if claim.kind=="resistance" then return "Resistant to " .. claim.value end
-    if claim.kind=="immunity" then return "Immune to " .. claim.value end
-    return claim.value
+    if claim.kind=="ability" then return string.format(Tr("Casts %s"),claim.value) end
+    if claim.kind=="offense" then return string.format(Tr("Uses %s magic"),Tr(claim.value)) end
+    if claim.kind=="resistance" then return string.format(Tr("Resistant to %s"),Tr(claim.value)) end
+    if claim.kind=="immunity" then return string.format(Tr("Immune to %s"),Tr(claim.value)) end
+    return Tr(claim.value)
 end
 local function claimName(value) return value:lower():gsub("^%s+",""):gsub("%s+$",""):gsub("%s+"," ") end
 function report.ClaimKey(claim) return claim.kind .. ":" .. claimName(claim.value) end
@@ -103,35 +104,35 @@ function report.Cost(claims, multiplier, basicCost)
 end
 function report.Validate(value)
     if not keys(value,{version=true,transaction=true,created=true,recipient=true,creatureID=true,
-        name=true,category=true,levelMin=true,levelMax=true,locations=true,rumours=true,beastLore=true}) then return nil,"Unexpected report fields." end
-    if not report.Public(value.version) or (value.version~=report.VERSION and value.version~=report.LORE_VERSION) then return nil,"Incompatible report version." end
-    if not report.Public(value.beastLore) then return nil,"Unreadable Beast Lore." end
+        name=true,category=true,levelMin=true,levelMax=true,locations=true,rumours=true,beastLore=true}) then return nil,Tr("Unexpected report fields.") end
+    if not report.Public(value.version) or (value.version~=report.VERSION and value.version~=report.LORE_VERSION) then return nil,Tr("Incompatible report version.") end
+    if not report.Public(value.beastLore) then return nil,Tr("Unreadable Beast Lore.") end
     if value.version==report.LORE_VERSION then
-        if not report.ValidLore(value.beastLore) or not report.Text(value.category,50) or value.category~="Beast" then return nil,"Invalid Beast Lore." end
-    elseif value.beastLore~=nil then return nil,"Unexpected Beast Lore." end
+        if not report.ValidLore(value.beastLore) or not report.Text(value.category,50) or value.category~="Beast" then return nil,Tr("Invalid Beast Lore.") end
+    elseif value.beastLore~=nil then return nil,Tr("Unexpected Beast Lore.") end
     if not report.Transaction(value.transaction) or not integer(value.created,1,9999999999)
         or not report.Character(value.recipient) or not integer(value.creatureID,1,10000000)
-        or not report.Text(value.name,100) or not report.Text(value.category,50) then return nil,"Invalid creature identity or report header." end
-    if not report.Public(value.levelMin) or not report.Public(value.levelMax) then return nil,"Unreadable level range." end
+        or not report.Text(value.name,100) or not report.Text(value.category,50) then return nil,Tr("Invalid creature identity or report header.") end
+    if not report.Public(value.levelMin) or not report.Public(value.levelMax) then return nil,Tr("Unreadable level range.") end
     if value.levelMin~=nil or value.levelMax~=nil then
         if not integer(value.levelMin,1,255) or not integer(value.levelMax,1,255) or value.levelMin>value.levelMax then
-            return nil,"Invalid level range."
+            return nil,Tr("Invalid level range.")
         end
     end
     local n=array(value.locations,report.MAX_LOCATIONS)
-    if not n then return nil,"Too many or invalid locations (maximum eight)." end
+    if not n then return nil,Tr("Too many or invalid locations (maximum eight).") end
     local seen={}
     for _,location in ipairs(value.locations) do
-        if not report.Text(location,80) or seen[location] then return nil,"Invalid or duplicate location." end
+        if not report.Text(location,80) or seen[location] then return nil,Tr("Invalid or duplicate location.") end
         seen[location]=true
     end
-    if not report.Cost(value.rumours) then return nil,"Invalid rumour selection." end
-    if value.beastLore and #value.rumours>0 then return nil,"Beast Lore offers cannot include paid rumours." end
+    if not report.Cost(value.rumours) then return nil,Tr("Invalid rumour selection.") end
+    if value.beastLore and #value.rumours>0 then return nil,Tr("Beast Lore offers cannot include paid rumours.") end
     seen={}
     for _,claim in ipairs(value.rumours) do
-        if not validClaim(claim) then return nil,"Invalid individual rumour." end
+        if not validClaim(claim) then return nil,Tr("Invalid individual rumour.") end
         local key=report.ClaimKey(claim)
-        if seen[key] then return nil,"Duplicate rumour selection." end
+        if seen[key] then return nil,Tr("Duplicate rumour selection.") end
         seen[key]=true
     end
     return true
@@ -153,11 +154,11 @@ function report.Encode(value)
         for _,row in ipairs(value.beastLore.rows) do add(row.left);add(row.right or "") end
     end
     local encoded=table.concat(fields)
-    if #encoded>(value.beastLore and report.MAX_LORE_BYTES or report.MAX_BYTES) then return nil,"Report is too large; select fewer rumours." end
+    if #encoded>(value.beastLore and report.MAX_LORE_BYTES or report.MAX_BYTES) then return nil,Tr("Report is too large; select fewer rumours.") end
     return encoded
 end
 function report.Decode(encoded)
-    if not report.Text(encoded,report.MAX_LORE_BYTES) then return nil,"Invalid report data." end
+    if not report.Text(encoded,report.MAX_LORE_BYTES) then return nil,Tr("Invalid report data.") end
     local position,failed=1,false
     local function take()
         local first,last,length=encoded:find("^(%d+):",position)
@@ -177,12 +178,12 @@ function report.Decode(encoded)
         name=take(),category=take(),levelMin=numeric(),levelMax=numeric(),locations={},rumours={}}
     if value.levelMin==0 and value.levelMax==0 then value.levelMin,value.levelMax=nil,nil end
     local n=numeric()
-    if n<0 or n>report.MAX_LOCATIONS then return nil,"Invalid location count." end
+    if n<0 or n>report.MAX_LOCATIONS then return nil,Tr("Invalid location count.") end
     for _=1,n do value.locations[#value.locations+1]=take() end
     n=numeric()
     -- A declared count cannot exceed the remaining bytes. Reject impossible
     -- counts before allocating or iterating through claims from untrusted data.
-    if failed or n<0 or n>#encoded-position+1 then return nil,"Invalid rumour count." end
+    if failed or n<0 or n>#encoded-position+1 then return nil,Tr("Invalid rumour count.") end
     for _=1,n do
         local claim={kind=take(),value=take(),spellID=numeric()}
         if claim.spellID==0 then claim.spellID=nil end
@@ -191,13 +192,13 @@ function report.Decode(encoded)
     if value.version==report.LORE_VERSION then
         value.beastLore={level=numeric(),observed=numeric(),rows={}}
         local count=numeric()
-        if failed or count<1 or count>32 then return nil,"Invalid Beast Lore rows." end
+        if failed or count<1 or count>32 then return nil,Tr("Invalid Beast Lore rows.") end
         for i=1,count do
             local left,right=take(),take()
             value.beastLore.rows[i]={left=left,right=right~="" and right or nil}
         end
     end
-    if failed or position~=#encoded+1 or (#encoded>report.MAX_BYTES and value.version~=report.LORE_VERSION) then return nil,"Malformed report." end
+    if failed or position~=#encoded+1 or (#encoded>report.MAX_BYTES and value.version~=report.LORE_VERSION) then return nil,Tr("Malformed report.") end
     local ok,err=report.Validate(value)
     if not ok then return nil,err end
     return value
@@ -219,7 +220,7 @@ function report.Candidates(entry)
 end
 function report.Capture(journal,id)
     local entry=journal.entries[id]
-    if not entry then return nil,"Select a creature first." end
+    if not entry then return nil,Tr("Select a creature first.") end
     local basic=journal:GetBasicInfo(id)
     local captured={version=report.VERSION,creatureID=id,name=basic.name,category=basic.category,
         levelMin=basic.levelMin,levelMax=basic.levelMax,locations={},rumours={}}
@@ -236,7 +237,7 @@ end
 function report.CaptureLore(journal,id)
     local entry=journal.entries[id]
     local lore=entry and report.CopyLore(entry.beastLore)
-    if not lore then return nil,"No Beast Lore recorded for this creature." end
+    if not lore then return nil,Tr("No Beast Lore recorded for this creature.") end
     return {version=report.LORE_VERSION,creatureID=id,name=journal:GetCreatureName(id),category="Beast",
         levelMin=lore.level,levelMax=lore.level,locations={},rumours={},beastLore=lore}
 end
@@ -342,14 +343,14 @@ function ns.InstallSharingRecords(journal)
     end
     function journal:ConfirmRumour(id,claim)
         local entry=self.entries[id]
-        if not entry then return false,"Select a creature first." end
-        if entry.confirmed then return false,"Unlock this creature before verifying rumours." end
+        if not entry then return false,Tr("Select a creature first.") end
+        if entry.confirmed then return false,Tr("Unlock this creature before verifying rumours.") end
         local found=false
         for _,existing in ipairs(entry.rumours or {}) do
             if existing==claim and not existing.dismissed and not existing.resolved then found=true; break end
         end
         if not found or not validClaim({kind=claim.kind,value=claim.value,spellID=claim.spellID}) then
-            return false,"This rumour is no longer available."
+            return false,Tr("This rumour is no longer available.")
         end
         if claim.kind=="ability" then
             local name=claim.value
@@ -371,7 +372,7 @@ function ns.InstallSharingRecords(journal)
             local setters={offense="SetOffense",resistance="SetResistance",immunity="SetImmunity",behaviour="SetBehaviour"}
             self[setters[claim.kind]](self,id,claim.value,true)
         end
-        return true,"Rumour verified and added to your journal."
+        return true,Tr("Rumour verified and added to your journal.")
     end
     function journal:CountSharedCreatures()
         local count=0
@@ -380,9 +381,9 @@ function ns.InstallSharingRecords(journal)
     end
     function journal:PreviewReport(value,sender,sharedCount,preceding)
         local valid,err=report.Validate(value)
-        if not valid or not report.Character(sender) then return nil,err or "Invalid sender." end
+        if not valid or not report.Character(sender) then return nil,err or Tr("Invalid sender.") end
         local entry=self.entries[value.creatureID]
-        if entry and entry.id~=value.creatureID then return nil,"Creature identity mismatch." end
+        if entry and entry.id~=value.creatureID then return nil,Tr("Creature identity mismatch.") end
         local basic=entry and self:GetBasicInfo(value.creatureID)
         -- A bulk quote may include a free Lore report immediately before this
         -- report. Model its basic record on a detached view, including locks.
@@ -420,11 +421,11 @@ function ns.InstallSharingRecords(journal)
         end
         local priorSlots=preceding and not preceding.duplicateBasic and 1 or 0
         if not duplicateBasic and #(entry and entry.sharedReports or {})+priorSlots>=report.MAX_BASIC_REPORTS then
-            return nil,"This creature already holds sixteen basic reports."
+            return nil,Tr("This creature already holds sixteen basic reports.")
         end
-        if #(entry and entry.rumours or {})+newSlots>report.MAX_STORED_RUMOURS then return nil,"This creature's rumour storage is full." end
+        if #(entry and entry.rumours or {})+newSlots>report.MAX_STORED_RUMOURS then return nil,Tr("This creature's rumour storage is full.") end
         if not entry or not entry.sharedReports then
-            if (sharedCount or self:CountSharedCreatures())>=report.MAX_SHARED_ENTRIES then return nil,"Shared creature storage is full." end
+            if (sharedCount or self:CountSharedCreatures())>=report.MAX_SHARED_ENTRIES then return nil,Tr("Shared creature storage is full.") end
         end
         return {newBasic=newBasic==true,newRumours=#additions,rumours=additions,replacements=replacements,duplicateBasic=duplicateBasic,
             newInformation=value.beastLore~=nil or newBasic==true or #additions>0,locked=entry and entry.confirmed==true,
@@ -436,7 +437,7 @@ function ns.InstallSharingRecords(journal)
         -- commit. Revalidate everything before the first database mutation.
         local preview,err=self:PreviewReport(value,sender)
         if not preview then return nil,err end
-        if not integer(received,1,9999999999) then return nil,"Invalid receipt time." end
+        if not integer(received,1,9999999999) then return nil,Tr("Invalid receipt time.") end
         local entry=self:Ensure(value.creatureID,true)
         -- Local observations take precedence; accepted lore remains separate
         -- from editable traits and never passes through rumour verification.

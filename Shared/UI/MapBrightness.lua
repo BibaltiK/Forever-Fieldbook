@@ -1,4 +1,5 @@
 local _,ns=...
+local Tr=ns.Tr
 -- One terrain preference for every Fieldbook map, independent of journal scope.
 local B={listeners={}};ns.MapBrightness=B
 local function valid(value)
@@ -42,7 +43,7 @@ function B:Attach(map,getValue,setValue,apply)
         t:SetShadowColor(0,0,0,1);t:SetShadowOffset(1,-1)
         return t
     end
-    label("Brightness",0,72)
+    label(Tr("Brightness"),0,72)
     local slider=CreateFrame("Slider",nil,panel,"OptionsSliderTemplate")
     slider:SetPoint("TOPLEFT",80,-2);slider:SetSize(90,16)
     for _,key in ipairs({"Low","High","Text"}) do
@@ -67,8 +68,8 @@ function B:Attach(map,getValue,setValue,apply)
     end)
     slider:SetScript("OnEnter",function(self)
         if GameTooltip then
-            GameTooltip:SetOwner(self,"ANCHOR_TOP");GameTooltip:SetText("Map brightness")
-            GameTooltip:AddLine("Shared by every Fieldbook map (20–100%). Labels, shading, markers and player arrows keep their contrast.",1,1,1,true)
+            GameTooltip:SetOwner(self,"ANCHOR_TOP");GameTooltip:SetText(Tr("Map brightness"))
+            GameTooltip:AddLine(Tr("Shared by every Fieldbook map (20–100%). Labels, shading, markers and player arrows keep their contrast."),1,1,1,true)
             GameTooltip:Show()
         end
     end)

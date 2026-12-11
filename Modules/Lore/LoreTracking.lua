@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr=ns.Tr
 local function paused()
     return ns.InitializationBlocked or ns.IsFieldbookSectionEnabled and not ns.IsFieldbookSectionEnabled("lore")
 end
@@ -475,7 +476,7 @@ function ns.CreateLoreTracking(journal,settings,adapter)
     settings=settings or {};if settings.autoArchiveLore==nil then settings.autoArchiveLore=true end
     if settings.loreOnlyOpenedPages==nil then settings.loreOnlyOpenedPages=true end
     local a=adapter or defaultAdapter(journal)
-    local t={journal=journal,settings=settings,status=journal.consolidationNotice or "Open a readable source to preserve its displayed pages."}
+    local t={journal=journal,settings=settings,status=journal.consolidationNotice or Tr("Open a readable source to preserve its displayed pages.")}
     local serial=0
     local pendingClick,readerEnd
     local function currentClick()
@@ -528,11 +529,11 @@ function ns.CreateLoreTracking(journal,settings,adapter)
     local function allowed(s)
         return settings.autoArchiveLore==true and not s.excluded and not journal.readOnly
     end
-    local function finish(s,reason,code)
+    local function finish(s,reason,code,shown)
         if not alive(s) then return end
         s.traversing=false;s.restoring=false;s.queue=nil;s.generation=s.generation+1
         if s.pending then s.pending.cancelled=true end
-        status(reason or "Capture interrupted.",s,code or "interrupted",reason)
+        status(shown or Tr(reason or "Capture interrupted."),s,code or "interrupted",reason)
     end
     local function same(s,v)
         return v and (not s.title or v.title==s.title or s.click and not s.click.invalid and not v.title)
@@ -619,12 +620,12 @@ function ns.CreateLoreTracking(journal,settings,adapter)
     local function completed(s)
         s.traversing=false
         if s.originalPage and s.currentPage~=s.originalPage and not s.playerControl then
-            s.restoring=true;status("Archive captured; restoring the original page…",s,"complete")
+            s.restoring=true;status(Tr("Archive captured; restoring the original page…"),s,"complete")
             queue(s,s.currentPage>s.originalPage and "previous" or "next",true)
         else
             s.restoring=false
             if not s.playerControl and a.RestoreScroll then a.RestoreScroll(s.originalScroll) end
-            status("Complete archive.",s,"complete")
+            status(Tr("Complete archive."),s,"complete")
         end
     end
     advance=function(s,v)
@@ -662,7 +663,10 @@ function ns.CreateLoreTracking(journal,settings,adapter)
         local e,err,notice=journal:CapturePage(context,{number=n,sourcePage=v.page,raw=v.raw,method=method,
             personallyViewed=method~="automatic",first=n==1,last=atEnd and n~=nil,
             hasNext=v.nextKnown and v.hasNext or nil})
-        if not e then finish(s,"Partial archive: "..(type(err)=="string" and err or "the page could not be preserved."),"partial");return end
+        if not e then
+            local detail=type(err)=="string" and err or "the page could not be preserved."
+            finish(s,"Partial archive: "..detail,"partial",string.format(Tr("Partial archive: %s"),Tr(detail)));return
+        end
         s.delivered=nil;s.archiveIdentity=context.identity or "";s.archiveTitle=context.sourceTitle or context.title
         s.entryID=e.id;s.currentPage=v.page;s.consolidationNotice=notice or s.consolidationNotice
         return e
@@ -673,7 +677,7 @@ function ns.CreateLoreTracking(journal,settings,adapter)
         if v and s.click and not s.click.invalid and allowed(s) and not exclusionReason(v) then
             -- The player closed or turned the page before its second sample.
             -- READY delivered its text, but the last-page signal is unconfirmed.
-            if store(s,v,"displayed",false) then status("Displayed page archived.",s,"partial") end
+            if store(s,v,"displayed",false) then status(Tr("Displayed page archived."),s,"partial") end
         end
     end
     local function consume(s,v,confirmed,explicit)
@@ -701,9 +705,9 @@ function ns.CreateLoreTracking(journal,settings,adapter)
             if not s.openedPage then s.openedRaw=v.raw end
         end
         if not explicit and not allowed(s) then
-            if settings.autoArchiveLore~=true then status("Automatic archiving is turned off.")
-            elseif journal.readOnly then status("The Chronicle archive is read-only.")
-            elseif s.excluded then status("Automatic capture skipped because "..s.excluded.." Use Capture / retry to save this page.") end
+            if settings.autoArchiveLore~=true then status(Tr("Automatic archiving is turned off."))
+            elseif journal.readOnly then status(Tr("The Chronicle archive is read-only."))
+            elseif s.excluded then status(string.format(Tr("Automatic capture skipped because %s Use Capture / retry to save this page."),Tr(s.excluded))) end
             return
         end
         local e=store(s,v,method,terminal(v) and confirmed)
@@ -711,18 +715,18 @@ function ns.CreateLoreTracking(journal,settings,adapter)
         if not s.originalPage then s.originalPage=v.page;s.originalScroll=a.Scroll and a.Scroll() end
         local summary=journal.WritingSummary and journal:WritingSummary(e)
         if s.traversing then
-            status("Archiving… page "..tostring(pageNumber(v) or "unknown").." captured. Keep the reader open.",s,"partial")
+            status(string.format(Tr("Archiving… page %s captured. Keep the reader open."),tostring(pageNumber(v) or Tr("unknown"))),s,"partial")
             advance(s,v);return
         end
         if not explicit and allowed(s) and settings.loreOnlyOpenedPages==false and not s.playerControl and not s.replacement then
-            if summary and summary.complete then status("Complete archive.",s,"complete");return end
+            if summary and summary.complete then status(Tr("Complete archive."),s,"complete");return end
             if not pageNumber(v) or v.page==0 or not s.hooks or not a.CanTraverse or not a.CanTraverse() then
-                status("Automatic full-book capture unavailable; displayed text preserved.",s,"unsupported","Navigation, pagination or takeover hooks are unavailable.");return
+                status(Tr("Automatic full-book capture unavailable; displayed text preserved."),s,"unsupported","Navigation, pagination or takeover hooks are unavailable.");return
             end
             s.traversing=true;s.phase=v.page>1 and "backward" or "forward";s.started=a.Now();s.steps=0
-            status("Archiving… keep the source open; its pages may turn briefly.",s,"partial");advance(s,v)
-        elseif summary and summary.complete then status("Complete archive.",s,"complete")
-        else status("Partial archive. Pages you open remain available in Lorekeeper's Chronicle.",s,"partial") end
+            status(Tr("Archiving… keep the source open; its pages may turn briefly."),s,"partial");advance(s,v)
+        elseif summary and summary.complete then status(Tr("Complete archive."),s,"complete")
+        else status(Tr("Partial archive. Pages you open remain available in Lorekeeper's Chronicle."),s,"partial") end
     end
     ready=function(s,explicit,current)
         if not alive(s) then return end
@@ -808,7 +812,7 @@ function ns.CreateLoreTracking(journal,settings,adapter)
     function t:GetStatus() return self.status end
     local function captureDialogue(d)
         if textlessItemPage(d)=="illustration" then
-            t.status="This item contains only an illustration."
+            t.status=Tr("This item contains only an illustration.")
             return nil,t.status
         end
         serial=serial+1
@@ -823,8 +827,8 @@ function ns.CreateLoreTracking(journal,settings,adapter)
             {number=1,raw=d.raw,method="displayed",personallyViewed=true,first=complete,last=complete})
         journal:EndCapture(sessionID)
         if e then refreshHint() end
-        t.status=e and (complete and "Complete archive: single-page object reader."
-            or "Displayed object text archived; source page boundaries are unknown.") or err
+        t.status=e and (complete and Tr("Complete archive: single-page object reader.")
+            or Tr("Displayed object text archived; source page boundaries are unknown.")) or err
         if e and notice then t.status=t.status..' '..notice end
         return e,err
     end
@@ -833,7 +837,7 @@ function ns.CreateLoreTracking(journal,settings,adapter)
         if self.dialogue and self.dialogue.writing then
             local d=a.Dialogue and a.Dialogue(self.dialogue.kind,self.dialogueToken and self.dialogueToken.click)
             if not d or not d.writing or d.identity~=self.dialogue.identity or d.sourceTitle~=self.dialogue.sourceTitle then
-                return nil,"The readable object changed; reopen it before capturing."
+                return nil,Tr("The readable object changed; reopen it before capturing.")
             end
             d.location=self.dialogue.location
             d.kind=self.dialogue.kind
@@ -844,8 +848,8 @@ function ns.CreateLoreTracking(journal,settings,adapter)
             local current=snapshot(s)
             if current and current.page==s.pending.from and type(current.raw)=="string" then s.pending=nil;s.ready=true end
         end
-        if not s or not s.ready or s.pending or s.traversing or s.restoring then return nil,"Open a readable source and wait until its text is ready." end
-        local v=snapshot(s);if not v or type(v.raw)~="string" then return nil,"The current source text is unavailable; use manual transcription." end
+        if not s or not s.ready or s.pending or s.traversing or s.restoring then return nil,Tr("Open a readable source and wait until its text is ready.") end
+        local v=snapshot(s);if not v or type(v.raw)~="string" then return nil,Tr("The current source text is unavailable; use manual transcription.") end
         s.playerControl=false
         -- Explicitly requested capture can preserve ambiguous correspondence;
         -- it never enables automatic traversal while the master switch is off.
@@ -856,7 +860,7 @@ function ns.CreateLoreTracking(journal,settings,adapter)
         return true
     end
     local function person(context)
-        if not context then return nil,"No supported NPC is available; use a manual person record." end
+        if not context then return nil,Tr("No supported NPC is available; use a manual person record.") end
         if context.npcID then
             for _,e in ipairs(journal:List({kind="person"})) do
                 if e.npcID==context.npcID and (not e.locale or e.locale==(read(GetLocale) or "unknown")) then return e end
@@ -871,7 +875,7 @@ function ns.CreateLoreTracking(journal,settings,adapter)
         if self.dialogue then
             context=self.dialogue.speaker
             local current=a.Unit and a.Unit("npc")
-            if context and (not current or current.guid~=context.guid) then return nil,"The NPC interaction has changed." end
+            if context and (not current or current.guid~=context.guid) then return nil,Tr("The NPC interaction has changed.") end
         else context=a.Unit and a.Unit("target") end
         local e,err=person(context);if e then journal:AddLocation(e.id,L.CurrentLocation(self.dialogue and "encounter" or "observation")) end
         return e,err
@@ -879,10 +883,10 @@ function ns.CreateLoreTracking(journal,settings,adapter)
     function t:SavePassage()
         if paused() then return end
         local d=self.dialogue
-        if not d then return nil,"Open supported gossip or quest text, or add a manual quotation." end
+        if not d then return nil,Tr("Open supported gossip or quest text, or add a manual quotation.") end
         local current=a.Dialogue and a.Dialogue(d.kind,self.dialogueToken and self.dialogueToken.click)
         if not current or (d.speaker and (not current.speaker or current.speaker.guid~=d.speaker.guid)) then
-            return nil,"The displayed dialogue or speaker is no longer available."
+            return nil,Tr("The displayed dialogue or speaker is no longer available.")
         end
         local e,err=person(current.speaker or {name="Unidentified speaker"});if not e then return nil,err end
         local passage;passage,err=journal:AddPassage(e.id,{raw=current.raw,origin="captured",nature="account",method="displayed",

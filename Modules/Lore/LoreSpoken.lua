@@ -1,4 +1,5 @@
 local _,ns=...
+local Tr=ns.Tr
 local L=ns.Lore
 local S={};ns.LoreSpoken=S
 
@@ -67,12 +68,12 @@ end
 
 function S:Toggle(target)
     local available,playing=self:Status(target)
-    if not available then return nil,"Spoken narration is no longer available for this page." end
+    if not available then return nil,Tr("Spoken narration is no longer available for this page.") end
     local m=target.module
     if playing then L.Read(m.StopReading,m,target.book);return true end
     -- browsing + asked: archive playback neither discovers the book nor changes
     -- Spoken's read-once history, and follows the user's book playback settings.
     local count=L.Read(m.PlayFrom,m,target.page,true,true)
     if type(count)=="number" and count>0 then return true end
-    return nil,"Spoken could not play this recording. Check its voice packs and playback settings."
+    return nil,Tr("Spoken could not play this recording. Check its voice packs and playback settings.")
 end

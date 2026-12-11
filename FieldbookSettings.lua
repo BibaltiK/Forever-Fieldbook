@@ -1,4 +1,5 @@
 local _,ns=...
+local Tr=ns.Tr
 
 local function createCanvas(model,name)
     local panel=CreateFrame("Frame",nil,UIParent)
@@ -8,7 +9,7 @@ local function createCanvas(model,name)
         if not self.scroll then
             local title=self:CreateFontString(nil,"ARTWORK","GameFontNormalLarge")
             title:SetPoint("TOPLEFT",25,-16)
-            title:SetText(name)
+            title:SetText(Tr(name))
 
             local scroll=CreateFrame("ScrollFrame",nil,self,"UIPanelScrollFrameTemplate")
             scroll:SetPoint("TOPLEFT",0,-52)
@@ -30,9 +31,9 @@ local root
 function ns.RegisterFieldbookSettings(model)
     if root or not Settings or not Settings.RegisterCanvasLayoutCategory
         or not Settings.RegisterCanvasLayoutSubcategory or not Settings.RegisterAddOnCategory then return end
-    root=Settings.RegisterCanvasLayoutCategory(createCanvas(model,model.title),model.title)
+    root=Settings.RegisterCanvasLayoutCategory(createCanvas(model,model.title),Tr(model.title))
     for _,name in ipairs(model.tabs) do
-        Settings.RegisterCanvasLayoutSubcategory(root,createCanvas(model,name),name)
+        Settings.RegisterCanvasLayoutSubcategory(root,createCanvas(model,name),Tr(name))
     end
     if root.SetExpanded then root:SetExpanded(true) end
     Settings.RegisterAddOnCategory(root)

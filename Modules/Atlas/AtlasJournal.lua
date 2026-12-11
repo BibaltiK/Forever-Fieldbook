@@ -1,16 +1,17 @@
 local _, ns = ...
+local Tr=ns.Tr
 
 -- Atlas owns its schema, identities, settings and labels.
 local A={SCHEMA=1,MAX_RECORDS=5000,MAX_EXPEDITIONS=1000,MAX_STOPS=100}
-A.weatherTypes={[0]="Clear",[1]="Rain",[2]="Snow",[3]="Sandstorm",[4]="Other weather"}
+A.weatherTypes={[0]=Tr("Clear"),[1]="Rain",[2]="Snow",[3]="Sandstorm",[4]=Tr("Other weather")}
 ns.Atlas=A
 A.categories={
-    {id="cave",label="Cave / Entrance",short="Caves",icon="Interface\\Icons\\Spell_Shadow_Twilight"},
+    {id="cave",label=Tr("Cave / Entrance"),short="Caves",icon="Interface\\Icons\\Spell_Shadow_Twilight"},
     {id="ruins",label="Ruins",short="Ruins",icon="Interface\\Icons\\INV_Misc_StoneTablet_01"},
-    {id="route",label="Route / Passage",short="Routes",icon="Interface\\Icons\\Ability_Tracking"},
+    {id="route",label=Tr("Route / Passage"),short="Routes",icon="Interface\\Icons\\Ability_Tracking"},
     {id="crossing",label="Crossing",short="Crossings",icon="Interface\\Icons\\INV_Misc_Foot_Kodo"},
-    {id="useful",label="Useful Place",short="Useful",icon="Interface\\Icons\\INV_Misc_Spyglass_03"},
-    {id="camp",label="Camp / Settlement",short="Camps",icon="Interface\\Icons\\Spell_Fire_Fire"},
+    {id="useful",label=Tr("Useful Place"),short="Useful",icon="Interface\\Icons\\INV_Misc_Spyglass_03"},
+    {id="camp",label=Tr("Camp / Settlement"),short="Camps",icon="Interface\\Icons\\Spell_Fire_Fire"},
     {id="landmark",label="Landmark",short="Landmarks",icon="Interface\\Icons\\INV_Misc_Map_01"},
     {id="other",label="Other",short="Other",icon="Interface\\Icons\\INV_Misc_QuestionMark"},
 }
@@ -56,7 +57,7 @@ end
 function A.Coordinates(x,y)
     if x=="" and y=="" then return nil,nil end
     x,y=tonumber(x),tonumber(y)
-    if not A.Number(x,0,100) or not A.Number(y,0,100) then return nil,nil,"Use both coordinates from 0 to 100, or leave both blank." end
+    if not A.Number(x,0,100) or not A.Number(y,0,100) then return nil,nil,Tr("Use both coordinates from 0 to 100, or leave both blank.") end
     return math.floor(x*100+0.5),math.floor(y*100+0.5)
 end
 function A.CurrentLocation()
@@ -91,61 +92,61 @@ local function ids(values)
     return out
 end
 function A.Location(value)
-    if type(value)~="table" then return nil,"Invalid location." end
+    if type(value)~="table" then return nil,Tr("Invalid location.") end
     local out={}
     for _,k in ipairs({"zone","subzone"}) do
-        if value[k]~=nil and not A.Text(value[k],160,true) then return nil,"Invalid zone label." end
+        if value[k]~=nil and not A.Text(value[k],160,true) then return nil,Tr("Invalid zone label.") end
         out[k]=value[k] or ""
     end
     if value.mapID~=nil then
-        if not A.Integer(value.mapID,1,2147483647) then return nil,"Invalid map ID." end
+        if not A.Integer(value.mapID,1,2147483647) then return nil,Tr("Invalid map ID.") end
         out.mapID=value.mapID
     end
     if value.x~=nil or value.y~=nil then
-        if not A.Position(value) then return nil,"Coordinates need a valid map and both values." end
+        if not A.Position(value) then return nil,Tr("Coordinates need a valid map and both values.") end
         out.x,out.y=value.x,value.y
     end
     return out
 end
 function A.Stop(s)
-    if type(s)~="table" then return nil,"Invalid route stop." end
+    if type(s)~="table" then return nil,Tr("Invalid route stop.") end
     if s.recordID then
-        if not A.Text(s.recordID,64) or not A.Text(s.name or "Missing place",160) then return nil,"Invalid place reference." end
+        if not A.Text(s.recordID,64) or not A.Text(s.name or "Missing place",160) then return nil,Tr("Invalid place reference.") end
         return {recordID=s.recordID,name=s.name or "Missing place"}
     end
     local out,err=A.Location(s);if not out then return nil,err end
-    if not A.Text(s.name,160) then return nil,"Give the waypoint a name." end
+    if not A.Text(s.name,160) then return nil,Tr("Give the waypoint a name.") end
     out.name=s.name;return out
 end
 local function normalize(value,expedition)
-    if type(value)~="table" then return nil,"Invalid entry." end
+    if type(value)~="table" then return nil,Tr("Invalid entry.") end
     local out,err=A.Location(value);if not out then return nil,err end
-    if not A.Text(value.name,160) then return nil,"A name is required (up to 160 bytes; plain text only)." end
+    if not A.Text(value.name,160) then return nil,Tr("A name is required (up to 160 bytes; plain text only).") end
     out.name=value.name
     for _,field in ipairs({"notes","access","interior"}) do
-        if not A.Text(value[field] or "",field=="interior" and 160 or 8000,true) then return nil,"Notes must be plain text, within their length limit." end
+        if not A.Text(value[field] or "",field=="interior" and 160 or 8000,true) then return nil,Tr("Notes must be plain text, within their length limit.") end
         out[field]=value[field] or ""
     end
     out.related=ids(value.related or {});out.references=refs(value.references or {})
-    if not out.related or not out.references then return nil,"Too many or invalid connections (maximum 100)." end
+    if not out.related or not out.references then return nil,Tr("Too many or invalid connections (maximum 100).") end
     if expedition then
         out.zones={}
-        if not A.Array(value.zones or {},64) then return nil,"Invalid expedition zones (maximum 64)." end
+        if not A.Array(value.zones or {},64) then return nil,Tr("Invalid expedition zones (maximum 64).") end
         for _,zone in ipairs(value.zones or {}) do
             local z,e=A.Location(zone);if not z then return nil,e end
             out.zones[#out.zones+1]={mapID=z.mapID,zone=z.zone}
         end
     else
-        if not A.category[value.category] then return nil,"Choose a category." end
+        if not A.category[value.category] then return nil,Tr("Choose a category.") end
         out.category=value.category;out.explored=value.explored==true
-        if value.interiorMapID~=nil and not A.Integer(value.interiorMapID,1,2147483647) then return nil,"Invalid interior map ID." end
+        if value.interiorMapID~=nil and not A.Integer(value.interiorMapID,1,2147483647) then return nil,Tr("Invalid interior map ID.") end
         out.interiorMapID=value.interiorMapID;out.stops={}
-        if not A.Array(value.stops or {},A.MAX_STOPS) then return nil,"Routes allow up to 100 stops." end
+        if not A.Array(value.stops or {},A.MAX_STOPS) then return nil,Tr("Routes allow up to 100 stops.") end
         for _,s in ipairs(value.stops or {}) do
             local stop,e=A.Stop(s);if not stop then return nil,e end;out.stops[#out.stops+1]=stop
         end
         local p=value.provenance or {kind="recorded",source="Personal record"}
-        if type(p)~="table" or (p.kind~="recorded" and p.kind~="reported") or not A.Text(p.source,160) then return nil,"Invalid knowledge source." end
+        if type(p)~="table" or (p.kind~="recorded" and p.kind~="reported") or not A.Text(p.source,160) then return nil,Tr("Invalid knowledge source.") end
         out.provenance={kind=p.kind,source=p.source}
     end
     return out
@@ -168,7 +169,7 @@ function ns.CreateAtlasJournal(saved)
     local j={saved=saved,records=writable and saved.records or {},expeditions=writable and saved.expeditions or {},
         state=writable and saved.settings or {layers={}},readOnly=not writable,revision=0}
     function j:StorageStatus(checkpoint)
-        if self.readOnly then return 'Archive: read-only','Saved data is unsupported; archive usage is unavailable. Original data is preserved.' end
+        if self.readOnly then return Tr('Archive: read-only'),Tr('Saved data is unsupported; archive usage is unavailable. Original data is preserved.') end
         checkpoint=checkpoint or function() end
         local active={}
         local function size(value,depth)
@@ -187,7 +188,7 @@ function ns.CreateAtlasJournal(saved)
             active[value]=nil;return bytes
         end
         local bytes=size(self.saved,0)
-        if not bytes then return 'Archive: usage unavailable','The Atlas store contains data that cannot be estimated. Original data is preserved.' end
+        if not bytes then return Tr('Archive: usage unavailable'),Tr('The Atlas store contains data that cannot be estimated. Original data is preserved.') end
         local surveys,crossings,pointBytes=0,0,0
         for _,rows in pairs(self.saved.subzones or {}) do
             if type(rows)=='table' then for key,row in pairs(rows) do
@@ -212,8 +213,8 @@ function ns.CreateAtlasJournal(saved)
                 end end
             end
         end
-        return string.format('Archive: ~%.2f MiB',bytes/1048576),
-            string.format('%d estimated saved-data bytes\n%d survey points • %d crossing points\n%d estimated point bytes • %.0f bytes per point on average\n%d compact coverage positions • %d estimated coverage bytes\nIncludes the active Atlas store: discoveries, expeditions, sub-zone samples, coverage, weather, references and settings. Excludes separate backups and inactive character stores. Estimated Lua formatting; actual SavedVariables file size and memory usage differ. Updates while this page is open.',bytes,surveys,crossings,pointBytes,count>0 and pointBytes/count or 0,coverageCount,coverageBytes)
+        return string.format(Tr('Archive: ~%.2f MiB'),bytes/1048576),
+            string.format(Tr('%d estimated saved-data bytes\n%d survey points • %d crossing points\n%d estimated point bytes • %.0f bytes per point on average\n%d compact coverage positions • %d estimated coverage bytes\nIncludes the active Atlas store: discoveries, expeditions, sub-zone samples, coverage, weather, references and settings. Excludes separate backups and inactive character stores. Estimated Lua formatting; actual SavedVariables file size and memory usage differ. Updates while this page is open.'),bytes,surveys,crossings,pointBytes,count>0 and pointBytes/count or 0,coverageCount,coverageBytes)
     end
     function j:ObserveWeather()
         if ns.IsFieldbookSectionEnabled and not ns.IsFieldbookSectionEnabled("atlas") then return end
@@ -237,7 +238,7 @@ function ns.CreateAtlasJournal(saved)
                 if A.Integer(zone[kind],0,9999999999) then labels[#labels+1]=A.weatherTypes[kind] end
             end
         end
-        return #labels>0 and table.concat(labels,", ") or "No weather observed yet."
+        return #labels>0 and table.concat(labels,", ") or Tr("No weather observed yet.")
     end
     function j:Get(id,expedition)
         if not A.Text(id,64) then return end
@@ -252,12 +253,12 @@ function ns.CreateAtlasJournal(saved)
         return out -- Callers always receive detached data, including adapters/UI.
     end
     function j:Save(value,id,expedition)
-        if self.readOnly then return nil,"This Atlas schema is newer than this addon; data was left untouched." end
+        if self.readOnly then return nil,Tr("This Atlas schema is newer than this addon; data was left untouched.") end
         local out,err=normalize(value,expedition);if not out then return nil,err end
         local store=expedition and self.expeditions or self.records
-        if id and not store[id] then return nil,"The entry no longer exists." end
+        if id and not store[id] then return nil,Tr("The entry no longer exists.") end
         if not id then
-            if A.Count(store)>=(expedition and A.MAX_EXPEDITIONS or A.MAX_RECORDS) then return nil,"Journal capacity reached." end
+            if A.Count(store)>=(expedition and A.MAX_EXPEDITIONS or A.MAX_RECORDS) then return nil,Tr("Journal capacity reached.") end
             repeat
                 saved.nextID=(A.Integer(saved.nextID,0,999999999) and saved.nextID or 0)+1
                 id=(expedition and "e" or "p")..saved.nextID
@@ -290,7 +291,7 @@ function ns.CreateAtlasJournal(saved)
         if stop.recordID then
             local entry=self:Get(stop.recordID)
             if entry then return entry end
-            return {name=(stop.name or stop.recordID).." (missing)",missing=true}
+            return {name=(stop.name or stop.recordID)..Tr(" (missing)"),missing=true}
         end
         return A.Copy(stop)
     end
@@ -306,7 +307,8 @@ function ns.CreateAtlasJournal(saved)
         for id in pairs(expedition and self.expeditions or self.records) do
             local e=self:Get(id,expedition)
             if e then
-                local hay=e.name.." "..(A.category[e.category] and A.category[e.category].label or "Expedition").." "..e.zone.." "..e.subzone.." "..e.notes.." "..e.access.." "..e.interior
+                local categoryLabel=A.category[e.category] and A.category[e.category].label or "Expedition"
+                local hay=e.name.." "..categoryLabel.." "..ns.Tr(categoryLabel).." "..e.zone.." "..e.subzone.." "..e.notes.." "..e.access.." "..e.interior
                 for _,z in ipairs(e.zones or {}) do hay=hay.." "..z.zone end
                 if (all or expedition or self:InZone(e,mapID)) and hay:lower():find(query,1,true) then rows[#rows+1]=e end
             end

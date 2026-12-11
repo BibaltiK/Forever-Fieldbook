@@ -101,7 +101,7 @@ class FieldbookTabsTests(unittest.TestCase):
             assert(event.timestamp and event.details.kind=='lore-recorded' and event.details.loreID==e.id)
             lore.journal:Update(e.id,{notes='Changed'});assert(#chat==1 and #entries==before+1)
             local currentMessage="Lorekeeper's Chronicle recorded: Old tower (Landmark)."
-            event.message='Lore recorded: Old tower (Landmark).'
+            event.message='Lore recorded: Old tower (Landmark).';event.template=nil;event.args=nil
             shell:ShowSection('lore');local root=shell:GetFrame()
             assert(root.eventLogButton:IsShown() and root.eventLogButton.enabled)
             root.eventLogButton.scripts.OnClick()

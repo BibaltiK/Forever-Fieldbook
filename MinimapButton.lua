@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr = ns.Tr
 local minimap = {}
 ns.MinimapButton = minimap
 local db, button, controller
@@ -7,8 +8,8 @@ local function tooltip()
     if not GameTooltip then return end
     GameTooltip:SetOwner(button,"ANCHOR_LEFT")
     GameTooltip:SetText("Forever Fieldbook")
-    GameTooltip:AddLine("Click to open or close the journal.",1,1,1)
-    GameTooltip:AddLine(db.minimapButtonLocked and "Locked. Shift-click to unlock." or "Drag around the minimap. Shift-click to lock.",1,0.82,0.14)
+    GameTooltip:AddLine(Tr("Click to open or close the journal."),1,1,1)
+    GameTooltip:AddLine(db.minimapButtonLocked and Tr("Locked. Shift-click to unlock.") or Tr("Drag around the minimap. Shift-click to lock."),1,0.82,0.14)
     GameTooltip:Show()
 end
 function minimap:UpdatePosition()

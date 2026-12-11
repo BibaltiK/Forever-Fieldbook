@@ -56,7 +56,7 @@ def read_lua(name, encoding='utf-8'):
     return lua_path(name).read_text(encoding=encoding)
 
 
-SHARED_CORE = ('Util.lua', 'Identity.lua', 'Modules.lua')
+SHARED_CORE = ('Locale.lua', 'Util.lua', 'Identity.lua', 'Modules.lua')
 
 
 def load_shared_core(lua, addon='ForeverFieldbook'):

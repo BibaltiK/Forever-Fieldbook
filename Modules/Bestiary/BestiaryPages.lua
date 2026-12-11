@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr = ns.Tr
 
 -- Bestiary settings and help content; shared page frames live in FieldbookShell.
 function ns.CreateBestiaryPages(journal,shell,book)
@@ -6,7 +7,7 @@ function ns.CreateBestiaryPages(journal,shell,book)
     local label,button=ui.Label,ui.Button
     local function createBookPage(...) return shell:CreatePage(...) end
     local function showBookPage(page) shell:ShowPage(page) end
-    local eventLog,eventBody=createBookPage("ForeverFieldbookEventLog","Event log",65)
+    local eventLog,eventBody=createBookPage("ForeverFieldbookEventLog",Tr("Event log"),65)
     book.eventLog=eventLog
     local eventPage=0
     local eventText=label(eventBody,"",30,0,530,"GameFontHighlightSmall")
@@ -23,17 +24,17 @@ function ns.CreateBestiaryPages(journal,shell,book)
         local lines={}
         for index=#entries-eventPage*50,math.max(1,#entries-eventPage*50-49),-1 do
             local entry=entries[index]
-            local stamp=entry.timestamp and date and date("%Y-%m-%d %H:%M:%S",entry.timestamp) or "Unknown time"
-            local message=entry.message
+            local stamp=entry.timestamp and date and date("%Y-%m-%d %H:%M:%S",entry.timestamp) or Tr("Unknown time")
+            local message=ns.TrEvent(entry)
             local legacy=type(entry.details)=="table" and legacySectionLabels[entry.details.kind]
             local section=legacy and shell.sections[legacy.section]
             -- Update old section labels for display without rewriting saved events or entry names.
             if section and message:sub(1,#legacy.prefix)==legacy.prefix then
-                message=section.definition.title.." recorded: "..message:sub(#legacy.prefix+1)
+                message=string.format(Tr("%s recorded: %s"),Tr(section.definition.title),message:sub(#legacy.prefix+1))
             end
             lines[#lines+1]="|cff999999"..stamp.."|r\n"..message
         end
-        eventText:SetText(#lines>0 and table.concat(lines,"\n\n") or "No events recorded yet. Events are saved even when chat messages are disabled.")
+        eventText:SetText(#lines>0 and table.concat(lines,"\n\n") or Tr("No events recorded yet. Events are saved even when chat messages are disabled."))
         local contentHeight=math.max(1,eventText:GetStringHeight()+20)
         local height=math.max(200,math.min(767,eventLog.contentTop+contentHeight+65))
         local resized=eventLog:GetHeight()~=height
@@ -46,12 +47,12 @@ function ns.CreateBestiaryPages(journal,shell,book)
         if bar and type(bar)~="function" then bar:SetShown(range>0) end
         eventLog.scroll:EnableMouseWheel(range>0)
         if resized and eventLog:IsShown() and ns.WindowPositions then ns.WindowPositions:AvoidWindowOverlap(eventLog) end
-        eventStatus:SetText(#entries.." events"..(#entries>50 and (" · Page "..(eventPage+1).." / "..math.ceil(#entries/50)) or ""))
+        eventStatus:SetText(#entries>50 and string.format(Tr("%d events · Page %d / %d"),#entries,eventPage+1,math.ceil(#entries/50)) or string.format(Tr("%d events"),#entries))
         newer:SetShown(#entries>50);older:SetShown(#entries>50)
         newer:SetEnabled(eventPage>0);older:SetEnabled((eventPage+1)*50<#entries)
     end
-    newer=button(eventLog,"Newer",30,-722,100,function() eventPage=eventPage-1;eventLog.scroll:SetVerticalScroll(0);refreshEventLog() end)
-    older=button(eventLog,"Older",140,-722,100,function() eventPage=eventPage+1;eventLog.scroll:SetVerticalScroll(0);refreshEventLog() end)
+    newer=button(eventLog,Tr("Newer"),30,-722,100,function() eventPage=eventPage-1;eventLog.scroll:SetVerticalScroll(0);refreshEventLog() end)
+    older=button(eventLog,Tr("Older"),140,-722,100,function() eventPage=eventPage+1;eventLog.scroll:SetVerticalScroll(0);refreshEventLog() end)
     newer:ClearAllPoints();newer:SetPoint("BOTTOMLEFT",30,21)
     older:ClearAllPoints();older:SetPoint("BOTTOMLEFT",140,21)
     eventStatus:ClearAllPoints();eventStatus:SetPoint("BOTTOMRIGHT",-35,28)
@@ -59,29 +60,29 @@ function ns.CreateBestiaryPages(journal,shell,book)
     eventLog:SetScript("OnShow",refreshEventLog)
     journal:SetEventLogChangedCallback(function() if eventLog:IsShown() then refreshEventLog() end end)
     eventLog:Hide()
-    local help,helpBody=createBookPage("ForeverFieldbookHelp","AZEROTH FIELDBOOK REWORK - HELP",24)
-    local helpInstructions=label(helpBody,"|cffffd1001. Encounter|r\nBuild a creature journal by targeting or mousing over attackable NPCs. Readable names, creature types and levels are recorded automatically. Clicking a creature adds its entry even when Location is suppressed. Automatic locations require a positive range check within 40 yards and agreement among all 25 map samples within 42 yards. Where outdoor maps overlap, the live zone name must confirm your player map. A newly recorded zone announces New Location Observed once per creature. Observations in saved zones stay silent, including after reload. Location capture checks at most once per second per creature and needs about 10 yards of movement after an accepted capture. Kills count toward credit and rewards without recording locations. A skull means the level is unknown. While flying, including flight paths, target a creature or use the mouseover-open keybinding to record it; passive hovering does not count.\n\n|cffffd100Dungeons and raids|r\nIn instances such as Hall of Thanes, the game may hide creature identity, so selecting or hovering over a creature may not add it. A later readable target or mouseover observation can create the entry. Retained damage-meter records can add abilities to an existing entry, but cannot create or restore one. Use /fieldbook scan outside combat to retry ability imports; details the game still hides cannot be recorded.\n\n|cffffd1002. Record|r\nCasts with readable spell IDs are automatically confirmed with a cyan [A]; readable buffs are recorded outside combat. A matching player aura can identify the creature that caused a debuff or control effect and record its ability with [A]. Player-controlled and unidentified casters are ignored. Cast, buff and debuff rows also have portraits for manual assignment. Hover to check the captured creature; buffs identify the recipient. Portraits keep their captured creature when targets change. Unlock its entry before assigning; restricted IDs require manual entry. Change this under Options > Ability recording. The Bestiary records Flees at low health when a creature tries to flee and Calls allies when it calls for help or reinforcements, even as part of a longer emote. The “becomes enraged!” emote marks Enrages. A verified Enrage cast or buff (spell ID 8599) records both the ability and the trait. Combat Log > Live feed shows Blizzard's filtered combat messages and additional effects on you, even with the book closed and file logging off. Hover a spell for its tooltip and the targets at the time. A name-only tooltip is a possible match. Click a readable saved spell to review it in the ability editor. Other ability observations may remain pending for your review. Add missing abilities and damage observations manually; use your own measurements for damage ranges.\n\n|cffffd1003. Review|r\nSelect a creature to review abilities, defenses, behaviour and Notes. Confirm accurate abilities, reject doubtful ones or remove unwanted records. Optional Show expected immunities in Options starts off: [Type] labels are expectations, not observed or shareable immunity marks.\n\nOpen Locations and switch between Tracking: Kills and Tracking: Observations. Violet preserves historical kill positions; cyan shows where you stood during qualified nearby observations. New observations add the zone and observer position, including while locked. Hover zone names to see retained historical subzones. Approximate historical markers are not exact creature positions.\n\n|cffffd1004. Lock Entry|r\nUse Lock this entry to protect manual edits and the saved basic information; Unlock this entry resumes editing. Locked creatures stop adding casts, channels and reliably attributed buff/debuff observations to Last observed spell IDs, even when spell IDs are restricted. Buffs use the identified recipient; debuffs use the verified caster, never an unverified target. Their unpinned rows clear; pinned casts remain. Unlock to resume observations. A locked target shows a red Suppressed target hint when the window is visible. With Auto-fade enabled, the hint does not reveal an empty window. Locking does not stop kill credit or fresh automatic abilities and behaviours. Some basic facts, such as disposition and previously unknown levels, can still update. Notes remain editable.\n\nEnable all AFB tooltips in Options starts on and controls creature facts and spell IDs. Spell observation and ID feedback in chat starts off, separately from discovery announcements.\n\nConfirmed abilities can appear in creature tooltips. Use each ability's checkbox to choose which ones appear, even while locked. Hold Ctrl over a creature for available spell descriptions.\n\n|cffffd1005. Browse|r\nNarrow the index with creature-type filters, search and sorting. Index shows or hides the A-Z filters. The Next Bestiary entry and Previous Bestiary entry keybindings follow the filtered list while the Bestiary is open and no text field has focus.\n\nOptions > Data has an individual account-wide toggle for each of the seven supported journals. Uncheck a journal to use this character's separate data; changes apply after /reload. Annals always stays character-specific. Existing character journals import once into the account journals. Later changes in the two scopes stay separate.\n\n|cffffd1006. Share|r\nOutside combat, use Share to offer one creature's information to a named player using the same addon version. Select the traits to include and review the cost before Send. Received traits appear as unverified Rumours with the sender's name. Open Rumours, then use the green tick to verify a claim or x to reject it. Unlock the entry before verifying. Beast Lore is shared separately as a free, read-only client observation with sender attribution.\n\nThe book shows knowledge earned; Share shows what remains available after spending and reservations. If delivery is uncertain, knowledge stays spent. Reopen Share and use Retry for the same report without another charge, up to three times within 24 hours.",35,0,535)
+    local help,helpBody=createBookPage("ForeverFieldbookHelp",Tr("AZEROTH FIELDBOOK REWORK - HELP"),24)
+    local helpInstructions=label(helpBody,Tr("|cffffd1001. Encounter|r\nBuild a creature journal by targeting or mousing over attackable NPCs. Readable names, creature types and levels are recorded automatically. Clicking a creature adds its entry even when Location is suppressed. Automatic locations require a positive range check within 40 yards and agreement among all 25 map samples within 42 yards. Where outdoor maps overlap, the live zone name must confirm your player map. A newly recorded zone announces New Location Observed once per creature. Observations in saved zones stay silent, including after reload. Location capture checks at most once per second per creature and needs about 10 yards of movement after an accepted capture. Kills count toward credit and rewards without recording locations. A skull means the level is unknown. While flying, including flight paths, target a creature or use the mouseover-open keybinding to record it; passive hovering does not count.\n\n|cffffd100Dungeons and raids|r\nIn instances such as Hall of Thanes, the game may hide creature identity, so selecting or hovering over a creature may not add it. A later readable target or mouseover observation can create the entry. Retained damage-meter records can add abilities to an existing entry, but cannot create or restore one. Use /fieldbook scan outside combat to retry ability imports; details the game still hides cannot be recorded.\n\n|cffffd1002. Record|r\nCasts with readable spell IDs are automatically confirmed with a cyan [A]; readable buffs are recorded outside combat. A matching player aura can identify the creature that caused a debuff or control effect and record its ability with [A]. Player-controlled and unidentified casters are ignored. Cast, buff and debuff rows also have portraits for manual assignment. Hover to check the captured creature; buffs identify the recipient. Portraits keep their captured creature when targets change. Unlock its entry before assigning; restricted IDs require manual entry. Change this under Options > Ability recording. The Bestiary records Flees at low health when a creature tries to flee and Calls allies when it calls for help or reinforcements, even as part of a longer emote. The “becomes enraged!” emote marks Enrages. A verified Enrage cast or buff (spell ID 8599) records both the ability and the trait. Combat Log > Live feed shows Blizzard's filtered combat messages and additional effects on you, even with the book closed and file logging off. Hover a spell for its tooltip and the targets at the time. A name-only tooltip is a possible match. Click a readable saved spell to review it in the ability editor. Other ability observations may remain pending for your review. Add missing abilities and damage observations manually; use your own measurements for damage ranges.\n\n|cffffd1003. Review|r\nSelect a creature to review abilities, defenses, behaviour and Notes. Confirm accurate abilities, reject doubtful ones or remove unwanted records. Optional Show expected immunities in Options starts off: [Type] labels are expectations, not observed or shareable immunity marks.\n\nOpen Locations and switch between Tracking: Kills and Tracking: Observations. Violet preserves historical kill positions; cyan shows where you stood during qualified nearby observations. New observations add the zone and observer position, including while locked. Hover zone names to see retained historical subzones. Approximate historical markers are not exact creature positions.\n\n|cffffd1004. Lock Entry|r\nUse Lock this entry to protect manual edits and the saved basic information; Unlock this entry resumes editing. Locked creatures stop adding casts, channels and reliably attributed buff/debuff observations to Last observed spell IDs, even when spell IDs are restricted. Buffs use the identified recipient; debuffs use the verified caster, never an unverified target. Their unpinned rows clear; pinned casts remain. Unlock to resume observations. A locked target shows a red Suppressed target hint when the window is visible. With Auto-fade enabled, the hint does not reveal an empty window. Locking does not stop kill credit or fresh automatic abilities and behaviours. Some basic facts, such as disposition and previously unknown levels, can still update. Notes remain editable.\n\nEnable all AFB tooltips in Options starts on and controls creature facts and spell IDs. Spell observation and ID feedback in chat starts off, separately from discovery announcements.\n\nConfirmed abilities can appear in creature tooltips. Use each ability's checkbox to choose which ones appear, even while locked. Hold Ctrl over a creature for available spell descriptions.\n\n|cffffd1005. Browse|r\nNarrow the index with creature-type filters, search and sorting. Index shows or hides the A-Z filters. The Next Bestiary entry and Previous Bestiary entry keybindings follow the filtered list while the Bestiary is open and no text field has focus.\n\nOptions > Data has an individual account-wide toggle for each of the seven supported journals. Uncheck a journal to use this character's separate data; changes apply after /reload. Annals always stays character-specific. Existing character journals import once into the account journals. Later changes in the two scopes stay separate.\n\n|cffffd1006. Share|r\nOutside combat, use Share to offer one creature's information to a named player using the same addon version. Select the traits to include and review the cost before Send. Received traits appear as unverified Rumours with the sender's name. Open Rumours, then use the green tick to verify a claim or x to reject it. Unlock the entry before verifying. Beast Lore is shared separately as a free, read-only client observation with sender attribution.\n\nThe book shows knowledge earned; Share shows what remains available after spending and reservations. If delivery is uncertain, knowledge stays spent. Reopen Share and use Retry for the same report without another charge, up to three times within 24 hours."),35,0,535)
     local pointsBlock=CreateFrame("Frame",nil,helpBody,"BackdropTemplate")
     pointsBlock:SetPoint("TOPLEFT",helpInstructions,"BOTTOMLEFT",0,-18)
     pointsBlock:SetWidth(535)
     pointsBlock:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=12,insets={left=3,right=3,top=3,bottom=3}})
     pointsBlock:SetBackdropColor(0.12,0.08,0.03,0.35)
     pointsBlock:SetBackdropBorderColor(0.55,0.40,0.20,1)
-    pointsBlock.title=label(pointsBlock,"Knowledge",14,-14,507,"GameFontNormalLarge")
+    pointsBlock.title=label(pointsBlock,Tr("Knowledge"),14,-14,507,"GameFontNormalLarge")
     pointsBlock.title:SetTextColor(1,0.82,0.14)
-    pointsBlock.awardHeading=label(pointsBlock,"Earning knowledge",14,0,507,"GameFontNormal")
+    pointsBlock.awardHeading=label(pointsBlock,Tr("Earning knowledge"),14,0,507,"GameFontNormal")
     pointsBlock.awardHeading:SetTextColor(1,0.82,0.14)
-    pointsBlock.awards=label(pointsBlock,"+1 for first kill\n+1 for silver star (25 kills)\n+2 for gold star (50 kills)\n+3 for crown (100 kills)\n\nElite: 1.5x each award. Rare and Rare Elite: 2x, without stacking. Round each award down to a whole point.\n\nQualifying kills earn knowledge even at an unknown/skull level. Discovery, locations, levels and received reports earn none. Each milestone pays once per creature; deleting an entry does not reset its credit.",14,0,507,"GameFontHighlightSmall")
-    pointsBlock.spendHeading=label(pointsBlock,"Sharing knowledge",14,0,507,"GameFontNormal")
+    pointsBlock.awards=label(pointsBlock,Tr("+1 for first kill\n+1 for silver star (25 kills)\n+2 for gold star (50 kills)\n+3 for crown (100 kills)\n\nElite: 1.5x each award. Rare and Rare Elite: 2x, without stacking. Round each award down to a whole point.\n\nQualifying kills earn knowledge even at an unknown/skull level. Discovery, locations, levels and received reports earn none. Each milestone pays once per creature; deleting an entry does not reset its credit."),14,0,507,"GameFontHighlightSmall")
+    pointsBlock.spendHeading=label(pointsBlock,Tr("Sharing knowledge"),14,0,507,"GameFontNormal")
     pointsBlock.spendHeading:SetTextColor(1,0.82,0.14)
-    pointsBlock.spending=label(pointsBlock,"1 knowledge for basic information; free if the recipient already knows it.\n1 knowledge per selected rumour.\n\nRemove known basics from the cost, then multiply the total by 1.5 for Elite or 2 for Rare and Rare Elite and round down. Beast Lore reports are free.\n\nSend reserves the maximum cost; acceptance spends the final cost. Declines and cancellation before spending are free. Receiving information is free."..
-        "\n\nChoose Compare in the Bestiary, or right-click a friendly player's target portrait and choose Compare Bestiaries. After they accept the invitation, check what you want to send and receive. Select a creature name for its facts and price. Both players review the costs before the exchange begins.",14,0,507,"GameFontHighlightSmall")
+    pointsBlock.spending=label(pointsBlock,Tr("1 knowledge for basic information; free if the recipient already knows it.\n1 knowledge per selected rumour.\n\nRemove known basics from the cost, then multiply the total by 1.5 for Elite or 2 for Rare and Rare Elite and round down. Beast Lore reports are free.\n\nSend reserves the maximum cost; acceptance spends the final cost. Declines and cancellation before spending are free. Receiving information is free.")..
+        Tr("\n\nChoose Compare in the Bestiary, or right-click a friendly player's target portrait and choose Compare Bestiaries. After they accept the invitation, check what you want to send and receive. Select a creature name for its facts and price. Both players review the costs before the exchange begins."),14,0,507,"GameFontHighlightSmall")
     help.pointsBlock=pointsBlock
     local helpDetails=CreateFrame("Frame",nil,helpBody)
     helpDetails:SetPoint("TOPLEFT",pointsBlock,"BOTTOMLEFT",-35,-18)
     helpDetails:SetWidth(570)
-    label(helpDetails,"|cffffd100ABOUT|r",35,0,120,"GameFontNormal")
-    local about=label(helpDetails,"Created by |cff40c7ebSpinkler|r\nSPECIAL THANKS to |cfff48cbaErna|r, |cffaad372Labrick|r, and |cffff7c0aRhysdogg|r for beta testing\n\nDeveloped with AI-assisted coding tools.\nDesign, direction, testing and final development decisions by the author.",35,-22,535,"GameFontHighlightSmall")
+    label(helpDetails,Tr("|cffffd100ABOUT|r"),35,0,120,"GameFontNormal")
+    local about=label(helpDetails,Tr("Created by |cff40c7ebSpinkler|r\nSPECIAL THANKS to |cfff48cbaErna|r, |cffaad372Labrick|r, and |cffff7c0aRhysdogg|r for beta testing\n\nDeveloped with AI-assisted coding tools.\nDesign, direction, testing and final development decisions by the author."),35,-22,535,"GameFontHighlightSmall")
     help:SetScript("OnShow",function(self)
         local pointsHeight=14
         for i,text in ipairs({pointsBlock.title,pointsBlock.awardHeading,pointsBlock.awards,pointsBlock.spendHeading,pointsBlock.spending}) do
@@ -96,7 +97,7 @@ function ns.CreateBestiaryPages(journal,shell,book)
         showBookPage(self)
     end)
     help:Hide(); book.help=help
-    local options,body=createBookPage("ForeverFieldbookOptions","AZEROTH FIELDBOOK REWORK - OPTIONS",65)
+    local options,body=createBookPage("ForeverFieldbookOptions",Tr("AZEROTH FIELDBOOK REWORK - OPTIONS"),65)
     options:Hide()
     options.contentTop=80
     options.scroll:ClearAllPoints()
@@ -105,7 +106,7 @@ function ns.CreateBestiaryPages(journal,shell,book)
     options.activeTab="General"
     options.tabs={}
     for index,name in ipairs(shell.options.tabs) do
-        options.tabs[name]=button(options,name,30+(index-1)*174,-40,164,function()
+        options.tabs[name]=button(options,Tr(name),30+(index-1)*174,-40,164,function()
             options.activeTab=name
             options.scroll:SetVerticalScroll(0)
             options:LayoutOptions()
@@ -151,13 +152,13 @@ local function buildOptionsView(model,options,body,category)
         return control
     end
     local function label(text,x,offset,width,font)
-        return place(ui.Label(body,text,x,-offset,width,font or "GameFontHighlightSmall"),x,offset)
+        return place(ui.Label(body,Tr(text),x,-offset,width,font or "GameFontHighlightSmall"),x,offset)
     end
     local function description(text,offset)
         return label(text,35,offset,510)
     end
     local function button(key,text,x,offset,width,action)
-        options[key]=place(ui.Button(body,text,x,-offset,width,function()
+        options[key]=place(ui.Button(body,Tr(text),x,-offset,width,function()
             if not ns.InitializationBlocked then action() end
         end),x,offset)
         return options[key]
@@ -191,8 +192,8 @@ local function buildOptionsView(model,options,body,category)
         control:SetScript("OnEnter",function(self)
             if not GameTooltip then return end
             GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
-            GameTooltip:SetText(title)
-            for _,line in ipairs(lines) do GameTooltip:AddLine(line,1,1,1,true) end
+            GameTooltip:SetText(Tr(title))
+            for _,line in ipairs(lines) do GameTooltip:AddLine(Tr(line),1,1,1,true) end
             GameTooltip:Show()
         end)
         control:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
@@ -239,6 +240,24 @@ local function buildOptionsView(model,options,body,category)
         end
     end)
 
+    section("General","Language",function()
+        local order={"auto","enUS","deDE"}
+        local names={auto="Client language",enUS="English",deDE="Deutsch"}
+        button("languageChoice","Language",30,30,260,changed("language",function()
+            local current,nextChoice=ns.Locale:Choice(),order[1]
+            for index,choice in ipairs(order) do
+                if choice==current then nextChoice=order[index%#order+1];break end
+            end
+            ns.Locale:Set(nextChoice)
+        end))
+        button("languageReload","Apply / reload",300,30,150,function() if ReloadUI then ReloadUI() end end)
+        readers.language=function()
+            options.languageChoice:SetText(ns.Tr("Language")..": "..ns.Tr(names[ns.Locale:Choice()]))
+            options.languageReload:SetEnabled(ns.Locale:NeedsReload())
+        end
+        description("Client language follows the game client. Text without a translation is shown in English. The change applies after reloading the UI.",66)
+    end)
+
     section("General","Chat notifications",function()
         journalCheck("creatureAnnouncement","CreatureAnnouncement","Chat for discoveries, treasure contents and Atlas survey milestones",30,26,460)
         journalCheck("pointAnnouncements","PointAnnouncements","Show a chat message when knowledge is earned",30,58)
@@ -265,7 +284,7 @@ local function buildOptionsView(model,options,body,category)
         local scale=slider("uiScale",30,148,0.5,1.5,0.05)
         local pendingScale
         local function displayScale(value)
-            scaleLabel:SetText("UI scale: "..math.floor(value*100+0.5).."%")
+            scaleLabel:SetText(string.format(Tr("UI scale: %d%%"),math.floor(value*100+0.5)))
             options.uiScaleDecrease:SetEnabled(value>0.5)
             options.uiScaleIncrease:SetEnabled(value<1.5)
         end
@@ -301,7 +320,7 @@ local function buildOptionsView(model,options,body,category)
         readers.textSize=function()
             local value=ns.TextSize and ns.TextSize:Get() or 0
             textSize:SetValue(value)
-            textLabel:SetText("Text size: "..(value==0 and "Default" or string.format("%+d points",value)))
+            textLabel:SetText(string.format(Tr("Text size: %s"),value==0 and Tr("Default") or string.format(Tr("%+d points"),value)))
             options.textSizeReload:SetEnabled(ns.TextSize and ns.TextSize:NeedsReload() or false)
         end
         description("Seven steps (-3 to +3 points). Applies after reloading the UI.",244)
@@ -349,7 +368,7 @@ local function buildOptionsView(model,options,body,category)
         readers.spellIDWindowAlpha=function()
             local value=journal:GetSpellIDWindowOption("spellIDWindowAlpha")
             opacity:SetValue(value)
-            alphaLabel:SetText("Window background opacity: "..math.floor(value*100+0.5).."%")
+            alphaLabel:SetText(string.format(Tr("Window background opacity: %d%%"),math.floor(value*100+0.5)))
         end
         description("Each row expires two minutes after observation unless kept indefinitely. The ID window is display-only. Automatic ability recording below works independently.",234)
     end)
@@ -416,7 +435,7 @@ local function buildOptionsView(model,options,body,category)
         readers.annalsReloadReminder=function()
             local controller=ns.AnnalsController
             local minutes=controller and controller.tracking:GetReloadReminderMinutes() or 60
-            options.annalsReloadReminder:SetText("Reload reminder: "..(minutes==0 and "Off" or minutes.." minutes"))
+            options.annalsReloadReminder:SetText(string.format(Tr("Reload reminder: %s"),minutes==0 and Tr("Off") or string.format(Tr("%d minutes"),minutes)))
         end
         description("Click to cycle Off, 30, 45, 60 or 90 minutes (default: 60). New Annals data triggers reminders after combat. Reloading or logging out normally saves all addon data to disk, including every Fieldbook journal.",190)
         local popup=checkbox("annalsReloadPopup","Show a popup for reload-to-save reminders",30,290,460,function()
@@ -449,12 +468,12 @@ local function buildOptionsView(model,options,body,category)
                 local account=journal:GetAccountWideTracking(key)
                 row:SetChecked(account)
                 local scope
-                if journal:IsTrackingChangePending(key) then scope="Pending reload"
-                elseif key=="bestiary" then scope=journal:IsAccountWideTrackingActive() and "Account-wide" or "Character-specific"
+                if journal:IsTrackingChangePending(key) then scope=Tr("Pending reload")
+                elseif key=="bestiary" then scope=journal:IsAccountWideTrackingActive() and Tr("Account-wide") or Tr("Character-specific")
                 elseif ns.GetActiveStorageScope then scope=ns.GetActiveStorageScope(key) end
-                row.status:SetText(scope or (account and "Account-wide" or "Character-specific"))
+                row.status:SetText(scope or (account and Tr("Account-wide") or Tr("Character-specific")))
             end
-            options.trackingReload:SetText(journal:IsTrackingChangePending() and "Changes apply after /reload." or "Changes apply after reloading the UI.")
+            options.trackingReload:SetText(journal:IsTrackingChangePending() and Tr("Changes apply after /reload.") or Tr("Changes apply after reloading the UI."))
         end
         function options:RefreshStorageScope() self:RefreshValues("storage") end
     end)
@@ -542,7 +561,7 @@ function ns.CreateFieldbookOptions(journal,shell,callbacks)
     end
     if type(StaticPopupDialogs) == "table" then
         StaticPopupDialogs.AZEROTHFIELDBOOK_BESTIARY_RESET_CONFIRM = {
-            text = "Reset the " .. (journal:IsAccountWideTrackingActive() and "account-wide" or "character") .. " Forever Fieldbook Bestiary? This deletes its creature entries, notes, abilities, damage records and sharing knowledge/history, plus this character's settings. Saved backups and the Event log are kept.",
+            text = string.format(Tr("Reset the %s Forever Fieldbook Bestiary? This deletes its creature entries, notes, abilities, damage records and sharing knowledge/history, plus this character's settings. Saved backups and the Event log are kept."),Tr(journal:IsAccountWideTrackingActive() and "account-wide" or "character")),
             button1 = YES, button2 = NO,
             OnAccept = function()
                 if ns.InitializationBlocked then return end
@@ -558,16 +577,16 @@ function ns.CreateFieldbookOptions(journal,shell,callbacks)
         }
         if ns.FieldbookBackups and ns.FieldbookBackups.StageFullReset then
             StaticPopupDialogs.AZEROTHFIELDBOOK_FULL_RESET_REVIEW={
-                text="Reset the entire Fieldbook? This deletes all account-wide journals, this character's journals and settings, and saved backups. Other characters' separate saves remain. Continue to the final confirmation?",
-                button1="Continue",button2=NO,
+                text=Tr("Reset the entire Fieldbook? This deletes all account-wide journals, this character's journals and settings, and saved backups. Other characters' separate saves remain. Continue to the final confirmation?"),
+                button1=Tr("Continue"),button2=NO,
                 OnAccept=function()
                     if not ns.InitializationBlocked then StaticPopup_Show("AZEROTHFIELDBOOK_FULL_RESET_CONFIRM") end
                 end,
                 timeout=0,whileDead=true,hideOnEscape=true,preferredIndex=3,
             }
             StaticPopupDialogs.AZEROTHFIELDBOOK_FULL_RESET_CONFIRM={
-                text="Final confirmation: permanently delete all accessible Fieldbook data, including saved backups, and reload now? This cannot be undone. Other characters' retained journals may import again when they log in.",
-                button1="Delete and reload",button2=NO,
+                text=Tr("Final confirmation: permanently delete all accessible Fieldbook data, including saved backups, and reload now? This cannot be undone. Other characters' retained journals may import again when they log in."),
+                button1=Tr("Delete and reload"),button2=NO,
                 OnAccept=function()
                     if not ns.InitializationBlocked then ns.FieldbookBackups.StageFullReset() end
                 end,

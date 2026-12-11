@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr=ns.Tr
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
 
 function ns.CreateRumoursWindow(journal,onChanged,getAnchors,getOverlay)
@@ -25,21 +26,22 @@ function ns.CreateRumoursWindow(journal,onChanged,getAnchors,getOverlay)
         revision=journal.revision
         nameRevision=ns.PlayerNames and ns.PlayerNames.revision or 0
         local basic=entry and journal:GetBasicInfo(selected)
-        frame.creature:SetText(basic and basic.name or "Select a creature in the Bestiary.")
+        frame.creature:SetText(basic and basic.name or Tr("Select a creature in the Bestiary."))
         frame.instructions:SetText(entry and entry.confirmed
-            and "This entry is locked. Unlock it to verify rumours. You can still reject them."
-            or "Verify a rumour to add it to your journal, or reject it.")
+            and Tr("This entry is locked. Unlock it to verify rumours. You can still reject them.")
+            or Tr("Verify a rumour to add it to your journal, or reject it."))
         local rows={}
         for _,claim in ipairs(journal:GetRumours(selected)) do
-            local text="Unverified: " .. ns.SharingReport.ClaimText(claim) .. "\nReported by " .. playerName(claim.sender)
-            if journal:WasRumourRejected(selected,claim) then text=text .. "\n|cffffb347Previously rejected|r" end
+            local text=string.format(Tr("Unverified: %s\nReported by %s"),ns.SharingReport.ClaimText(claim),playerName(claim.sender))
+            if journal:WasRumourRejected(selected,claim) then text=text .. "\n|cffffb347"..Tr("Previously rejected").."|r" end
             rows[#rows+1]={claim=claim,text=text}
         end
-        if #rows==0 then rows[1]={text="No unverified rumours for this creature."} end
+        if #rows==0 then rows[1]={text=Tr("No unverified rumours for this creature.")} end
         for _,shared in ipairs(entry and entry.sharedReports or {}) do
-            rows[#rows+1]={shared=shared,text="Shared basics from " .. playerName(shared.sender) .. ":\n" .. shared.name .. " — " .. shared.category ..
-                "\nLevels: " .. (shared.levelMin and (shared.levelMin .. "–" .. shared.levelMax) or "unknown") ..
-                "\nLocations: " .. (#shared.locations>0 and table.concat(shared.locations,", ") or "not recorded")}
+            rows[#rows+1]={shared=shared,text=string.format(Tr("Shared basics from %s:\n%s — %s\nLevels: %s\nLocations: %s"),
+                playerName(shared.sender),shared.name,Tr(shared.category),
+                shared.levelMin and (shared.levelMin .. "–" .. shared.levelMax) or Tr("unknown"),
+                #shared.locations>0 and table.concat(shared.locations,", ") or Tr("not recorded"))}
         end
         local function measure(text,font)
             frame.measure:SetFontObject(textFont(font))
@@ -89,8 +91,8 @@ function ns.CreateRumoursWindow(journal,onChanged,getAnchors,getOverlay)
                     if ok and onChanged then onChanged() end
                 end)
                 row.verify:SetScript("OnEnter",function()
-                    tip(row.verify,entry and entry.confirmed and "Unlock this creature before verifying rumours."
-                        or "Verify rumour — add to your journal")
+                    tip(row.verify,entry and entry.confirmed and Tr("Unlock this creature before verifying rumours.")
+                        or Tr("Verify rumour — add to your journal"))
                 end)
                 row.verify:SetScript("OnLeave",hideTip)
                 row.remove=CreateFrame("Button",nil,row,"UIPanelCloseButton")
@@ -98,21 +100,21 @@ function ns.CreateRumoursWindow(journal,onChanged,getAnchors,getOverlay)
                 row.remove:SetScript("OnClick",function()
                     if row.claim and journal:DismissRumour(selected,row.claim) then
                         hideTip()
-                        frame.message:SetText("Rumour rejected. Future reports will show that you rejected it before.")
+                        frame.message:SetText(Tr("Rumour rejected. Future reports will show that you rejected it before."))
                         render()
                         if onChanged then onChanged() end
                     end
                 end)
-                row.remove:SetScript("OnEnter",function() tip(row.remove,"Reject rumour") end)
+                row.remove:SetScript("OnEnter",function() tip(row.remove,Tr("Reject rumour")) end)
                 row.remove:SetScript("OnLeave",hideTip)
                 row:SetScript("OnEnter",function()
                     local source=row.claim or row.shared
                     if not source or not GameTooltip then return end
                     GameTooltip:SetOwner(row,"ANCHOR_RIGHT")
-                    GameTooltip:SetText("Report from " .. playerName(source.sender))
-                    GameTooltip:AddLine("Creature #" .. source.creatureID .. " • " .. source.source)
-                    GameTooltip:AddLine("Report: " .. source.transaction)
-                    GameTooltip:AddLine("Received: " .. (date and date("%Y-%m-%d %H:%M",source.received) or tostring(source.received)))
+                    GameTooltip:SetText(string.format(Tr("Report from %s"),playerName(source.sender)))
+                    GameTooltip:AddLine(string.format(Tr("Creature #%s • %s"),source.creatureID,source.source))
+                    GameTooltip:AddLine(string.format(Tr("Report: %s"),source.transaction))
+                    GameTooltip:AddLine(string.format(Tr("Received: %s"),date and date("%Y-%m-%d %H:%M",source.received) or tostring(source.received)))
                     GameTooltip:Show()
                 end)
                 row:SetScript("OnLeave",hideTip)
@@ -207,7 +209,7 @@ function ns.CreateRumoursWindow(journal,onChanged,getAnchors,getOverlay)
         frame.paper=frame:CreateTexture(nil,"BACKGROUND")
         frame.paper:SetPoint("TOPLEFT",6,-6); frame.paper:SetPoint("BOTTOMRIGHT",-6,6)
         frame.paper:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
-        frame.title=label(frame,"Rumours",18,-18,maxWidth-60,"GameFontNormalLarge")
+        frame.title=label(frame,Tr("Rumours"),18,-18,maxWidth-60,"GameFontNormalLarge")
         frame.measure=frame:CreateFontString(nil,"OVERLAY",textFont("GameFontHighlightSmall"))
         frame.measure:SetWordWrap(false);frame.measure:Hide()
         frame.creature=label(frame,"",18,-48,maxWidth-36,"GameFontNormal")

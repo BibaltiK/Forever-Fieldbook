@@ -27,6 +27,7 @@ db = {bestiary={creatures={[42]={spells={[123]={name='Test Trap'}},names={}}},en
 function check(v,msg) assert(v,msg) end
 ''')
 root = Path(__file__).resolve().parents[1]
+lua.execute(lua_path('Locale.lua').read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
 lua.execute(lua_path('BestiarySpellIDs.lua').read_text(), 'ForeverFieldbook', lua.globals().ns)
 lua.execute(lua_path('BestiaryJournal.lua').read_text(), 'ForeverFieldbook', lua.globals().ns)
 lua.execute(r'''

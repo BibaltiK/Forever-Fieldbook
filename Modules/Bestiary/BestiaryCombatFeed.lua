@@ -1,5 +1,6 @@
 -- Blizzard's filtered sentences and unattributed player effects last for this UI session.
 local _, ns = ...
+local Tr = ns.Tr
 local feed = { entries = {}, first = 1, last = 0, revision = 0 }
 ns.BestiaryCombatFeed = feed
 local limit = 256
@@ -68,15 +69,15 @@ end
 -- Blizzard has one active filter for both chat and COMBAT_LOG_MESSAGE.
 -- Only an explicit player command selects a profile. Login always respects the current one.
 function feed:SelectAllEvents(say)
-    if not active() then say("Enable the Bestiary to use its combat log."); return end
-    if InCombatLockdown() then say("Select the combat log profile outside combat."); return end
+    if not active() then say(Tr("Enable the Bestiary to use its combat log.")); return end
+    if InCombatLockdown() then say(Tr("Select the combat log profile outside combat.")); return end
     self:Listen()
     local config = Blizzard_CombatLog_Filters
     if type(config) ~= "table" or type(config.filters) ~= "table" or not DEFAULT_COMBATLOG_FILTER_TEMPLATE
         or type(Blizzard_CombatLog_GenerateFullEventList) ~= "function"
         or type(Blizzard_CombatLog_GenerateFullFlagList) ~= "function"
         or type(Blizzard_CombatLog_QuickButton_OnClick) ~= "function" then
-        say("Open Blizzard's Combat Log tab, then try /fieldbook log all again.")
+        say(Tr("Open Blizzard's Combat Log tab, then try /fieldbook log all again."))
         return
     end
     local index
@@ -84,7 +85,7 @@ function feed:SelectAllEvents(say)
         if filter.fieldbookAllEvents == true then index = i; break end
     end
     if not index and #config.filters >= (MAX_COMBATLOG_FILTERS or 20) then
-        say("Blizzard's combat log filter list is full. Free a filter slot to add Fieldbook All.")
+        say(Tr("Blizzard's combat log filter list is full. Free a filter slot to add Fieldbook All."))
         return
     end
     if config == Blizzard_CombatLog_Filter_Defaults then
@@ -94,7 +95,7 @@ function feed:SelectAllEvents(say)
     local filter = CopyTable(DEFAULT_COMBATLOG_FILTER_TEMPLATE)
     filter.fieldbookAllEvents = true
     filter.name, filter.quickButtonName = "Fieldbook All", "Fieldbook All"
-    filter.tooltip = "All combat events and units offered by Blizzard, including casts and auras."
+    filter.tooltip = Tr("All combat events and units offered by Blizzard, including casts and auras.")
     filter.settings.hideBuffs, filter.settings.hideDebuffs = false, false
     filter.filters = {
         {eventList=Blizzard_CombatLog_GenerateFullEventList(), sourceFlags=Blizzard_CombatLog_GenerateFullFlagList(true)},
@@ -105,10 +106,10 @@ function feed:SelectAllEvents(say)
     config.filters[index] = filter
     if not pcall(Blizzard_CombatLog_QuickButton_OnClick, index) then
         if previous and config.filters[previous] then pcall(Blizzard_CombatLog_QuickButton_OnClick, previous) end
-        say("Fieldbook All is available in Blizzard's Combat Log. Select it there to apply it.")
+        say(Tr("Fieldbook All is available in Blizzard's Combat Log. Select it there to apply it."))
         return
     end
-    say("Fieldbook All selected for Blizzard's Combat Log and the Bestiary live feed. Switch back with Blizzard's filter buttons.")
+    say(Tr("Fieldbook All selected for Blizzard's Combat Log and the Bestiary live feed. Switch back with Blizzard's filter buttons."))
 end
 
 function feed:Message(message, _, _, _, order)

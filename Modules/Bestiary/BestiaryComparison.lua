@@ -83,7 +83,7 @@ function comparison.EncodeCatalog(entries)
         for _,claim in ipairs(record.claims) do add(claim.kind);add(claim.value);add(claim.spellID or 0) end
         add(record.mark or "")
         if record.mark then add(record.loreLevel);add(record.observed);add(record.personalLore and 1 or 0) end
-        if bytes>comparison.MAX_BYTES then return nil,"This catalogue exceeds the comparison message limit." end
+        if bytes>comparison.MAX_BYTES then return nil,ns.Tr("This catalogue exceeds the comparison message limit.") end
     end
     return table.concat(parts)
 end

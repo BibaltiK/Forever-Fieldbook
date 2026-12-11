@@ -1,4 +1,5 @@
 local addonName, ns = ...
+local Tr = ns.Tr
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
 
 -- Shared window chrome and navigation. Sections own their content and data;
@@ -33,7 +34,7 @@ local function entryCount(parent)
     local count=label(parent,"",37,-88,260,"GameFontHighlightSmall")
     count:SetJustifyH("CENTER")
     count:SetTextColor(0.55,0.58,0.58);count:SetWordWrap(false)
-    function count:SetCounts(total,shown) self:SetText(total.." entries • "..shown.." shown") end
+    function count:SetCounts(total,shown) self:SetText(string.format(Tr("%s entries • %s shown"),total,shown)) end
     return count
 end
 local function sectionTitle(parent,text)
@@ -129,7 +130,7 @@ local function search(parent,x,y,width,limit)
     clear:SetScript("OnEnter",function() glyph:SetTextColor(1,0.4,0.3) end)
     clear:SetScript("OnLeave",function() glyph:SetTextColor(0.95,0.15,0.12) end)
     clear:SetScript("OnClick",function() e:SetText("");e:SetFocus() end)
-    local placeholder=label(e,"Search",0,-5,width-22,"GameFontHighlightSmall")
+    local placeholder=label(e,Tr("Search"),0,-5,width-22,"GameFontHighlightSmall")
     placeholder:SetTextColor(0.55,0.55,0.55);placeholder:SetWordWrap(false)
     -- Consumers must HookScript their filters to preserve placeholder updates.
     e:HookScript("OnTextChanged",function(self) placeholder:SetShown(self:GetText()=="") end)
@@ -220,7 +221,7 @@ local function entryDivider(parent,y,width,colour,thickness)
 end
 
 local function shareButton(parent,action)
-    return button(parent,"Share",42,-672,120,action)
+    return button(parent,Tr("Share"),42,-672,120,action)
 end
 ns.FieldbookUI = {Label=label, SectionTitle=sectionTitle, EntryCount=entryCount, Button=button, ShareButton=shareButton, MenuButton=menuButton, FilterButton=filterButton, DismissOnOutsideClick=dismissOnOutsideClick, StyleMenuArrow=styleMenuArrow, Close=cornerClose, Edit=edit, Search=search, StyleMenuRow=styleMenuRow}
 ns.FieldbookUI.EntryDivider=entryDivider
@@ -309,18 +310,18 @@ function ns.FieldbookUI.DeletePanel(parent,shell,title,typed)
         if ok then p:Hide()
         else
             p.action=nil;p.confirm:SetEnabled(false)
-            describe(err or "Could not delete this entry. Cancel to return to the journal.")
+            describe(err or Tr("Could not delete this entry. Cancel to return to the journal."))
         end
     end
     if typed then
-        p.confirmationHint=label(p,"Type delete to confirm.",14,-354,232,"GameFontHighlightSmall")
+        p.confirmationHint=label(p,Tr("Type delete to confirm."),14,-354,232,"GameFontHighlightSmall")
         p.input=edit(p,19,-380,222,20)
         p.input:SetScript("OnEscapePressed",function() p:Hide() end)
         p.input:SetScript("OnEnterPressed",accept)
         p.input:SetScript("OnTextChanged",function(self) p.confirm:SetEnabled(p.action~=nil and self:GetText()=="delete") end)
     end
-    p.confirm=button(p,"Delete entry",14,-420,232,accept)
-    p.cancel=button(p,"Cancel",14,-528,232,function() p:Hide() end)
+    p.confirm=button(p,Tr("Delete entry"),14,-420,232,accept)
+    p.cancel=button(p,Tr("Cancel"),14,-528,232,function() p:Hide() end)
     p:SetScript("OnHide",function(self)
         self.action=nil
         if self.input then self.input:ClearFocus();self.input:SetText("") end
@@ -417,7 +418,7 @@ function ns.CreateFieldbookShell(settings)
                 tab:SetFillToInterior(true,50)
                 tab.Icon:SetTexture(section.definition.icon or "Interface\\Icons\\INV_Misc_Book_02")
                 if section.definition.buildTabIcon then section.definition.buildTabIcon(tab) end
-                tab.tooltipText=section.definition.title
+                tab.tooltipText=Tr(section.definition.title)
                 tab:SetCustomOnMouseUpHandler(function(_,button,upInside)
                     if button~="LeftButton" or not upInside then return end
                     if self.active==id and book:IsShown() then return end
@@ -630,19 +631,19 @@ function ns.CreateFieldbookShell(settings)
         book.windowTitle:SetWidth(700)
         book.windowTitle:SetWordWrap(false)
         book.windowTitle:SetJustifyH("CENTER"); book.windowTitle:SetTextColor(1.00,0.82,0.14)
-        book.windowTitle:SetText("Forever Fieldbook - v" .. addonVersion())
+        book.windowTitle:SetText(string.format(Tr("Forever Fieldbook - v%s"), addonVersion()))
         book.reloadButton=CreateFrame("Button",nil,book.titleBar,"UIPanelButtonTemplate")
         if ns.TextSize then ns.TextSize:StyleControl(book.reloadButton) end
         book.reloadButton:SetSize(82,24)
-        book.reloadButton:SetText("Reload UI")
+        book.reloadButton:SetText(Tr("Reload UI"))
         -- The native title bar begins at the portrait rim. The fallback starts 59 units farther left.
         book.reloadButton:SetPoint("LEFT",book.titleBar,"LEFT",hasFrameArt and 0 or 59,0)
         book.reloadButton:SetFrameLevel(book.titleIcon:GetFrameLevel()+1)
         book.reloadButton:SetScript("OnEnter",function(self)
             if not GameTooltip then return end
             GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
-            GameTooltip:SetText("Reload UI")
-            GameTooltip:AddLine("Reload your interface to save recent Fieldbook entries and settings to disk.",1,1,1,true)
+            GameTooltip:SetText(Tr("Reload UI"))
+            GameTooltip:AddLine(Tr("Reload your interface to save recent Fieldbook entries and settings to disk."),1,1,1,true)
             GameTooltip:Show()
         end)
         book.reloadButton:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
@@ -691,7 +692,7 @@ function ns.CreateFieldbookShell(settings)
             end
         end
         book.optionsButton:SetScript("OnEnter",function(self)
-            if GameTooltip then GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText("Options"); GameTooltip:Show() end
+            if GameTooltip then GameTooltip:SetOwner(self,"ANCHOR_RIGHT"); GameTooltip:SetText(Tr("Options")); GameTooltip:Show() end
         end)
         book.optionsButton:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
         book.eventLogButton=titleButton(book.optionsButton,function() shell:TogglePage("eventLog") end)
@@ -701,7 +702,7 @@ function ns.CreateFieldbookShell(settings)
             stroke:SetPoint("CENTER",0,4-(line-1)*4)
         end
         book.eventLogButton:SetScript("OnEnter",function(self)
-            if GameTooltip then GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText("Event log");GameTooltip:Show() end
+            if GameTooltip then GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText(Tr("Event log"));GameTooltip:Show() end
         end)
         book.eventLogButton:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
         book:HookScript("OnHide",function()
@@ -932,7 +933,7 @@ function ns.CreateFieldbookShell(settings)
         section.frame=content
         section.definition.build(content,self)
         if section.definition.help and not (section.pages and section.pages.help) then
-            local help,body=self:CreatePage("ForeverFieldbookHelp_"..id,section.definition.title.." - HELP",24)
+            local help,body=self:CreatePage("ForeverFieldbookHelp_"..id,string.format(Tr("%s - HELP"),Tr(section.definition.title)),24)
             help.instructions=label(body,section.definition.help,35,0,535)
             help.instructions:SetWordWrap(true);help.instructions:SetNonSpaceWrap(false)
             help:SetScript("OnShow",function(page)
@@ -981,7 +982,7 @@ function ns.CreateFieldbookShell(settings)
         self.active=id
         if shared and shared.options and shared.options.RefreshStorageScope then shared.options:RefreshStorageScope() end
         book:SetSize(section.width,section.height)
-        book.windowTitle:SetText("Forever Fieldbook - "..section.definition.title.." - v"..addonVersion())
+        book.windowTitle:SetText(string.format(Tr("Forever Fieldbook - %s - v%s"),Tr(section.definition.title),addonVersion()))
         for _,key in ipairs({"help","options","eventLog"}) do
             local available=section.pages~=nil and section.pages[key]~=nil
             if self.sections.bestiary and (key=="options" or (key=="eventLog" and section.definition.sharedEventLog)) then available=true end
@@ -1006,7 +1007,7 @@ function ns.CreateFieldbookShell(settings)
         end
         self.active=nil
         book:SetSize(960,740)
-        book.windowTitle:SetText("Forever Fieldbook - v"..addonVersion())
+        book.windowTitle:SetText(string.format(Tr("Forever Fieldbook - v%s"),addonVersion()))
         book.helpButton:Hide();book.eventLogButton:Hide()
         book.optionsButton:SetEnabled(self.sections.bestiary~=nil)
         book.optionsButton:SetShown(self.sections.bestiary~=nil)

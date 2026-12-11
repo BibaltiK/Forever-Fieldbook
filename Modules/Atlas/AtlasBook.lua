@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr=ns.Tr
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
 local A,U=ns.Atlas,ns.AtlasUI
 local ROW_HEIGHT,LIST_HEIGHT=38,462
@@ -40,8 +41,8 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
         local info=A.Read(C_Map and C_Map.GetMapInfo,id)
         local name=type(info)=="table" and info.name
         if not A.Text(name,160) then name=state.mapID==id and state.zone end
-        if not A.Text(name,160) then name="Map "..id end
-        return A.Safe(name).." has reached 1,024 interior survey points. Recording continues. Consider running Clean Redundant Points."
+        if not A.Text(name,160) then name=Tr("Map ")..id end
+        return string.format(Tr("%s has reached 1,024 interior survey points. Recording continues. Consider running Clean Redundant Points."),A.Safe(name))
     end
     local function showMilestone(id)
         local m=c.main
@@ -55,7 +56,7 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
     journal.subzones.onInteriorMilestone=function(id)
         showMilestone(id)
         if eventJournal and eventJournal:GetCreatureAnnouncement() and DEFAULT_CHAT_FRAME then
-            DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffAFB: Traveller's Atlas:|r "..milestoneText(id))
+            DEFAULT_CHAT_FRAME:AddMessage(Tr("|cff80d0ffAFB: Traveller's Atlas:|r ")..milestoneText(id))
         end
     end
     function c:ListRows()
@@ -110,14 +111,14 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
             state.mapID,state.zone,state.continent=target.mapID,target.zone,nil
         end
         if not target.mapID and not journal:InZone(e,state.mapID) then
-            state.all=true;self:Message("Showing all recorded zones for this unpositioned discovery.")
+            state.all=true;self:Message(Tr("Showing all recorded zones for this unpositioned discovery."))
         end
         -- Pins may select entries outside the current search. Make that clear
         -- and clear only the index query so selection can be seen in both views.
         local rows=self:ListRows();local found
         for i,r in ipairs(rows) do if r.id==id then found=i;break end end
         if not found then
-            if state.query~="" then self:Message("Index search cleared to show the selected discovery.") end
+            if state.query~="" then self:Message(Tr("Index search cleared to show the selected discovery.")) end
             state.query="";self.main.search:SetText("")
             rows=entries:List("",state.mapID,state.all)
             for i,r in ipairs(rows) do if r.id==id then found=i;break end end
@@ -144,13 +145,13 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
                 row.typeCheck=row:CreateTexture(nil,"OVERLAY")
                 row.typeCheck:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
                 row.typeCheck:SetSize(18,18);row.typeCheck:SetPoint("LEFT",12,0);row.typeCheck:Hide()
-                row.secondary=U.Button(p,"Open",738,-121-(i-1)*43,112,function()
+                row.secondary=U.Button(p,Tr("Open"),738,-121-(i-1)*43,112,function()
                     if row.data and p.config.secondary then p.config.secondary(row.data) end
                 end)
                 p.rows[i]=row
             end
-            p.previous=U.Button(p,"Previous",24,-556,110,function() p.offset=math.max(0,p.offset-10);p:Render() end)
-            p.next=U.Button(p,"Next",144,-556,110,function() p.offset=p.offset+10;p:Render() end)
+            p.previous=U.Button(p,Tr("Previous"),24,-556,110,function() p.offset=math.max(0,p.offset-10);p:Render() end)
+            p.next=U.Button(p,Tr("Next"),144,-556,110,function() p.offset=p.offset+10;p:Render() end)
             p.count=U.Label(p,"",275,-562,570,"GameFontHighlightSmall")
             function p:Render()
                 local rows=self.config.rows(self.search:GetText());self.data=rows
@@ -160,14 +161,14 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
                     row.typeCheck:SetShown(data~=nil and data.typeSelected==true)
                     row.secondary:SetShown(data~=nil and self.config.secondary~=nil)
                     if data then
-                        row:SetText(A.Safe((data.checked and "[Linked] " or "")..data.name..(data.detail and "\n"..data.detail or "")))
+                        row:SetText(A.Safe((data.checked and Tr("[Linked] ") or "")..data.name..(data.detail and "\n"..data.detail or "")))
                         row:SetWidth(self.config.secondary and 705 or 826)
-                        row.secondary:SetText(self.config.secondaryLabel or "Open")
+                        row.secondary:SetText(self.config.secondaryLabel or Tr("Open"))
                         if data.typeSelected then U.TypeCheck(row.typeCheck,data.typeKind) end
                     end
                 end
                 self.previous:SetEnabled(self.offset>0);self.next:SetEnabled(self.offset+10<#rows)
-                self.count:SetText(#rows==0 and (self.config.empty or "No matching entries.") or (self.offset+1).."–"..math.min(self.offset+10,#rows).." of "..#rows)
+                self.count:SetText(#rows==0 and (self.config.empty or Tr("No matching entries.")) or string.format(Tr("%d–%d of %d"),self.offset+1,math.min(self.offset+10,#rows),#rows))
             end
             p.search:HookScript("OnTextChanged",function() if p.config then p.offset=0;p:Render() end end)
         end
@@ -178,15 +179,15 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
     end
     function c:PickZone(callback,back,continent)
         local maps=A.MapCatalog(entries)
-        self:Picker({title="Choose a zone",back=back,rows=function(query)
+        self:Picker({title=Tr("Choose a zone"),back=back,rows=function(query)
             local rows={}
             for _,z in ipairs(maps) do
                 if (not continent or z.continent==continent) and (z.zone.." "..z.continent):lower():find(query:lower(),1,true) then
-                    rows[#rows+1]={name=z.zone,detail=z.continent.." • Map "..z.mapID,zone=z}
+                    rows[#rows+1]={name=z.zone,detail=string.format(Tr("%s • Map %s"),z.continent,z.mapID),zone=z}
                 end
             end
             return rows
-        end,pick=function(r) callback(r.zone) end,empty="No maps available. Use Current Zone or enter a map ID in a record."})
+        end,pick=function(r) callback(r.zone) end,empty=Tr("No maps available. Use Current Zone or enter a map ID in a record.")})
     end
     function c:Refresh()
         if not self.main then return end
@@ -210,19 +211,19 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
         if state.mapID and m:IsVisible() and journal.subzones.store[state.mapID] and not journal.subzones.index[state.mapID] then
             journal.subzones:Index(state.mapID,true)
         end
-        m.zone:SetText(state.zone and state.zone~="" and state.zone or "Choose zone")
+        m.zone:SetText(state.zone and state.zone~="" and state.zone or Tr("Choose zone"))
         for i,row in ipairs(m.rows) do
             local data=rows[first+i];row.id=data and data.id;row:SetShown(data~=nil)
             row:ClearAllPoints();row:SetPoint("TOPLEFT",0,-(first+i-1)*ROW_HEIGHT)
             if data then
-                row.name:SetText(A.AutomaticLabel(data.name,data.entrance));row.zone:SetText(A.Safe(data.zone~="" and data.zone or "Unpositioned / unknown zone"))
+                row.name:SetText(A.AutomaticLabel(data.name,data.entrance));row.zone:SetText(A.Safe(data.zone~="" and data.zone or Tr("Unpositioned / unknown zone")))
                 row.icon:SetTexture(categoryInfo(data.category).icon)
                 local selected=data.id==state.selected;row:SetSelected(selected)
                 row.name:SetTextColor(selected and 1 or 0.75,selected and 0.82 or 0.8,selected and 0.14 or 0.8)
             end
         end
         m.empty:SetShown(#rows==0)
-        m.empty:SetText((next(journal.records) or (journal.entrances and next(journal.entrances.records))) and "No matching discoveries.\nTry all zones or clear your search." or "Your atlas starts empty.\n\nChoose Add Discovery to record a place at your current position, or enable entrance discovery as you explore.")
+        m.empty:SetText((next(journal.records) or (journal.entrances and next(journal.entrances.records))) and Tr("No matching discoveries.\nTry all zones or clear your search.") or Tr("Your atlas starts empty.\n\nChoose Add Discovery to record a place at your current position, or enable entrance discovery as you explore."))
         m.count:SetCounts(#entries:List("",nil,true),#rows)
         self:UpdatePositionButton()
         m.subzones:SetChecked(state.showSubzones==true)
@@ -235,31 +236,31 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
         local mapCaption=m.map:Render(state.mapID,state.selected)
         local detail={}
         if e then
-            detail={e.name.." — "..categoryInfo(e.category).label,
-                (e.zone~="" and e.zone or "Unknown zone")..(e.subzone~="" and " / "..e.subzone or "")..(A.Position(e) and string.format(" • %.1f, %.1f",e.x/100,e.y/100) or " • Unpositioned"),
-                "Knowledge: "..e.provenance.kind.." ("..e.provenance.source..") • "..(e.explored and "Explored — your assertion" or "Not marked explored"),
-                "Created "..U.Date(e.created).." • Updated "..U.Date(e.updated)}
-            if e.notes~="" then detail[#detail+1]="Notes: "..e.notes end
-            if e.access~="" then detail[#detail+1]="Access: "..e.access end
-            if e.interior~="" then detail[#detail+1]="Interior label: "..e.interior end
-            if e.interiorMapID then detail[#detail+1]="Interior map: "..e.interiorMapID end
+            detail={string.format("%s — %s",e.name,categoryInfo(e.category).label),
+                (e.zone~="" and e.zone or Tr("Unknown zone"))..(e.subzone~="" and " / "..e.subzone or "")..(A.Position(e) and string.format(" • %.1f, %.1f",e.x/100,e.y/100) or Tr(" • Unpositioned")),
+                string.format(Tr("Knowledge: %s (%s) • %s"),e.provenance.kind,e.provenance.source,e.explored and Tr("Explored — your assertion") or Tr("Not marked explored")),
+                string.format(Tr("Created %s • Updated %s"),U.Date(e.created),U.Date(e.updated))}
+            if e.notes~="" then detail[#detail+1]=string.format(Tr("Notes: %s"),e.notes) end
+            if e.access~="" then detail[#detail+1]=string.format(Tr("Access: %s"),e.access) end
+            if e.interior~="" then detail[#detail+1]=string.format(Tr("Interior label: %s"),e.interior) end
+            if e.interiorMapID then detail[#detail+1]=string.format(Tr("Interior map: %s"),e.interiorMapID) end
             if e.entrance then
                 local evidence=e.evidence
-                detail[#detail+1]=evidence.entries.." entries / "..evidence.exits.." exits • "..evidence.evidence.." • Type: "..e.classification.kind
-                detail[#detail+1]="Exterior map "..evidence.exterior.mapID.." • Interior best map "..evidence.interior.bestMapID..
-                    (evidence.interior.microMapID and " • Micro map "..evidence.interior.microMapID or "")
-                if e.classification.kind=="inferred" then detail[#detail+1]="Suggested by "..(e.classification.field or "name").." keyword: "..(e.classification.keyword or "") end
+                detail[#detail+1]=string.format(Tr("%s entries / %s exits • %s • Type: %s"),evidence.entries,evidence.exits,evidence.evidence,e.classification.kind)
+                detail[#detail+1]=string.format(Tr("Exterior map %s • Interior best map %s"),evidence.exterior.mapID,evidence.interior.bestMapID)..
+                    (evidence.interior.microMapID and string.format(Tr(" • Micro map %s"),evidence.interior.microMapID) or "")
+                if e.classification.kind=="inferred" then detail[#detail+1]=string.format(Tr("Suggested by %s keyword: %s"),e.classification.field or "name",e.classification.keyword or "") end
             end
             if e.category=="route" and not e.entrance then
-                if #e.stops>0 then detail[#detail+1]="From "..journal:ResolveStop(e.stops[1]).name.." to "..journal:ResolveStop(e.stops[#e.stops]).name end
+                if #e.stops>0 then detail[#detail+1]=string.format(Tr("From %s to %s"),journal:ResolveStop(e.stops[1]).name,journal:ResolveStop(e.stops[#e.stops]).name) end
                 for i,s in ipairs(e.stops) do
-                    local p=journal:ResolveStop(s);detail[#detail+1]=i..". "..p.name.." — "..(p.zone or "Unknown zone")..(p.mapID~=state.mapID and " (another map / unresolved)" or "")
+                    local p=journal:ResolveStop(s);detail[#detail+1]=string.format("%d. %s — %s%s",i,p.name,p.zone or Tr("Unknown zone"),p.mapID~=state.mapID and Tr(" (another map / unresolved)") or "")
                 end
             end
-            for _,id in ipairs(e.related) do local r=journal:Get(id);detail[#detail+1]="Related: "..(r and r.name or id.." (missing)") end
-            for _,r in ipairs(e.references) do local target,title=adapters:Resolve(r);detail[#detail+1]=title..": "..target.name..(target.missing and " (unavailable)" or "") end
-            for _,n in ipairs(journal:Associated(e.id)) do detail[#detail+1]="Expedition: "..n.name end
-        else detail={"Select a discovery to read your field notes.","Record entrances deliberately; an interior position is not an outdoor entrance."} end
+            for _,id in ipairs(e.related) do local r=journal:Get(id);detail[#detail+1]=string.format(Tr("Related: %s"),r and r.name or id..Tr(" (missing)")) end
+            for _,r in ipairs(e.references) do local target,title=adapters:Resolve(r);detail[#detail+1]=string.format("%s: %s%s",title,target.name,target.missing and Tr(" (unavailable)") or "") end
+            for _,n in ipairs(journal:Associated(e.id)) do detail[#detail+1]=string.format(Tr("Expedition: %s"),n.name) end
+        else detail={Tr("Select a discovery to read your field notes."),Tr("Record entrances deliberately; an interior position is not an outdoor entrance.")} end
         local formatted={}
         for i,line in ipairs(detail) do
             local label,value=line:match("^([^:]+: )(.*)$")
@@ -281,7 +282,7 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
     function c:UpdatePositionButton()
         local button=self.main.position
         local placing=self.main.map.placing==true
-        button:SetText(placing and "Cancel" or "Map position")
+        button:SetText(placing and Tr("Cancel") or Tr("Map position"))
         button:SetSelected(placing)
         button:SetEnabled(placing or entries:Get(state.selected)~=nil)
     end
@@ -368,36 +369,36 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
         c.compassCornerFade=ns.FieldbookUI.IllustrationCornerFade(content,shell,21)
         local m=CreateFrame("Frame",nil,content);m:SetAllPoints();c.main=m;c.pages.main=m
         local spine=ns.FieldbookUI.PageDivider(m)
-        m.pageTitle=ns.FieldbookUI.SectionTitle(m,"Traveller’s Atlas")
+        m.pageTitle=ns.FieldbookUI.SectionTitle(m,Tr("Traveller’s Atlas"))
         m.search=U.Search(m,70,-110,168,200);m.search:SetText(state.query)
         m.search:HookScript("OnTextChanged",function() state.query=m.search:GetText();state.offset=0;state.indexScroll=0;c:Refresh() end)
         m.listFilter=ns.FieldbookUI.FilterButton(m,244,-110,function(owner)
             if not MenuUtil then return end
             m.search:ClearFocus()
             MenuUtil.CreateContextMenu(owner,function(_,root)
-                local categories=root:CreateButton("Category")
-                categories:CreateRadio("All categories",function() return not state.listCategory end,function() c:SetListFilter(nil,state.listOrigin) end)
+                local categories=root:CreateButton(Tr("Category"))
+                categories:CreateRadio(Tr("All categories"),function() return not state.listCategory end,function() c:SetListFilter(nil,state.listOrigin) end)
                 local choices={};for _,category in ipairs(A.categories) do choices[#choices+1]=category end
                 if journal.entrances then choices[#choices+1]=categoryInfo("entrance") end
                 for _,category in ipairs(choices) do
                     local id=category.id
                     categories:CreateRadio(category.label,function() return state.listCategory==id end,function() c:SetListFilter(id,state.listOrigin) end)
                 end
-                local origin=root:CreateButton("Record source")
-                for _,choice in ipairs({{"All records",false},{"Automatic entrances","automatic"},{"Deliberate records","deliberate"}}) do
+                local origin=root:CreateButton(Tr("Record source"))
+                for _,choice in ipairs({{Tr("All records"),false},{Tr("Automatic entrances"),"automatic"},{Tr("Deliberate records"),"deliberate"}}) do
                     local value=choice[2] or nil
                     origin:CreateRadio(choice[1],function() return state.listOrigin==value end,function() c:SetListFilter(state.listCategory,value) end)
                 end
-                root:CreateButton("Clear list filters",function() c:SetListFilter(nil,nil) end)
+                root:CreateButton(Tr("Clear list filters"),function() c:SetListFilter(nil,nil) end)
             end)
         end)
         m.listFilter.ResetFilters=function() c:SetListFilter(nil,nil) end
-        U.StyleSelection(m.listFilter);U.Tip(m.listFilter,"Filter discoveries by category or record source. Right-click to clear list filters.")
+        U.StyleSelection(m.listFilter);U.Tip(m.listFilter,Tr("Filter discoveries by category or record source. Right-click to clear list filters."))
         m.listSort=U.Button(m,"",270,-110,22,function(owner)
             if not MenuUtil then return end
             m.search:ClearFocus()
             MenuUtil.CreateContextMenu(owner,function(_,root)
-                for _,choice in ipairs({{"Name","name"},{"Zone","zone"},{"Newest first","newest"},{"Oldest first","oldest"}}) do
+                for _,choice in ipairs({{Tr("Name"),"name"},{Tr("Zone"),"zone"},{Tr("Newest first"),"newest"},{Tr("Oldest first"),"oldest"}}) do
                     local value=choice[2]
                     root:CreateRadio(choice[1],function() return (state.listSort or "name")==value end,function() c:SetListSort(value) end)
                 end
@@ -408,8 +409,8 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
             local stroke=m.listSort:CreateTexture(nil,"OVERLAY")
             stroke:SetSize(9-row*2,1);stroke:SetPoint("CENTER",0,2-row);stroke:SetColorTexture(1,0.82,0.14,1)
         end
-        U.Tip(m.listSort,"Sort discoveries by name, zone or first recorded time.")
-        m.scope=U.Button(m,"Current map",42,-140,250,function() state.all=not state.all;state.offset=0;state.indexScroll=0;c:Refresh() end)
+        U.Tip(m.listSort,Tr("Sort discoveries by name, zone or first recorded time."))
+        m.scope=U.Button(m,Tr("Current map"),42,-140,250,function() state.all=not state.all;state.offset=0;state.indexScroll=0;c:Refresh() end)
         U.StyleSelection(m.scope)
         m.count=ns.FieldbookUI.EntryCount(m)
         m.rows={}
@@ -447,26 +448,26 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
         end
         m.empty=U.Label(m,"",50,-194,233,"GameFontHighlight");m.empty:SetWordWrap(true);m.empty:SetSpacing(4)
         -- Center the 580-pixel control rows between the divider and inner right edge.
-        U.Button(m,"Add Discovery",342,-60,140,function() c:OpenEditor(nil,false,A.CurrentLocation()) end)
-        m.expeditions=U.Button(m,"Expeditions",618,-60,116,function() c:Expeditions() end)
+        U.Button(m,Tr("Add Discovery"),342,-60,140,function() c:OpenEditor(nil,false,A.CurrentLocation()) end)
+        m.expeditions=U.Button(m,Tr("Expeditions"),618,-60,116,function() c:Expeditions() end)
         m.expeditions:SetScript("OnEnter",function(self)
             if not GameTooltip then return end
-            GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText("Expeditions")
-            GameTooltip:AddLine("Keep longer journals for your journeys, exploration plans and field notes. Link an expedition to Atlas discoveries to bring related places and notes together.",1,1,1,true)
+            GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText(Tr("Expeditions"))
+            GameTooltip:AddLine(Tr("Keep longer journals for your journeys, exploration plans and field notes. Link an expedition to Atlas discoveries to bring related places and notes together."),1,1,1,true)
             GameTooltip:Show()
         end)
         local function hideExpeditionTooltip() if GameTooltip then GameTooltip:Hide() end end
         m.expeditions:SetScript("OnLeave",hideExpeditionTooltip)
         m.expeditions:HookScript("OnHide",hideExpeditionTooltip)
         m.shareButton=U.ShareButton(m,function() c:Report() end)
-        m.capacity=U.Label(m,"Archive: calculating…",42,-701,250,"GameFontDisableSmall")
+        m.capacity=U.Label(m,Tr("Archive: calculating…"),42,-701,250,"GameFontDisableSmall")
         m.capacity:SetWordWrap(false)
         local storageJob,storageDetail
         local storageElapsed=30
         local function storageTooltip()
             if GameTooltip then
                 GameTooltip:SetOwner(m.capacityHover,'ANCHOR_RIGHT');GameTooltip:SetText(m.capacity:GetText())
-                GameTooltip:AddLine(storageDetail or 'Calculating estimated saved-data size…',1,1,1,true);GameTooltip:Show()
+                GameTooltip:AddLine(storageDetail or Tr('Calculating estimated saved-data size…'),1,1,1,true);GameTooltip:Show()
             end
         end
         local function refreshStorage()
@@ -477,7 +478,7 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
             end,function(ok,result)
                 storageJob=nil
                 if ok then m.capacity:SetText(result.title);storageDetail=result.detail
-                else m.capacity:SetText('Archive: usage unavailable');storageDetail='Could not estimate saved data.' end
+                else m.capacity:SetText(Tr('Archive: usage unavailable'));storageDetail=Tr('Could not estimate saved data.') end
                 if GameTooltip and GameTooltip:IsOwned(m.capacityHover) then storageTooltip() end
             end,m)
         end
@@ -491,23 +492,23 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
             storageElapsed=(storageElapsed or 0)+dt
             if storageElapsed>=30 then storageElapsed=0;refreshStorage() end
         end)
-        m.deleteButton=U.Button(m,"Delete",174,-672,118,function()
+        m.deleteButton=U.Button(m,Tr("Delete"),174,-672,118,function()
             local id=state.selected;local e=entries:Get(id)
             if c.activePage~=m or not e or journal.readOnly then return end
             local records=e.entrance and journal.entrances.records or journal.records
             local recordID=e.entrance or id;local record=records[recordID]
-            m.deleteForm=m.deleteForm or ns.FieldbookUI.DeletePanel(m,shell,"Delete Atlas entry")
-            m.deleteForm:Open("Delete "..A.Safe(e.name).."?\n\nThis cannot be undone. Related entries and source-section records are preserved.\n\nLinks in routes, expeditions and report drafts remain unresolved.",function()
-                if state.selected~=id or records[recordID]~=record then return nil,"Selection changed; nothing deleted." end
+            m.deleteForm=m.deleteForm or ns.FieldbookUI.DeletePanel(m,shell,Tr("Delete Atlas entry"))
+            m.deleteForm:Open(string.format(Tr("Delete %s?\n\nThis cannot be undone. Related entries and source-section records are preserved.\n\nLinks in routes, expeditions and report drafts remain unresolved."),A.Safe(e.name)),function()
+                if state.selected~=id or records[recordID]~=record then return nil,Tr("Selection changed; nothing deleted.") end
                 local ok=entries:Delete(id)
                 if ok then state.selected=nil;c:Refresh() end
-                return ok,"Could not delete this entry."
+                return ok,Tr("Could not delete this entry.")
             end)
         end)
         m.zone=U.ZoneMenu(m,342,-174,306,function()
             local ids={state.mapID};for _,row in ipairs(A.MapCatalog(entries)) do ids[#ids+1]=row.mapID end;return ids
         end,function(id,name) c:SetZone(id,name) end,function()
-            local location=A.CurrentLocation();c:SetZone(location.mapID,location.zone);c:Message(location.mapID and "Showing your current zone." or "Current map unavailable; you can still record notes.")
+            local location=A.CurrentLocation();c:SetZone(location.mapID,location.zone);c:Message(location.mapID and Tr("Showing your current zone.") or Tr("Current map unavailable; you can still record notes."))
         end)
         m.layerMenu=ns.FieldbookUI.FilterButton(m,0,0,function()
             m.layerPanel:SetShown(not m.layerPanel:IsShown())
@@ -536,10 +537,10 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
             c:Refresh()
         end
         m.layerMenu.ResetFilters=function() all(true);layers:Hide() end
-        U.Button(layers,"Show all",12,y,106,function() all(true) end)
-        U.Button(layers,"Hide all",124,y,106,function() all(false) end)
+        U.Button(layers,Tr("Show all"),12,y,106,function() all(true) end)
+        U.Button(layers,Tr("Hide all"),124,y,106,function() all(false) end)
         y=y-34
-        m.iconSize=U.SmallSlider(layers,"Icon size",12,y,76,6,40,1,function(v) return tostring(v) end,function(value)
+        m.iconSize=U.SmallSlider(layers,Tr("Icon size"),12,y,76,6,40,1,function(v) return tostring(v) end,function(value)
             if not journal.readOnly then state.iconSize=value end
             c:Refresh()
         end)
@@ -557,19 +558,19 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
         end)
         m:HookScript("OnHide",function() layers:Hide() end)
         layers:Hide()
-        U.Tip(m.layerMenu,"Right-click to reset filters. Choose which discovery markers appear on the map. Check several layers or use Show all / Hide all. The discovery index and sub-zone controls are unchanged.")
+        U.Tip(m.layerMenu,Tr("Right-click to reset filters. Choose which discovery markers appear on the map. Check several layers or use Show all / Hide all. The discovery index and sub-zone controls are unchanged."))
         if journal.entrances then
-            m.autoEntrances=U.Check(m,"Auto-discover entrances",342,-91,148,function(on) c.entranceObserver:SetEnabled(on) end)
+            m.autoEntrances=U.Check(m,Tr("Auto-discover entrances"),342,-91,148,function(on) c.entranceObserver:SetEnabled(on) end)
             m.autoEntrances:SetEnabled(not journal.entrances.readOnly)
-            U.Tip(m.autoEntrances,"Learn exterior entrances from indoor / outdoor crossings. Starts off. This controls recording only; Map Layers controls visibility. Sub-zone mapping is independent.")
+            U.Tip(m.autoEntrances,Tr("Learn exterior entrances from indoor / outdoor crossings. Starts off. This controls recording only; Map Layers controls visibility. Sub-zone mapping is independent."))
         end
-        m.automaticMapping=U.Check(m,"Toggle Automatic Mapping",342,-119,280,function(on)
+        m.automaticMapping=U.Check(m,Tr("Toggle Automatic Mapping"),342,-119,280,function(on)
             if not journal.readOnly then state.automaticMapping=on;journal.subzones:Reset() end
         end)
         m.automaticMapping:SetChecked(state.automaticMapping~=false)
         m.automaticMapping:SetEnabled(not journal.readOnly)
-        U.Tip(m.automaticMapping,"Automatically record sub-zone crossings and interior survey points. Pauses in The Great Sea, on flight paths, while flying, and while dead or a ghost. City mapping is enabled. Loading screens, map changes and large coordinate jumps wait for stable readings; new area labels settle before interior sampling. Manual survey-point keybindings remain available when this is off.")
-        m.cleanPoints=U.Button(m,"Clean Redundant Points",754,-60,168,function()
+        U.Tip(m.automaticMapping,Tr("Automatically record sub-zone crossings and interior survey points. Pauses in The Great Sea, on flight paths, while flying, and while dead or a ghost. City mapping is enabled. Loading screens, map changes and large coordinate jumps wait for stable readings; new area labels settle before interior sampling. Manual survey-point keybindings remain available when this is off."))
+        m.cleanPoints=U.Button(m,Tr("Clean Redundant Points"),754,-60,168,function()
             m.milestoneNotice:Hide();m.milestoneMap=nil
             local allMaps=A.Read(IsControlKeyDown)==true
             local results={}
@@ -579,25 +580,25 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
                 if allMaps and #results>0 then m.cleanPoints.lastCleanup=m.cleanPoints.lastCleanup..'\n\n'..table.concat(results,'\n\n') end
                 storageElapsed=30
                 c:Refresh()
-                local completion=count and ((count==0 and "|cff00ff00" or "|cffffd100").."[DONE]|r ") or ""
+                local completion=count and ((count==0 and "|cff00ff00" or "|cffffd100")..Tr("[DONE]|r ")) or ""
                 if message and DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffAFB:|r |cff80d0ff"..shell.sections.atlas.definition.title..":|r "..completion..message) end
-                c:Message(message or ("Removed "..count.." redundant interior sample"..(count==1 and "." or "s.")))
+                c:Message(message or (count==1 and string.format(Tr("Removed %d redundant interior sample."),count) or string.format(Tr("Removed %d redundant interior samples."),count)))
             end
             local function progress(message,panelOnly)
-                if message and message:find('Removed %d+ of %d+ interior points') then results[#results+1]=message end
+                if message and message:find(Tr('Removed %d+ of %d+ interior points')) then results[#results+1]=message end
                 c:Message(message)
                 if not panelOnly and DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffAFB:|r |cff80d0ff"..shell.sections.atlas.definition.title..":|r "..message) end
             end
             local started
             if allMaps then started=ns.AtlasSubzones.CleanAllInterior(journal,done,progress)
             else started=ns.AtlasSubzones.CleanInterior(journal,state.mapID,done,progress) end
-            if started then m.cleanPoints:SetEnabled(false);c:Message(allMaps and "Checking interior samples on all saved maps..." or "Checking interior samples on this map...") end
+            if started then m.cleanPoints:SetEnabled(false);c:Message(allMaps and Tr("Checking interior samples on all saved maps...") or Tr("Checking interior samples on this map...")) end
         end)
         m.cleanPoints:SetEnabled(not journal.readOnly)
-        U.Tip(m.cleanPoints,"Simplify automatic survey points, including edge points, within a 5-yard outline tolerance on this map; Ctrl+Click for all maps. Protects narrow passages, shared borders, crossings and manual points. Compact coverage remembers removed positions, including edges, without blocking new observations beyond the simplified boundary or in another area. Recording stays at 25 yards. The last cleanup breakdown appears below after a run.")
+        U.Tip(m.cleanPoints,Tr("Simplify automatic survey points, including edge points, within a 5-yard outline tolerance on this map; Ctrl+Click for all maps. Protects narrow passages, shared borders, crossings and manual points. Compact coverage remembers removed positions, including edges, without blocking new observations beyond the simplified boundary or in another area. Recording stays at 25 yards. The last cleanup breakdown appears below after a run."))
         m.cleanPoints:HookScript('OnEnter',function(self)
             if GameTooltip and self.lastCleanup then
-                GameTooltip:AddLine('Last cleanup',1,0.82,0.14)
+                GameTooltip:AddLine(Tr('Last cleanup'),1,0.82,0.14)
                 GameTooltip:AddLine(self.lastCleanup,1,1,1,true);GameTooltip:Show()
             end
         end)
@@ -613,23 +614,23 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
         end)
         m.labelSize:SetWidth(120)
         m.labelSize.valueLabel:ClearAllPoints();m.labelSize.valueLabel:SetPoint("LEFT",m.labelSize,"RIGHT",5,0)
-        U.Tip(m.labelSize,"Sub-zone label text size (2–24, default 4). Applies immediately; map zoom also scales labels.")
-        m.subzones=U.Check(group,"Shading",10,-23,65,function(on)
+        U.Tip(m.labelSize,Tr("Sub-zone label text size (2–24, default 4). Applies immediately; map zoom also scales labels."))
+        m.subzones=U.Check(group,Tr("Shading"),10,-23,65,function(on)
             if not journal.readOnly then state.showSubzones=on end;c:Refresh()
         end)
-        U.Tip(m.subzones,"Shade self-discovered sub-zones after three non-collinear observations. Crossings and interior samples with more than 25 yards of clearance collect while playing, even with these layers hidden. Points and Labels are independent display options. Hover for evidence details. Separated groups shade independently; isolated dots cannot stretch a distant region. Traced fill bends inward through supporting samples; sparse evidence can still span unknown space. Legacy fill restores the original outline.")
-        m.subzonePoints=U.Check(group,"Points",10,-43,88,function(on)
+        U.Tip(m.subzones,Tr("Shade self-discovered sub-zones after three non-collinear observations. Crossings and interior samples with more than 25 yards of clearance collect while playing, even with these layers hidden. Points and Labels are independent display options. Hover for evidence details. Separated groups shade independently; isolated dots cannot stretch a distant region. Traced fill bends inward through supporting samples; sparse evidence can still span unknown space. Legacy fill restores the original outline."))
+        m.subzonePoints=U.Check(group,Tr("Points"),10,-43,88,function(on)
             if not journal.readOnly then state.showSubzonePoints=on end;c:Refresh()
         end)
-        U.Tip(m.subzonePoints,"Checked: show every recorded crossing and interior sample, including points incorporated into shading. Ctrl+Alt+Right Click an observation to delete it. Alt-right-click an observation in the Atlas to exclude or restore it; excluded points appear grey with Points on. Unchecked: retain automatic isolated dots with shading and hide incorporated or excluded samples. All dots stay small when zooming.")
-        m.subzoneLabels=U.Check(group,"Labels",10,-63,65,function(on)
+        U.Tip(m.subzonePoints,Tr("Checked: show every recorded crossing and interior sample, including points incorporated into shading. Ctrl+Alt+Right Click an observation to delete it. Alt-right-click an observation in the Atlas to exclude or restore it; excluded points appear grey with Points on. Unchecked: retain automatic isolated dots with shading and hide incorporated or excluded samples. All dots stay small when zooming."))
+        m.subzoneLabels=U.Check(group,Tr("Labels"),10,-63,65,function(on)
             if not journal.readOnly then state.showSubzoneLabels=on end;c:Refresh()
         end)
-        U.Tip(m.subzoneLabels,"Show discovered sub-zone names independently of boundary shading. Names try two lines before hiding for lack of space. Adjust their text size with the slider to the right.")
-        m.hideZoneAreas=U.Check(group,"Hide zone-name areas",10,-83,218,function(on)
+        U.Tip(m.subzoneLabels,Tr("Show discovered sub-zone names independently of boundary shading. Names try two lines before hiding for lack of space. Adjust their text size with the slider to the right."))
+        m.hideZoneAreas=U.Check(group,Tr("Hide zone-name areas"),10,-83,218,function(on)
             if not journal.readOnly then state.hideZoneNameSubzones=on end;c:Refresh()
         end)
-        U.Tip(m.hideZoneAreas,"Hide shading and labels for areas whose name matches the displayed zone (for example Loch Modan in Loch Modan). Sample points, recording and other sub-zones are unchanged.")
+        U.Tip(m.hideZoneAreas,Tr("Hide shading and labels for areas whose name matches the displayed zone (for example Loch Modan in Loch Modan). Sample points, recording and other sub-zones are unchanged."))
         for _,check in ipairs({m.subzones,m.subzonePoints,m.subzoneLabels,m.hideZoneAreas}) do
             check:SetSize(20,20)
         end
@@ -688,7 +689,7 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
             m.notesArrow[#m.notesArrow+1]=stroke
         end
         m.expand:SetScript("OnEnter",function(self)
-            if GameTooltip then GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText(m.notesExpanded and "Collapse notes" or "Expand notes");GameTooltip:Show() end
+            if GameTooltip then GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText(m.notesExpanded and Tr("Collapse notes") or Tr("Expand notes"));GameTooltip:Show() end
         end)
         m.expand:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
         m.footerBackground=m.notesPaper
@@ -697,16 +698,16 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
         U.AlignFooterScrollBar(m.details,m.notesPaper,m.expand)
         U.FooterFades(m.details,shell,37)
         c:LayoutDetails(0)
-        m.reveal=U.Button(m,"Reveal layer",788,-513,114,function()
+        m.reveal=U.Button(m,Tr("Reveal layer"),788,-513,114,function()
             local e=entries:Get(state.selected);if e then entries:SetLayer(e.category,true);c:Refresh() end
         end)
         -- Leave a separate line for the hidden-layer affordance, never cover text.
         m.reveal:ClearAllPoints();m.reveal:SetPoint("TOPLEFT",174,-638)
-        local edit=U.Button(m,"Edit",42,-638,120,function() c:OpenEditor(state.selected) end)
-        local links=U.Button(m.notesOverlay,"Connections",0,0,128,function() c:Connections(state.selected,false) end)
-        m.route=U.Button(m.notesOverlay,"Route stops",134,0,112,function() c:Stops(state.selected) end)
-        local notes=U.Button(m.notesOverlay,"Linked notes",252,0,112,function() c:Expeditions(state.selected) end)
-        local position=U.Button(m,"Map position",488,-60,124,function()
+        local edit=U.Button(m,Tr("Edit"),42,-638,120,function() c:OpenEditor(state.selected) end)
+        local links=U.Button(m.notesOverlay,Tr("Connections"),0,0,128,function() c:Connections(state.selected,false) end)
+        m.route=U.Button(m.notesOverlay,Tr("Route stops"),134,0,112,function() c:Stops(state.selected) end)
+        local notes=U.Button(m.notesOverlay,Tr("Linked notes"),252,0,112,function() c:Expeditions(state.selected) end)
+        local position=U.Button(m,Tr("Map position"),488,-60,124,function()
             if m.map.placing then c:CancelPlacement()
             else c:OpenEditor(state.selected);c:ChoosePosition() end
         end)
@@ -715,26 +716,26 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
         position:SetScript("OnEnter",function(self)
             if not GameTooltip then return end
             GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
-            GameTooltip:SetText(m.map.placing and "Cancel placement" or "Map position")
-            local explanation=m.map.placing and "Cancel choosing a position and return to the Atlas map. The saved position stays unchanged."
-                or (not entries:Get(state.selected) and "Select a discovery first to choose its position on the displayed map."
-                or "Choose a position for the selected discovery by clicking the displayed map. Review the chosen coordinates in the editor, then Save to keep them.")
+            GameTooltip:SetText(m.map.placing and Tr("Cancel placement") or Tr("Map position"))
+            local explanation=m.map.placing and Tr("Cancel choosing a position and return to the Atlas map. The saved position stays unchanged.")
+                or (not entries:Get(state.selected) and Tr("Select a discovery first to choose its position on the displayed map.")
+                or Tr("Choose a position for the selected discovery by clicking the displayed map. Review the chosen coordinates in the editor, then Save to keep them."))
             GameTooltip:AddLine(explanation,1,1,1,true);GameTooltip:Show()
         end)
         local function hidePositionTooltip() if GameTooltip then GameTooltip:Hide() end end
         position:SetScript("OnLeave",hidePositionTooltip);position:HookScript("OnHide",hidePositionTooltip)
         m.entryButtons={edit,links,notes,position}
         m.deliberateButtons={links,notes}
-        for _,action in ipairs({{links,"Connections"},{m.route,"Route stops"},{notes,"Linked notes"}}) do
+        for _,action in ipairs({{links,Tr("Connections")},{m.route,Tr("Route stops")},{notes,Tr("Linked notes")}}) do
             local button,title=action[1],action[2]
             button:SetMotionScriptsWhileDisabled(true)
             button:SetScript("OnEnter",function(self)
                 if self:IsEnabled() or not GameTooltip then return end
                 local e=entries:Get(state.selected)
                 local reason
-                if not e then reason="Select a discovery first."
-                elseif e.entrance then reason="Automatically discovered entrances do not support this action. Record a deliberate Atlas discovery to use it."
-                else reason="Route stops are available only for Route / Passage discoveries." end
+                if not e then reason=Tr("Select a discovery first.")
+                elseif e.entrance then reason=Tr("Automatically discovered entrances do not support this action. Record a deliberate Atlas discovery to use it.")
+                else reason=Tr("Route stops are available only for Route / Passage discoveries.") end
                 GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText(title)
                 GameTooltip:AddLine(reason,1,1,1,true);GameTooltip:Show()
             end)
@@ -755,18 +756,18 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
             state.mapID,state.zone,state.continent=initial.mapID,initial.zone,nil;state.offset=0;state.indexScroll=0
         end
         c:Show();c:Refresh()
-        if journal.readOnly then c:Message("Newer Atlas schema: this journal is read-only; saved data is untouched.") end
+        if journal.readOnly then c:Message(Tr("Newer Atlas schema: this journal is read-only; saved data is untouched.")) end
     end
-    shell:RegisterSection("atlas",{title="Traveller’s Atlas",icon="Interface\\Icons\\INV_Misc_Map03",
-        help="|cffffd1001. Record a discovery|r\nKeep a journal of places you want to find again. Click Add Discovery, enter a name and category, then Save. Use my current position captures your location; Choose on displayed map lets you place a point yourself. Coordinates may be left blank. For a cave, record its entrance.\n\n"..
-            "|cffffd1002. Browse maps|r\nChoose a map or select Current Zone at the top of the zone menu. Search the current map or all recorded zones, then select an index entry or map pin. Your zoom level is retained when changing maps. Selected map icons glow gold. Repeated clicks cycle overlapping pins. Map Layers shows or hides discovery categories; Reveal layer shows a selected entry's hidden category.\n\n"..
-            "|cffffd1003. Edit and explore|r\nEdit changes names, notes, access details and explored status. Map position lets you place the selected discovery. Explored is your own assertion: saving a location does not mark it explored. Recorded and Reported identify the source of the information.\n\n"..
-            "|cffffd1004. Routes and passages|r\nChoose the Route / Passage category, then Save & route stops. Add recorded places or named waypoints; use Up, Down and Remove to arrange them. Stops can span zones. Map lines connect recorded stops, not guaranteed safe paths.\n\n"..
-            "|cffffd1005. Expeditions and connections|r\nUse Expeditions for longer journals and Linked notes to attach them to a discovery. Connections links known Atlas discoveries or records in other supported Fieldbook sections. Removing a link leaves the source record intact.\n\n"..
-            "|cffffd1006. Field reports|r\nShare saves a field-report draft for a zone or selected discoveries. Choose what to include, add private notes or expedition excerpts only if wanted, then use Preview report. This page provides drafts and previews only; it cannot send or import reports.\n\n"..
-            "|cffffd1007. Self-discovered sub-zones|r\nAutomatic mapping starts on and records area crossings and survey points as you travel, even with the Atlas closed. Toggle Automatic Mapping pauses it. Automatic recording pauses in The Great Sea, on flight paths, while flying, and while dead or a ghost. Loading screens, map changes and large coordinate jumps wait for stable readings; interior samples also wait for new area labels to settle.\n\nBind Record Atlas survey point in the game's keybinding settings to add a point where you stand, including with automatic mapping off. You must be alive, with a readable position and enough distance from existing samples. Clean Redundant Points simplifies automatic survey points, including edge points, within a 5-yard outline tolerance while recording stays at 25 yards. It protects narrow passages, shared borders, crossings and manual points. Compact coverage prevents repeat sampling at cleaned locations; new observations beyond the simplified boundary or in another area remain eligible. Repeated cleanup uses the original remembered positions so its tolerance does not accumulate. Cleanup checks each separated group independently. Interior points and crossings can continue accumulating as you explore. Legacy Fill in Options defaults off; it uses less CPU at the expense of outline detail. Survey points no longer store timestamps.\n\nShading, Points and Labels control the Atlas display. Use the world map Filters dropdown to enable Points, Labels and Zones independently on the main map, alongside Merchants and Nodes. Shading estimates an area from your samples; it is not an exact border survey. Separated observation groups shade independently, keeping distant portal dots from stretching an area across the map. Hover the map to inspect the evidence. Ctrl+Alt+Right Click an observation in the Atlas to delete it. Automatic mapping can record new observations there later. Alt-right-click an observation in the Atlas to exclude it from mapping without deleting it. Enable Points to see excluded observations in grey, and use the same gesture to restore them. Sub-zone samples do not add discovery entries or enter field reports.\n\n"..
-            "|cffffd1008. Entrance discovery|r\nAuto-discover entrances starts off and learns from physical indoor / outdoor crossings. Generic Entrances starts hidden in Map Layers; recording and visibility are independent. Grey category ticks are suggestions; explicitly choose a category and Save for a gold player-confirmed tick. Entrance evidence stays separate from deliberate records and field reports.\n\n"..
-            "|cffffd1009. Your journal|r\nAtlas records and browsing settings follow Account-wide tracking in Options. It starts on; turn it off to use this character's separate journal after /reload. Bestiary resets, backups and sharing do not include Atlas records.",
+    shell:RegisterSection("atlas",{title=Tr("Traveller’s Atlas"),icon="Interface\\Icons\\INV_Misc_Map03",
+        help=Tr("|cffffd1001. Record a discovery|r\nKeep a journal of places you want to find again. Click Add Discovery, enter a name and category, then Save. Use my current position captures your location; Choose on displayed map lets you place a point yourself. Coordinates may be left blank. For a cave, record its entrance.\n\n")..
+            Tr("|cffffd1002. Browse maps|r\nChoose a map or select Current Zone at the top of the zone menu. Search the current map or all recorded zones, then select an index entry or map pin. Your zoom level is retained when changing maps. Selected map icons glow gold. Repeated clicks cycle overlapping pins. Map Layers shows or hides discovery categories; Reveal layer shows a selected entry's hidden category.\n\n")..
+            Tr("|cffffd1003. Edit and explore|r\nEdit changes names, notes, access details and explored status. Map position lets you place the selected discovery. Explored is your own assertion: saving a location does not mark it explored. Recorded and Reported identify the source of the information.\n\n")..
+            Tr("|cffffd1004. Routes and passages|r\nChoose the Route / Passage category, then Save & route stops. Add recorded places or named waypoints; use Up, Down and Remove to arrange them. Stops can span zones. Map lines connect recorded stops, not guaranteed safe paths.\n\n")..
+            Tr("|cffffd1005. Expeditions and connections|r\nUse Expeditions for longer journals and Linked notes to attach them to a discovery. Connections links known Atlas discoveries or records in other supported Fieldbook sections. Removing a link leaves the source record intact.\n\n")..
+            Tr("|cffffd1006. Field reports|r\nShare saves a field-report draft for a zone or selected discoveries. Choose what to include, add private notes or expedition excerpts only if wanted, then use Preview report. This page provides drafts and previews only; it cannot send or import reports.\n\n")..
+            Tr("|cffffd1007. Self-discovered sub-zones|r\nAutomatic mapping starts on and records area crossings and survey points as you travel, even with the Atlas closed. Toggle Automatic Mapping pauses it. Automatic recording pauses in The Great Sea, on flight paths, while flying, and while dead or a ghost. Loading screens, map changes and large coordinate jumps wait for stable readings; interior samples also wait for new area labels to settle.\n\nBind Record Atlas survey point in the game's keybinding settings to add a point where you stand, including with automatic mapping off. You must be alive, with a readable position and enough distance from existing samples. Clean Redundant Points simplifies automatic survey points, including edge points, within a 5-yard outline tolerance while recording stays at 25 yards. It protects narrow passages, shared borders, crossings and manual points. Compact coverage prevents repeat sampling at cleaned locations; new observations beyond the simplified boundary or in another area remain eligible. Repeated cleanup uses the original remembered positions so its tolerance does not accumulate. Cleanup checks each separated group independently. Interior points and crossings can continue accumulating as you explore. Legacy Fill in Options defaults off; it uses less CPU at the expense of outline detail. Survey points no longer store timestamps.\n\nShading, Points and Labels control the Atlas display. Use the world map Filters dropdown to enable Points, Labels and Zones independently on the main map, alongside Merchants and Nodes. Shading estimates an area from your samples; it is not an exact border survey. Separated observation groups shade independently, keeping distant portal dots from stretching an area across the map. Hover the map to inspect the evidence. Ctrl+Alt+Right Click an observation in the Atlas to delete it. Automatic mapping can record new observations there later. Alt-right-click an observation in the Atlas to exclude it from mapping without deleting it. Enable Points to see excluded observations in grey, and use the same gesture to restore them. Sub-zone samples do not add discovery entries or enter field reports.\n\n")..
+            Tr("|cffffd1008. Entrance discovery|r\nAuto-discover entrances starts off and learns from physical indoor / outdoor crossings. Generic Entrances starts hidden in Map Layers; recording and visibility are independent. Grey category ticks are suggestions; explicitly choose a category and Save for a gold player-confirmed tick. Entrance evidence stays separate from deliberate records and field reports.\n\n")..
+            Tr("|cffffd1009. Your journal|r\nAtlas records and browsing settings follow Account-wide tracking in Options. It starts on; turn it off to use this character's separate journal after /reload. Bestiary resets, backups and sharing do not include Atlas records."),
         frameName="ForeverFieldbookAtlasSection",build=build,onOpen=function()
             if c.main then c.main.map:Invalidate() end;c:Refresh()
         end})
@@ -785,10 +786,11 @@ function ns.InitializeAtlas(shell,bestiary)
         local name=entry.name:gsub("[\r\n]+"," ")
         local zone=A.Text(entry.interior.zone,160) and entry.interior.zone or ("Map "..entry.exterior.mapID)
         zone=A.Safe(zone):gsub("[\r\n]+"," ")
-        local message="|cffffd100[Recorded]|r |cff80d0ff"..shell.sections.atlas.definition.title..":|r |cffffffff"..A.AutomaticLabel(name,true).."|r |cff999999("..zone..
-            string.format(" • %.1f, %.1f)|r",entry.exterior.x/100,entry.exterior.y/100)
+        local sectionTitle=shell.sections.atlas.definition.title
+        local message,recorded=ns.EventText("|cffffd100[Recorded]|r |cff80d0ff%s:|r |cffffffff%s|r |cff999999(%s • %.1f, %.1f)|r",
+            {tr=sectionTitle,text=sectionTitle},A.AutomaticLabel(name,true),zone,entry.exterior.x/100,entry.exterior.y/100)
         if bestiary and bestiary.RecordEvent then
-            bestiary:RecordEvent(message,{kind="atlas-recorded",entranceID=entry.id,mapID=entry.exterior.mapID,automatic=true})
+            bestiary:RecordEvent(message,{kind="atlas-recorded",entranceID=entry.id,mapID=entry.exterior.mapID,automatic=true},recorded)
         end
         if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffAFB:|r "..message) end
     end end

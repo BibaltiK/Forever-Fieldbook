@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr = ns.Tr
 
 ns.TrackingSections = {{"bestiary","Bestiary"},{"gathering","Gatherer's Compendium"},
     {"atlas","Traveller's Atlas"},{"angling","Angler's Almanac"},{"ledger","Merchant's Ledger"},
@@ -373,16 +374,16 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
         return db.eventLog
     end
     function journal:SetEventLogChangedCallback(callback) onEventLogChanged=callback end
-    function journal:RecordEvent(message, details)
+    function journal:RecordEvent(message, details, template)
         local log=self:GetEventLog()
-        log.entries[#log.entries+1]={timestamp=read(time),message=message,details=details}
+        log.entries[#log.entries+1]={timestamp=read(time),message=message,details=details,template=template and template.template,args=template and template.args}
         if onEventLogChanged then onEventLogChanged() end
     end
     function journal:SetAutomaticRecordCallback(callback)
         onAutomaticRecorded=type(callback)=="function" and callback or nil
     end
-    function journal:RecordAutomaticEvent(message,details)
-        self:RecordEvent(message,details)
+    function journal:RecordAutomaticEvent(message,details,template)
+        self:RecordEvent(message,details,template)
         if onAutomaticRecorded then onAutomaticRecorded(message,details) end
     end
     local firstEncounterHistory={}
@@ -1258,8 +1259,14 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
         self:Touch();self:TrackStableContent(id)
         behaviourDiagnostics.recorded=behaviourDiagnostics.recorded+1
         behaviourDiagnostics.lastMatched="Recorded "..name.." using "..(spellID and sourceLabel or identity or sourceLabel).."."
-        self:RecordAutomaticEvent("Automatically recorded: "..name.." |cff80d0ff[A]|r — "..creature.." ("..sourceLabel..")",
-            {kind="behaviour",creatureID=id,behaviour=name,source=source,identity=identity,spellID=spellID})
+        local message, template
+        if source=="monsterEmote" then
+            message, template = ns.EventText("Automatically recorded: %s |cff80d0ff[A]|r — %s (%s)",name,creature,{tr="monster emote",text="monster emote"})
+        else
+            message, template = ns.EventText("Automatically recorded: %s |cff80d0ff[A]|r — %s (%s %s)",name,creature,{tr="spell ID",text="spell ID"},spellID)
+        end
+        self:RecordAutomaticEvent(message,
+            {kind="behaviour",creatureID=id,behaviour=name,source=source,identity=identity,spellID=spellID},template)
         return true
     end
     function journal:ObserveDisposition(unit,id,guid)
@@ -1413,8 +1420,8 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
             entry.unchangedKills=self:GetAutoLockEnabled() and ((entry.unchangedKills or 0)+1) or 0
             if entry.unchangedKills>=self:GetAutoLockKills() then
                 self:SetEntryConfirmed(id,true,true)
-                self:RecordEvent("Auto-locked: "..(self:GetCreatureName(id) or "Creature").." after "..entry.unchangedKills.." kills without changes.",
-                    {kind="autoLock",creatureID=id})
+                local message, template = ns.EventText("Auto-locked: %s after %s kills without changes.",self:GetCreatureName(id) or "Creature",entry.unchangedKills)
+                self:RecordEvent(message,{kind="autoLock",creatureID=id},template)
             end
         end
         self:Touch()
@@ -1565,14 +1572,14 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
     end
     function journal:AddNoteSpell(id, reference)
         local entry = self.entries[id]
-        if not entry then return false, "Select a creature in the Bestiary first." end
+        if not entry then return false, Tr("Select a creature in the Bestiary first.") end
         local spellID = str(reference) and tonumber(reference:match("^%s*(%d+)%s*$"))
-        if not number(spellID) or spellID > 2147483647 then return false, "Enter a positive numeric spell ID." end
+        if not number(spellID) or spellID > 2147483647 then return false, Tr("Enter a positive numeric spell ID.") end
         local log = self:GetIDNotes(id)
         for _, existing in ipairs(log.spells) do
-            if existing == spellID then return false, "That spell ID is already recorded." end
+            if existing == spellID then return false, Tr("That spell ID is already recorded.") end
         end
-        if #log.spells >= 10 then return false, "Ten abilities recorded. Remove a row to add another." end
+        if #log.spells >= 10 then return false, Tr("Ten abilities recorded. Remove a row to add another.") end
         log.spells[#log.spells + 1] = spellID
         entry.idNotes = log
         self:Touch()
@@ -1610,7 +1617,7 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
         if not str(reference) or not reference:match("%S") then return end
         local identifier = reference:match("^%s*(.-)%s*$")
         local combat = read(InCombatLockdown)
-        if combat ~= false then return nil, nil, "Spell linking is available outside combat." end
+        if combat ~= false then return nil, nil, Tr("Spell linking is available outside combat.") end
         local spellID = explicitSpellID(identifier)
         if not number(spellID) and C_Spell then
             spellID=read(C_Spell.GetSpellIDForSpellIdentifier, identifier)
@@ -1623,9 +1630,9 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
             local info=read(C_Spell.GetSpellInfo, identifier)
             if type(info)=="table" and number(info.spellID) then spellID=info.spellID end
         end
-        if not number(spellID) then return nil, nil, "No readable exact match for '" .. identifier .. "'. Use its localized in-game name, an ID, or a spell link." end
+        if not number(spellID) then return nil, nil, string.format(Tr("No readable exact match for '%s'. Use its localized in-game name, an ID, or a spell link."), identifier) end
         local name = C_Spell and read(C_Spell.GetSpellName, spellID)
-        if not str(name) then return nil, nil, "That spell is not readable/cached. Try again, or save the name without a link." end
+        if not str(name) then return nil, nil, Tr("That spell is not readable/cached. Try again, or save the name without a link.") end
         return spellID, name
     end
     -- Name lookup by identifier can return only one spell, or none for an
@@ -1635,8 +1642,8 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
         if not str(reference) then return end
         local query = reference:match("^%s*(.-)%s*$")
         if query == "" or explicitSpellID(query) then return end
-        if read(InCombatLockdown) ~= false then return nil, "Spell linking is available outside combat." end
-        if not C_Spell or type(C_Spell.GetSpellName) ~= "function" then return nil, "Spell names are unavailable." end
+        if read(InCombatLockdown) ~= false then return nil, Tr("Spell linking is available outside combat.") end
+        if not C_Spell or type(C_Spell.GetSpellName) ~= "function" then return nil, Tr("Spell names are unavailable.") end
         local lower = strlower or string.lower
         local needle = lower(query)
         local matches = {}
@@ -1653,7 +1660,7 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
         local ranges = ns.BestiarySpellIDRanges:gmatch("(%d+)%-?(%d*)")
         local id, last = 1, 0
         return function()
-            if read(InCombatLockdown) ~= false then return nil, "Spell linking is available outside combat." end
+            if read(InCombatLockdown) ~= false then return nil, Tr("Spell linking is available outside combat.") end
             for i=1,512 do
                 if id > last then
                     local first, finish = ranges()
@@ -1677,25 +1684,25 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
     function journal:ResolveAbility(id, name)
         local entry = self.entries[id]
         local ability = entry and entry.abilities[name]
-        if not ability then return false, "Select a recorded ability first." end
-        if entry.confirmed then return false, "Unlock this creature before changing its abilities." end
+        if not ability then return false, Tr("Select a recorded ability first.") end
+        if entry.confirmed then return false, Tr("Unlock this creature before changing its abilities.") end
         local reference = number(ability.spellID) and tostring(ability.spellID) or name
         local spellID, linkedName, errorMessage = self:ResolveSpell(reference)
         if errorMessage then return false, errorMessage end
-        if not spellID then return false, "No exact readable spell match. Use Edit to enter an ID or spell link." end
+        if not spellID then return false, Tr("No exact readable spell match. Use Edit to enter an ID or spell link.") end
         linkedName = clean(linkedName, 100)
-        if not linkedName then return false, "The resolved spell name is unavailable." end
+        if not linkedName then return false, Tr("The resolved spell name is unavailable.") end
         if name == ns.ObservedAbilityKey(entry.abilities, linkedName, spellID, true) then linkedName = name end
         local existing = entry.abilities[linkedName]
         local note, effects = ability.note, {}
         for effect, enabled in pairs(ability.effects or {}) do effects[effect] = enabled end
         if existing and existing ~= ability then
             if number(existing.spellID) and existing.spellID ~= spellID then
-                return false, "Another ability named " .. linkedName .. " has a different spell ID. Use Edit to review it."
+                return false, string.format(Tr("Another ability named %s has a different spell ID. Use Edit to review it."), linkedName)
             end
             if str(existing.note) and existing.note ~= note then
                 note = str(note) and (note .. "\n" .. existing.note) or existing.note
-                if #note > 300 then return false, "Combining these abilities would exceed the note limit. Use Edit to review their notes." end
+                if #note > 300 then return false, Tr("Combining these abilities would exceed the note limit. Use Edit to review their notes.") end
             end
             for effect, enabled in pairs(existing.effects or {}) do if enabled then effects[effect] = true end end
         end
@@ -1714,11 +1721,11 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
         entry.abilities[linkedName] = ability
         self:SetAbility(id, linkedName, "confirmed")
         if self.AcknowledgeDetectedAbility then self:AcknowledgeDetectedAbility(id,spellID) end
-        return true, "Ability confirmed: " .. linkedName .. " (ID " .. spellID .. ")."
+        return true, string.format(Tr("Ability confirmed: %s (ID %s)."), linkedName, spellID)
     end
     function journal:AddManual(id, name, note, reference, effects)
         local entry = self.entries[id]
-        if entry and entry.confirmed then return false, "Unlock this creature before changing its abilities." end
+        if entry and entry.confirmed then return false, Tr("Unlock this creature before changing its abilities.") end
         name = clean(name, 100)
         local spellID, linkedName, errorMessage = self:ResolveSpell(reference)
         if errorMessage then return false, errorMessage end
@@ -1733,13 +1740,13 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
                 end
             end
             if name and name:lower() ~= linkedName:lower() and name ~= key then
-                return false, "The link is for " .. linkedName .. ". Use that name or remove the link."
+                return false, string.format(Tr("The link is for %s. Use that name or remove the link."), linkedName)
             end
             name = key
         end
-        if not entry or not name then return false, "Select a seen creature and enter an ability name (up to 100 characters)." end
+        if not entry or not name then return false, Tr("Select a seen creature and enter an ability name (up to 100 characters).") end
         local cleaned = clean(note, 300)
-        if str(note) and not cleaned and note:match("%S") then return false, "Keep the effect note under 300 characters." end
+        if str(note) and not cleaned and note:match("%S") then return false, Tr("Keep the effect note under 300 characters.") end
         if entry.ignoredAbilities then entry.ignoredAbilities[name] = nil end
         local savedEffects={}
         if type(effects)=="table" then
@@ -1760,14 +1767,14 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
     end
     function journal:AddDamage(id, level, low, high, playerLevel)
         local entry = self.entries[id]
-        if entry and entry.confirmed then return false, "Unlock this creature before recording damage." end
+        if entry and entry.confirmed then return false, Tr("Unlock this creature before recording damage.") end
         level, low, high = tonumber(level), tonumber(low), tonumber(high)
         playerLevel = playerLevel == nil and level or tonumber(playerLevel)
         if not entry or not number(level) or not number(playerLevel) or not number(low) or not number(high) or low > high then
-            return false, "Enter positive whole-number player and creature levels and a valid minimum/maximum hit range."
+            return false, Tr("Enter positive whole-number player and creature levels and a valid minimum/maximum hit range.")
         end
         if not entry.levelMin or level < entry.levelMin or level > entry.levelMax then
-            return false, "That level is outside this creature's observed level range."
+            return false, Tr("That level is outside this creature's observed level range.")
         end
         local record = entry.damage[level]
         if not record then record = { notes = {} }; entry.damage[level] = record end
@@ -1783,7 +1790,7 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
             record.high = record.high and math.max(record.high, note.high) or note.high
         end
         self:Touch()
-        return true, "Saved your damage observation."
+        return true, Tr("Saved your damage observation.")
     end
     function journal:DamageNotes(id, level)
         local entry = self.entries[id]
@@ -1924,6 +1931,7 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
                     and (not ranks or not next(ranks) or ranks[entry.rank] == true)
                     and locationMatch
                     and (name:lower():find(query, 1, true) or basic.category:lower():find(query, 1, true)
+                        or ns.Tr(basic.category):lower():find(query, 1, true)
                         or matchesLoot(entry.loot)) then
                     local sortValue=name:lower()
                     if sortField=="kills" then sortValue=entry.kills or 0

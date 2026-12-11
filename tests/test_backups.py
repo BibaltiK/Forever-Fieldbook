@@ -21,6 +21,7 @@ def client():
         function eq(a,b) assert(a==b,tostring(a)..' ~= '..tostring(b)) end
     ''')
     for filename in ['Util.lua', 'Identity.lua', 'SharingReport.lua', 'BestiaryBackups.lua', 'BestiaryJournal.lua', 'Tracking.lua', 'Sharing.lua']:
+        lua.execute(lua_path('Locale.lua').read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
         lua.execute(lua_path(filename).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
     lua.execute('''
         function fresh(account)

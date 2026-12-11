@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr = ns.Tr
 local function paused()
     return ns.InitializationBlocked or ns.IsFieldbookSectionEnabled and not ns.IsFieldbookSectionEnabled("bestiary")
 end
@@ -53,7 +54,7 @@ function ns.InstallBestiaryBuffs(journal, identify, trackingDB)
         local creatureName = journal:GetCreatureName(id)
         if not creatureName then return false, "creature name unavailable" end
         local playerEffect = kind == "player Loss of Control"
-        if manual and entry.confirmed then return false, "Unlock this creature before changing its abilities." end
+        if manual and entry.confirmed then return false, Tr("Unlock this creature before changing its abilities.") end
         -- A fresh observation can establish the trait even when the ability was already saved.
         if spellID == 8599 and (kind == "cast" or kind == "buff") then
             journal:RecordAutomaticBehaviour(id, "Enrages", "observedSpell", kind, spellID)
@@ -92,10 +93,12 @@ function ns.InstallBestiaryBuffs(journal, identify, trackingDB)
         if journal.ResolveRumours then journal:ResolveRumours(id, {kind="ability", value=name, spellID=spellID}) end
         journal:Touch()
         journal:TrackStableContent(id)
-        local message = (manual and "Ability assigned: " or "Automatically recorded: ") .. name .. " (Spell ID: " .. spellID .. ") — " .. creatureName
+        local message, template
+        if manual then message, template = ns.EventText("Ability assigned: %s (Spell ID: %s) — %s", name, spellID, creatureName)
+        else message, template = ns.EventText("Automatically recorded: %s (Spell ID: %s) — %s", name, spellID, creatureName) end
         local details = {kind=kind, creatureID=id, spellID=spellID}
-        if manual then journal:RecordEvent(message, details)
-        else journal:RecordAutomaticEvent(message, details) end
+        if manual then journal:RecordEvent(message, details, template)
+        else journal:RecordAutomaticEvent(message, details, template) end
         return true, "recorded spell ID " .. spellID, true
     end
     function journal:SetAutomaticAbilityRecordedCallback(callback)
@@ -185,7 +188,7 @@ function ns.InstallBestiaryBuffs(journal, identify, trackingDB)
     -- was already observed publicly; resolving a link in combat is unnecessary.
     local assignmentKinds = {cast=true, buff=true, debuff=true, ["Loss of Control"]=true}
     function journal:AssignObservedAbility(id, spellID, kind)
-        if paused() then return false, "The Bestiary is not available yet." end
+        if paused() then return false, Tr("The Bestiary is not available yet.") end
         if not number(id) or not number(spellID) then return false, "effect identity unreadable or invalid" end
         if not public(kind) or not assignmentKinds[kind] then return false, "observation kind unavailable" end
         local name = spellName(C_Spell and read(C_Spell.GetSpellName, spellID)) or ("Spell ID " .. spellID)
@@ -211,7 +214,7 @@ function ns.InstallBestiaryBuffs(journal, identify, trackingDB)
         local function available()
             if paused() or canAssign and not canAssign()
                 or self.entries ~= entries or entry and self.entries[id] ~= entry then
-                say("This observation is no longer available after the Bestiary changed.")
+                say(Tr("This observation is no longer available after the Bestiary changed."))
                 return false
             end
             return true
@@ -226,19 +229,19 @@ function ns.InstallBestiaryBuffs(journal, identify, trackingDB)
         candidate.assign = function()
             if not available() then return false end
             if not observedID then
-                say("This spell ID is restricted. Enter the displayed ID manually in the Bestiary.")
+                say(Tr("This spell ID is restricted. Enter the displayed ID manually in the Bestiary."))
                 return false
             end
             local current = self.entries[id]
             if current and current.confirmed then
-                say("Unlock " .. name .. " in the Bestiary before assigning this ability.")
+                say(string.format(Tr("Unlock %s in the Bestiary before assigning this ability."), name))
                 return false
             end
             if not current then self:Ensure(id, false, name) end
             entry = self.entries[id]
             local _, result, saved = self:AssignObservedAbility(id, observedID, kind)
-            if saved then say("Ability assigned: Spell ID " .. observedID .. " — " .. name .. ".")
-            else say("Ability assignment failed: " .. result .. ".") end
+            if saved then say(string.format(Tr("Ability assigned: Spell ID %s — %s."), observedID, name))
+            else say(string.format(Tr("Ability assignment failed: %s."), result)) end
             return saved == true
         end
         return candidate

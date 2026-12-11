@@ -1,11 +1,12 @@
 local _, ns = ...
+local Tr=ns.Tr
 local L=ns.Lore
 -- References never borrow ownership of another journal's records. Only registered
 -- read-only adapters may enumerate known discoveries or open existing entries.
 function ns.CreateLoreReferences(journal,shell)
     local r={adapters={}}
     function r:Register(section,adapter) self.adapters[section]=adapter end
-    r:Register("lore",{title="Lorekeeper's Chronicle",list=function()
+    r:Register("lore",{title=Tr("Lorekeeper's Chronicle"),list=function()
         local rows={}
         for id,e in pairs(journal.entries) do rows[#rows+1]={section="lore",key=id,name=journal:Title(e)} end
         return rows
@@ -35,10 +36,10 @@ function ns.CreateLoreReferences(journal,shell)
     end
     function r:Open(ref)
         local current,title=self:Resolve(ref)
-        if current.missing then return false,(ref.name or ref.label or "Reference").." is unavailable in this scope; its reference is retained." end
+        if current.missing then return false,string.format(Tr("%s is unavailable in this scope; its reference is retained."),ref.name or ref.label or Tr("Reference")) end
         local adapter=self.adapters[ref.section]
         if adapter.open then return adapter.open(ref.key or ref.id,ref) end
-        return false,title..": "..current.name..". Direct entry navigation is unavailable for this section."
+        return false,string.format(Tr("%s: %s. Direct entry navigation is unavailable for this section."),title,current.name)
     end
     return r
 end

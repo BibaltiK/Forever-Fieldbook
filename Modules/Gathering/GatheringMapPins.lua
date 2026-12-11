@@ -1,4 +1,5 @@
 local _,ns=...
+local Tr=ns.Tr
 
 -- Display only the player's recorded interaction positions, never inferred nodes.
 -- Native frames cannot be reclaimed during a session. Limit display pools;
@@ -64,8 +65,8 @@ function ns.CreateGatheringMapPins(journal)
             p:SetScript("OnEnter",function(self)
                 if not GameTooltip then return end
                 GameTooltip:SetOwner(self,"ANCHOR_RIGHT");GameTooltip:SetText(self.node.entry.name)
-                GameTooltip:AddLine(string.format("Recorded position: %.1f, %.1f",self.node.point.x/100,self.node.point.y/100),1,1,1)
-                GameTooltip:AddLine("Approximate interaction location; the node may be depleted.",0.75,0.8,0.8,true)
+                GameTooltip:AddLine(string.format(Tr("Recorded position: %.1f, %.1f"),self.node.point.x/100,self.node.point.y/100),1,1,1)
+                GameTooltip:AddLine(Tr("Approximate interaction location; the node may be depleted."),0.75,0.8,0.8,true)
                 GameTooltip:Show()
             end)
             local function leave(self)

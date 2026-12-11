@@ -23,7 +23,7 @@ function U.ReportText(value,limit)
         and not value:find("[%c|]") and value:match("%S")~=nil
 end
 function U.Safe(value)
-    if not U.Public(value) or type(value)~="string" then return "Unavailable" end
+    if not U.Public(value) or type(value)~="string" then return ns.Tr("Unavailable") end
     -- gsub also returns a replacement count. Never forward that as an extra
     -- argument to UI methods when Safe is the final argument in a call.
     local cleaned=value:gsub("|","¦"):gsub("[%z\1-\8\11\12\14-\31\127]","")

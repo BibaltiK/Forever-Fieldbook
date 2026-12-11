@@ -1,4 +1,5 @@
 local addonName, ns = ...
+local Tr = ns.Tr
 local schema = ns.SharingReport
 local PREFIX, DAY, OFFER_SECONDS = "AFBShare", 86400, 180
 local PREFLIGHT_SECONDS = 20
@@ -11,26 +12,26 @@ local MAX_CONTACTS, MAX_RECENT, MAX_HISTORY = 50, 20, 100
 -- Optional bounded decline reasons. Empty replies from older builds still work;
 -- never display arbitrary peer-supplied text as an error message.
 local rejectionReasons = {
-    declined="The recipient declined the offer.",
-    blocked="The recipient is not accepting incoming offers.",
-    busy="The recipient's incoming queue is full (three reports). Decline pending reports or wait for them to expire.",
-    chunks="The recipient received incomplete or inconsistent report chunks.",
-    malformed="The recipient could not decode or validate the report data.",
-    transaction="The report's transaction ID did not match the offer.",
-    recipient="The report's recipient name did not match the recipient's name reported by the game.",
-    future="The report timestamp is over five minutes ahead of the recipient's clock. Check both computers' date and time.",
-    expired="The report timestamp is over 24 hours old according to the recipient's clock. Check both computers' date and time.",
-    identity="The recipient has an inconsistent creature ID in their journal.",
-    basic_full="The recipient already holds sixteen basic reports for this creature.",
-    rumours_full="The recipient's rumour storage for this creature is full.",
-    creatures_full="The recipient's shared creature storage is full.",
-    preview="The recipient could not validate this report for preview.",
+    declined=Tr("The recipient declined the offer."),
+    blocked=Tr("The recipient is not accepting incoming offers."),
+    busy=Tr("The recipient's incoming queue is full (three reports). Decline pending reports or wait for them to expire."),
+    chunks=Tr("The recipient received incomplete or inconsistent report chunks."),
+    malformed=Tr("The recipient could not decode or validate the report data."),
+    transaction=Tr("The report's transaction ID did not match the offer."),
+    recipient=Tr("The report's recipient name did not match the recipient's name reported by the game."),
+    future=Tr("The report timestamp is over five minutes ahead of the recipient's clock. Check both computers' date and time."),
+    expired=Tr("The report timestamp is over 24 hours old according to the recipient's clock. Check both computers' date and time."),
+    identity=Tr("The recipient has an inconsistent creature ID in their journal."),
+    basic_full=Tr("The recipient already holds sixteen basic reports for this creature."),
+    rumours_full=Tr("The recipient's rumour storage for this creature is full."),
+    creatures_full=Tr("The recipient's shared creature storage is full."),
+    preview=Tr("The recipient could not validate this report for preview."),
 }
 local previewReasons = {
-    ["Creature identity mismatch."]="identity",
-    ["This creature already holds sixteen basic reports."]="basic_full",
-    ["This creature's rumour storage is full."]="rumours_full",
-    ["Shared creature storage is full."]="creatures_full",
+    [Tr("Creature identity mismatch.")]="identity",
+    [Tr("This creature already holds sixteen basic reports.")]="basic_full",
+    [Tr("This creature's rumour storage is full.")]="rumours_full",
+    [Tr("Shared creature storage is full.")]="creatures_full",
 }
 local function size(t) local n=0; for _ in pairs(t) do n=n+1 end; return n end
 local function key(sender,id) return sender:lower() .. "/" .. id end
@@ -136,9 +137,11 @@ function ns.CreateSharing(journal, env)
     end
     local function reject(id,sender,reason,detail)
         send("D",id,sender,reason)
-        journal:RecordEvent("Incoming report from " .. sender .. ": " .. rejectionReasons[reason]
-            .. (detail and (" " .. detail) or ""),
-            {kind="sharing_rejection",reason=reason,transaction=id})
+        local message, template = ns.EventText("Incoming report from %s: %s",sender,{tr=rejectionReasons[reason],text=rejectionReasons[reason]})
+        if detail then
+            message, template = ns.EventText("Incoming report from %s: %s %s",sender,{tr=rejectionReasons[reason],text=rejectionReasons[reason]},detail)
+        end
+        journal:RecordEvent(message,{kind="sharing_rejection",reason=reason,transaction=id},template)
     end
     local function recordTransfer(direction,stage,peer,value,message,cost)
         if not value then return end
@@ -146,10 +149,14 @@ function ns.CreateSharing(journal, env)
         local labels={offered=direction=="sent" and "Offer sent" or "Offer received",expired="Offer expired",accepted="Offer accepted",complete="Delivery confirmed",received="Report received",
             cancelled="Offer cancelled",declined="Offer declined",failed="Transfer failed",unresolved="Delivery unresolved",
             ["delivery unknown"]="Delivery uncertain",unknown="Delivery uncertain",retrying="Retry started"}
-        journal:RecordEvent("Sharing: " .. (labels[stage] or stage) .. " • " .. (direction=="sent" and "To " or "From ") .. peer .. ": " .. value.name
-            .. " (" .. rumours .. (rumours==1 and " rumour" or " rumours") .. "). " .. message,
+        local label=labels[stage] or stage
+        local rumourKey=rumours==1 and "%d rumour" or "%d rumours"
+        local template=direction=="sent" and "Sharing: %s • To %s: %s (%s). %s" or "Sharing: %s • From %s: %s (%s). %s"
+        local message,recorded=ns.EventText(template,{tr=label,text=label},peer,value.name,
+            {tr=rumourKey,n=rumours,text=string.format(rumourKey,rumours)},message)
+        journal:RecordEvent(message,
             {kind="sharing_transfer",direction=direction,stage=stage,transaction=value.transaction,
-                creatureID=value.creatureID,creatureName=value.name,peer=peer,rumours=rumours,knowledge=cost})
+                creatureID=value.creatureID,creatureName=value.name,peer=peer,rumours=rumours,knowledge=cost},recorded)
     end
     local function recordOutgoing(tx,stage,message)
         rememberReport(tx,stage)
@@ -167,22 +174,21 @@ function ns.CreateSharing(journal, env)
     local function expirePreflight()
         local tx=store.outgoing
         if tx and tx.stage=="preflight" and preflightDeadline and clock()>=preflightDeadline then
-            finish(tx,"failed","No response from " .. tx.recipient .. " after " .. PREFLIGHT_SECONDS ..
-                " seconds. Forever Fieldbook may be missing or disabled, or the player may be offline, restricted or lagging. No knowledge spent. Check their name and try again.")
+            finish(tx,"failed",string.format(Tr("No response from %s after %d seconds. Forever Fieldbook may be missing or disabled, or the player may be offline, restricted or lagging. No knowledge spent. Check their name and try again."),tx.recipient,PREFLIGHT_SECONDS))
         end
     end
     local function unknown(tx,message)
         purge(tx.id,tx.recipient)
         local wasUnknown=tx.stage=="unknown"
-        tx.stage,tx.message="unknown",message .. " Knowledge remains spent; retry this transaction."
+        tx.stage,tx.message="unknown",string.format(Tr("%s Knowledge remains spent; retry this transaction."),message)
         if not wasUnknown then recordOutgoing(tx,"delivery unknown",tx.message) end
         notify()
     end
     local function incompatible(tx,version)
         local message=validVersion(version)
-            and ("Version mismatch: you have " .. env.addonVersion .. "; " .. tx.recipient .. " has " .. version .. ". Both players need the same addon version.")
-            or "Receiver cannot confirm a compatible addon version. Both players need the same updated build."
-        if tx.spent then unknown(tx,message) else finish(tx,"failed",message .. " No knowledge spent.") end
+            and string.format(Tr("Version mismatch: you have %s; %s has %s. Both players need the same addon version."),env.addonVersion,tx.recipient,version)
+            or Tr("Receiver cannot confirm a compatible addon version. Both players need the same updated build.")
+        if tx.spent then unknown(tx,message) else finish(tx,"failed",string.format(Tr("%s No knowledge spent."),message)) end
         send("X",tx.id,tx.recipient)
     end
     local function prune()
@@ -194,7 +200,7 @@ function ns.CreateSharing(journal, env)
         end
         for k,item in pairs(store.incoming) do
             if now>item.expires then
-                recordTransfer("received","expired",item.sender,item.report,"Offer expired before import; no knowledge earned or spent.",0)
+                recordTransfer("received","expired",item.sender,item.report,Tr("Offer expired before import; no knowledge earned or spent."),0)
                 store.incoming[k]=nil
                 purge(item.id,item.sender)
                 notify()
@@ -208,7 +214,7 @@ function ns.CreateSharing(journal, env)
         purge(tx.id,tx.recipient)
         if not tx.spent then tx.stage="offering"; preflightDeadline=nil end
         tx.deadline=env.now()+OFFER_SECONDS
-        tx.message="Waiting for " .. tx.recipient .. " to accept or decline."
+        tx.message=string.format(Tr("Waiting for %s to accept or decline."),tx.recipient)
         -- Keep the original report in SavedVariables for history and paid retries.
         local payload=tx.payload
         local encoding=tx.comparison and not tx.spent and engine.comparison and engine.comparison:ReportEncoding(tx.comparison,tx.recipient)
@@ -216,7 +222,7 @@ function ns.CreateSharing(journal, env)
         local count=math.ceil(#payload/CHUNK)
         for i=1,count do
             if not send("O",tx.id,tx.recipient,i .. "~" .. count .. "~" .. payload:sub((i-1)*CHUNK+1,i*CHUNK)) then
-                if tx.spent then unknown(tx,"Send queue full.") else finish(tx,"failed","Send queue full; no knowledge spent.") end
+                if tx.spent then unknown(tx,Tr("Send queue full.")) else finish(tx,"failed",Tr("Send queue full; no knowledge spent.")) end
                 return
             end
         end
@@ -228,7 +234,7 @@ function ns.CreateSharing(journal, env)
         local adjusted=false
         if not tx.spent then
             local ok,cost=journal:CommitShare(tx.id,basicCost==0,tx.basicDiscount)
-            if not ok then finish(tx,"failed","Reservation missing; nothing sent for import."); return end
+            if not ok then finish(tx,"failed",Tr("Reservation missing; nothing sent for import.")); return end
             tx.cost,tx.basicCost=cost,basicCost
             tx.basicInfoWaived=basicCost==0 and not (schema.Decode(tx.payload) or {}).beastLore
             adjusted=tx.basicInfoWaived
@@ -236,9 +242,9 @@ function ns.CreateSharing(journal, env)
         end
         purge(tx.id,tx.recipient)
         tx.stage,tx.deadline="committed",env.now()+60
-        tx.message="Accepted. " .. tx.cost .. " knowledge spent; awaiting import acknowledgement."
+        tx.message=string.format(Tr("Accepted. %s knowledge spent; awaiting import acknowledgement."),tx.cost)
         if firstCommit then
-            recordOutgoing(tx,"accepted",tx.message .. (tx.basicInfoWaived and " Known basic information was free." or ""))
+            recordOutgoing(tx,"accepted",tx.basicInfoWaived and string.format(Tr("%s Known basic information was free."),tx.message) or tx.message)
         end
         send("C",tx.id,tx.recipient)
         notify()
@@ -249,11 +255,11 @@ function ns.CreateSharing(journal, env)
     if active(store.outgoing) then
         if committed(store.outgoing) then
             store.outgoing.stage="unknown"
-            store.outgoing.message="Reload interrupted delivery. Knowledge remains spent; retry this transaction."
+            store.outgoing.message=Tr("Reload interrupted delivery. Knowledge remains spent; retry this transaction.")
         else
             journal:ReleaseShare(store.outgoing.id)
             store.outgoing.stage="cancelled"
-            store.outgoing.message="Reload cancelled the uncommitted offer; no knowledge spent."
+            store.outgoing.message=Tr("Reload cancelled the uncommitted offer; no knowledge spent.")
         end
         recordOutgoing(store.outgoing,store.outgoing.stage,store.outgoing.message)
     end
@@ -279,14 +285,14 @@ function ns.CreateSharing(journal, env)
     function engine:HasActiveOutgoing() return active(store.outgoing)==true end
     function engine:Available()
         if env.ready~=true then return false,env.error end
-        if not validVersion(env.addonVersion) then return false,"The installed addon version is unavailable; sharing cannot check compatibility." end
+        if not validVersion(env.addonVersion) then return false,Tr("The installed addon version is unavailable; sharing cannot check compatibility.") end
         return true
     end
     function engine:Blocked() return env.blocked() end
     function engine:ValidateRecipient(recipient)
         recipient=schema.Character(recipient)
-        if not recipient then return nil,"Enter another character's full name, including their surname if they have one." end
-        if schema.SameCharacter(recipient,env.character) then return nil,"You cannot send an offer to yourself." end
+        if not recipient then return nil,Tr("Enter another character's full name, including their surname if they have one.") end
+        if schema.SameCharacter(recipient,env.character) then return nil,Tr("You cannot send an offer to yourself.") end
         return recipient
     end
     function engine:GetSavedRecipients()
@@ -307,7 +313,7 @@ function ns.CreateSharing(journal, env)
         if not name then return nil,err end
         local contacts=directory()
         if not contacts[name:lower()] and size(contacts)>=MAX_CONTACTS then
-            return nil,"Your address book is full (50 names). Remove a name before saving another."
+            return nil,Tr("Your address book is full (50 names). Remove a name before saving another.")
         end
         contacts[name:lower()]=name
         notify()
@@ -346,15 +352,15 @@ function ns.CreateSharing(journal, env)
     end
     function engine:Start(captured, recipient, claims, batch)
         local ready,err=self:Available()
-        if not ready then return nil,err or "Addon messaging is unavailable." end
+        if not ready then return nil,err or Tr("Addon messaging is unavailable.") end
         local blocked,reason=env.blocked()
-        if blocked then return nil,reason or "Share outside combat and messaging restrictions." end
-        if active(store.outgoing) then return nil,"An outgoing report is already active. Use its status, Cancel or Retry." end
+        if blocked then return nil,reason or Tr("Share outside combat and messaging restrictions.") end
+        if active(store.outgoing) then return nil,Tr("An outgoing report is already active. Use its status, Cancel or Retry.") end
         local session=self.comparison and self.comparison.session
-        if not batch and session and session.stage=="exchanging" then return nil,"A Bestiary exchange is in progress." end
+        if not batch and session and session.stage=="exchanging" then return nil,Tr("A Bestiary exchange is in progress.") end
         recipient,err=self:ValidateRecipient(recipient)
         if not recipient then return nil,err end
-        if type(captured)~="table" then return nil,"Select a creature first." end
+        if type(captured)~="table" then return nil,Tr("Select a creature first.") end
         local value={}
         for k,v in pairs(captured) do value[k]=v end
         local id=newID(batch and (batch.host and "1" or "2"))
@@ -364,24 +370,24 @@ function ns.CreateSharing(journal, env)
         if not payload then return nil,err end
         local multiplier=journal:GetKnowledgeMultiplier(value.creatureID)
         local cost=value.beastLore and 0 or schema.Cost(value.rumours,multiplier)
-        if not journal:ReserveShare(id,cost) then return nil,"Insufficient available knowledge." end
+        if not journal:ReserveShare(id,cost) then return nil,Tr("Insufficient available knowledge.") end
         local tx={id=id,recipient=recipient,payload=payload,cost=cost,basicCost=value.beastLore and 0 or 1,
             comparison=batch and batch.id,costLimit=batch and batch.limit,
             basicDiscount=value.beastLore and 0 or cost-schema.Cost(value.rumours,multiplier,0),created=env.now(),
             stage="preflight",deadline=env.now()+PREFLIGHT_SECONDS,retries=0,
-            message="Checking recipient compatibility (up to " .. PREFLIGHT_SECONDS .. " seconds); knowledge reserved."}
+            message=string.format(Tr("Checking recipient compatibility (up to %d seconds); knowledge reserved."),PREFLIGHT_SECONDS)}
         store.outgoing=tx
-        recordOutgoing(tx,"offered",cost .. " knowledge reserved pending acceptance.")
+        recordOutgoing(tx,"offered",string.format(Tr("%s knowledge reserved pending acceptance."),cost))
         preflightDeadline=clock()+PREFLIGHT_SECONDS
         local hello=batch and (batch.id.."~"..env.addonVersion) or env.addonVersion
-        if not send(batch and "J" or "H",id,recipient,hello) then finish(tx,"failed","Send queue full; no knowledge spent."); return nil,tx.message end
+        if not send(batch and "J" or "H",id,recipient,hello) then finish(tx,"failed",Tr("Send queue full; no knowledge spent.")); return nil,tx.message end
         notify()
         return tx
     end
     function engine:Cancel()
         local tx=store.outgoing
         if not active(tx) or tx.spent then return false end
-        finish(tx,"cancelled","Cancelled; no knowledge spent.")
+        finish(tx,"cancelled",Tr("Cancelled; no knowledge spent."))
         send("X",tx.id,tx.recipient)
         return true
     end
@@ -391,14 +397,14 @@ function ns.CreateSharing(journal, env)
     end
     function engine:Retry()
         local ready,err=self:Available()
-        if not ready then return nil,err or "Addon messaging is unavailable." end
-        if env.blocked() then return nil,"Retry outside combat and messaging restrictions." end
-        if not self:CanRetry() then return nil,"Retry limit reached (three attempts within 24 hours). Delivery remains unknown." end
+        if not ready then return nil,err or Tr("Addon messaging is unavailable.") end
+        if env.blocked() then return nil,Tr("Retry outside combat and messaging restrictions.") end
+        if not self:CanRetry() then return nil,Tr("Retry limit reached (three attempts within 24 hours). Delivery remains unknown.") end
         local tx=store.outgoing
         tx.retries=tx.retries+1
         tx.stage,tx.deadline="committed",env.now()+60
-        tx.message="Reconciling the same paid report (attempt " .. tx.retries .. "/3)."
-        recordOutgoing(tx,"retrying",tx.message .. " No additional knowledge spent.")
+        tx.message=string.format(Tr("Reconciling the same paid report (attempt %s/3)."),tx.retries)
+        recordOutgoing(tx,"retrying",string.format(Tr("%s No additional knowledge spent."),tx.message))
         purge(tx.id,tx.recipient)
         -- Re-check installed versions before reconciling a saved receipt or
         -- consent; either player may have updated since the original offer.
@@ -409,25 +415,25 @@ function ns.CreateSharing(journal, env)
     function engine:CloseUnknown()
         local tx=store.outgoing
         if not tx or tx.stage~="unknown" or self:CanRetry() then return false end
-        finish(tx,"unresolved","Delivery unresolved; knowledge remains spent. No further retries for this report.")
+        finish(tx,"unresolved",Tr("Delivery unresolved; knowledge remains spent. No further retries for this report."))
         return true
     end
     function engine:Accept(item)
         local ready,err=self:Available()
-        if not ready then return nil,err or "Addon messaging is unavailable." end
-        if incomingBlocked() then return nil,"Incoming offers are unavailable while blocked in Options or the Bestiary is hidden." end
-        if env.blocked() then return nil,"Accept outside combat and messaging restrictions." end
+        if not ready then return nil,err or Tr("Addon messaging is unavailable.") end
+        if incomingBlocked() then return nil,Tr("Incoming offers are unavailable while blocked in Options or the Bestiary is hidden.") end
+        if env.blocked() then return nil,Tr("Accept outside combat and messaging restrictions.") end
         if not item or store.incoming[key(item.sender,item.id)]~=item or item.state~="pending" then return false end
-        if item.addonVersion~=env.addonVersion then return nil,"The sender's addon version must match yours before accepting." end
-        if env.now()>item.expires or not fresh(item.report) then return nil,"This offer expired." end
+        if item.addonVersion~=env.addonVersion then return nil,Tr("The sender's addon version must match yours before accepting.") end
+        if env.now()>item.expires or not fresh(item.report) then return nil,Tr("This offer expired.") end
         prune()
-        if size(store.receipts)>=MAX_RECEIPTS then return nil,"Receipt storage full; try after older receipts expire." end
+        if size(store.receipts)>=MAX_RECEIPTS then return nil,Tr("Receipt storage full; try after older receipts expire.") end
         local preview,err=journal:PreviewReport(item.report,item.sender)
         if not preview then return nil,err end
         -- Freeze the quote with consent so retries/reloads cannot change it.
         item.basicCost=not item.report.beastLore and preview.newBasic and 1 or 0
         item.state,item.expires="accepted",item.report.created+DAY
-        recordTransfer("received","accepted",item.sender,item.report,"Waiting for the sender's transfer. Receiving is free.",0)
+        recordTransfer("received","accepted",item.sender,item.report,Tr("Waiting for the sender's transfer. Receiving is free."),0)
         send("A",item.id,item.sender,tostring(item.basicCost))
         notify()
         return true
@@ -565,7 +571,7 @@ function ns.CreateSharing(journal, env)
             elseif value.transaction~=id then reason="transaction"
             elseif not schema.SameCharacter(value.recipient,env.character) then
                 reason="recipient"
-                detail="Report addressed to " .. value.recipient .. "; game reports your name as " .. env.character .. "."
+                detail=string.format(Tr("Report addressed to %s; game reports your name as %s."),value.recipient,env.character)
             elseif value.created>now+300 then reason="future"
             elseif now-value.created>DAY then reason="expired" end
             if reason then
@@ -576,23 +582,23 @@ function ns.CreateSharing(journal, env)
                 store.incoming[k]=nil; reject(id,sender,previewReasons[previewError] or "preview",previewError); return
             end
             item.state,item.report,item.payload,item.chunks="pending",value,payload,nil
-            recordTransfer("received","offered",sender,value,"Waiting for your decision. No knowledge earned or spent.",0)
+            recordTransfer("received","offered",sender,value,Tr("Waiting for your decision. No knowledge earned or spent."),0)
             if item.comparison then
                 if not self.comparison or not self.comparison:AcceptReport(item) then self:Decline(item) end
             else notify() end
         elseif kind=="A" and expected and (tx.stage=="offering" or tx.stage=="committed" or tx.stage=="unknown") then
             if not tx.spent and tx.costLimit and tx.cost-(body=="0" and tx.basicDiscount or 0)>tx.costLimit then
-                finish(tx,"failed","The recipient's price exceeds the approved exchange. No knowledge spent.")
+                finish(tx,"failed",Tr("The recipient's price exceeds the approved exchange. No knowledge spent."))
                 send("X",tx.id,tx.recipient)
                 return
             end
             commit(tx,tonumber(body))
         elseif kind=="D" and expected then
-            local reason=rejectionReasons[body] or "Offer declined, invalid, or receiver busy."
+            local reason=rejectionReasons[body] or Tr("Offer declined, invalid, or receiver busy.")
             if tx.spent then unknown(tx,reason)
-            else finish(tx,"declined",reason .. " No knowledge spent.") end
+            else finish(tx,"declined",string.format(Tr("%s No knowledge spent."),reason)) end
         elseif kind=="X" and item then
-            recordTransfer("received","cancelled",sender,item.report,"The sender cancelled the offer before import.",0)
+            recordTransfer("received","cancelled",sender,item.report,Tr("The sender cancelled the offer before import."),0)
             store.incoming[k]=nil; purge(id,sender); notify()
         elseif kind=="C" then
             if receipt then send("K",id,sender); return end
@@ -602,16 +608,16 @@ function ns.CreateSharing(journal, env)
             if not ok then send("E",id,sender); return end
             if ns.PlayerNames then ns.PlayerNames:Remember(sender) end
             store.receipts[k]={received=now,creatureID=item.report.creatureID}
-            recordTransfer("received","received",sender,item.report,"Imported into your Bestiary. Receiving is free; no knowledge earned or spent.",0)
+            recordTransfer("received","received",sender,item.report,Tr("Imported into your Bestiary. Receiving is free; no knowledge earned or spent."),0)
             store.incoming[k]=nil
             send("K",id,sender)
             if self.comparison and item.comparison then self.comparison:Imported(item) end
             if imported then imported(item.report.creatureID) end
             notify()
         elseif kind=="K" and expected and tx.spent then
-            finish(tx,"complete","Receipt acknowledged by " .. sender .. ". Spent " .. tx.cost .. " knowledge.")
+            finish(tx,"complete",string.format(Tr("Receipt acknowledged by %s. Spent %s knowledge."),sender,tx.cost))
         elseif kind=="E" and expected and tx.spent then
-            unknown(tx,"Recipient could not import the report (storage or validation changed).")
+            unknown(tx,Tr("Recipient could not import the report (storage or validation changed)."))
         end
     end
     function engine:Tick()
@@ -619,8 +625,8 @@ function ns.CreateSharing(journal, env)
         prune()
         local now,tx=env.now(),store.outgoing
         if active(tx) and tx.stage~="unknown" and tx.stage~="preflight" and now>tx.deadline then
-            if tx.spent then unknown(tx,"Delivery acknowledgement timed out.")
-            else finish(tx,"failed","Offer expired without acceptance; no knowledge spent.") end
+            if tx.spent then unknown(tx,Tr("Delivery acknowledgement timed out."))
+            else finish(tx,"failed",Tr("Offer expired without acceptance; no knowledge spent.")) end
         end
         if self.comparison then self.comparison:Tick() end
         local sentAt=clock()
@@ -645,8 +651,8 @@ function ns.CreateSharing(journal, env)
         table.remove(queue,1)
         if not ok and self.comparison then self.comparison:SendFailed(packet.id,packet.target) end
         if not ok and active(tx) and packet.id==tx.id and schema.SameCharacter(packet.target,tx.recipient) then
-            if tx.spent then unknown(tx,"Transport failed: " .. (reason or "unavailable") .. ".")
-            else finish(tx,"failed","Transport failed: " .. (reason or "unavailable") .. "; no knowledge spent.") end
+            if tx.spent then unknown(tx,string.format(Tr("Transport failed: %s."),Tr(reason or "unavailable")))
+            else finish(tx,"failed",string.format(Tr("Transport failed: %s; no knowledge spent."),Tr(reason or "unavailable"))) end
         end
     end
     function engine:NeedsFastTick()
@@ -679,7 +685,7 @@ function ns.InitializeSharing(journal)
     local runtime=0
     local env={now=function() return time() end,clock=function() return runtime end,encoding=C_EncodingUtil}
     function env.blocked()
-        if read(InCombatLockdown)~=false then return true,"Leave combat to send this report." end
+        if read(InCombatLockdown)~=false then return true,Tr("Leave combat to send this report.") end
         local restrictions=Enum and Enum.AddOnRestrictionType
         if C_RestrictedActions and restrictions and restrictions.Chat~=nil then
             local states=Enum.AddOnRestrictionState
@@ -689,7 +695,7 @@ function ns.InitializeSharing(journal)
             else
                 restricted=read(C_RestrictedActions.IsAddOnRestrictionActive,restrictions.Chat)~=false
             end
-            if restricted then return true,"Sharing is blocked by the client's chat restrictions." end
+            if restricted then return true,Tr("Sharing is blocked by the client's chat restrictions.") end
         end
         return false
     end
@@ -699,18 +705,18 @@ function ns.InitializeSharing(journal)
         env.addonVersion=read(C_AddOns and C_AddOns.GetAddOnMetadata,addonName,"Version")
         env.ready=false
         if not env.character then
-            env.error="Your character's full name is unavailable; waiting for login."
+            env.error=Tr("Your character's full name is unavailable; waiting for login.")
         elseif not validVersion(env.addonVersion) then
-            env.error="The installed addon version is unavailable; sharing cannot check compatibility."
+            env.error=Tr("The installed addon version is unavailable; sharing cannot check compatibility.")
         elseif not registration or not results or not C_ChatInfo or type(C_ChatInfo.SendAddonMessage)~="function"
             or type(C_ChatInfo.RegisterAddonMessagePrefix)~="function" then
-            env.error="The required Forever addon-messaging API is unavailable."
+            env.error=Tr("The required Forever addon-messaging API is unavailable.")
         else
             if not registered then
                 local result=read(C_ChatInfo.RegisterAddonMessagePrefix,PREFIX)
                 registered=result~=nil and (result==registration.Success or result==registration.DuplicatePrefix)
-                env.error=result~=nil and result==registration.MaxPrefixes and "Too many addon-message prefixes are registered; sharing cannot register."
-                    or "Sharing could not register addon messaging; reload to retry."
+                env.error=result~=nil and result==registration.MaxPrefixes and Tr("Too many addon-message prefixes are registered; sharing cannot register.")
+                    or Tr("Sharing could not register addon messaging; reload to retry.")
             end
             env.ready=registered
             if registered then env.error=nil end

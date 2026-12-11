@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr=ns.Tr
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
 
 -- Shared marker art for the journal, world map and minimap.
@@ -45,7 +46,7 @@ function ns.CreateGatheringLocationsWindow(journal,getBook)
     local function updatePlayer()
         local arrow=frame.playerArrow
         arrow:Hide()
-        frame.playerCoordinates:SetText("Player coordinates unavailable")
+        frame.playerCoordinates:SetText(Tr("Player coordinates unavailable"))
         if not displayedMapID or not C_Map then return end
         if read(C_Map.GetBestMapForUnit,"player")~=displayedMapID then return end
         local position=read(C_Map.GetPlayerMapPosition,displayedMapID,"player")
@@ -54,7 +55,7 @@ function ns.CreateGatheringLocationsWindow(journal,getBook)
         local facing=read(GetPlayerFacing)
         local function finite(v,low,high) return type(v)=="number" and v>=low and v<=high end
         if not finite(x,0,1) or not finite(y,0,1) then return end
-        frame.playerCoordinates:SetText(string.format("Player: %.2f, %.2f",x*100,y*100))
+        frame.playerCoordinates:SetText(string.format(Tr("Player: %.2f, %.2f"),x*100,y*100))
         if not finite(facing,0,2*math.pi) then return end
         arrow:ClearAllPoints()
         arrow:SetPoint("CENTER",frame.map,"TOPLEFT",x*frame.map:GetWidth(),-y*frame.map:GetHeight())
@@ -154,9 +155,9 @@ function ns.CreateGatheringLocationsWindow(journal,getBook)
                 dot:SetScript("OnEnter",function(self)
                     if GameTooltip then
                         GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
-                        GameTooltip:SetText(journal:GetName(selected) or "Gathering interaction")
+                        GameTooltip:SetText(journal:GetName(selected) or Tr("Gathering interaction"))
                         GameTooltip:AddLine(string.format("%.1f, %.1f",self.location.x/100,self.location.y/100),1,1,1)
-                        GameTooltip:AddLine("Your position while gathering; approximate node location.",1,1,1,true)
+                        GameTooltip:AddLine(Tr("Your position while gathering; approximate node location."),1,1,1,true)
                         GameTooltip:Show()
                     end
                 end)
@@ -201,10 +202,10 @@ function ns.CreateGatheringLocationsWindow(journal,getBook)
         end
         zoneKey=chosen and key(chosen)
         visibleKey=tostring(selected)..":"..tostring(zoneKey)
-        frame.creature:SetText(entry and (journal:GetName(selected) or "Resource") or "Select a herb or mineral.")
-        frame.zoneName:SetText(chosen and chosen.name or "No zones recorded")
+        frame.creature:SetText(entry and (journal:GetName(selected) or Tr("Resource")) or Tr("Select a herb or mineral."))
+        frame.zoneName:SetText(chosen and chosen.name or Tr("No zones recorded"))
         frame.zoneName:Hide()
-        frame.zoneButton:Show();frame.zoneButton:SetEnabled(#zones>0);frame.zoneButton:SetText(chosen and chosen.name or "Select zone")
+        frame.zoneButton:Show();frame.zoneButton:SetEnabled(#zones>0);frame.zoneButton:SetText(chosen and chosen.name or Tr("Select zone"))
         frame.menu:Hide();renderMenu()
         local available=drawMap(chosen and chosen.mapID)
         displayedMapID=available and chosen.mapID or nil
@@ -213,12 +214,11 @@ function ns.CreateGatheringLocationsWindow(journal,getBook)
         hide(dots)
         local count=available and drawSamples(chosen.data) or 0
         frame.empty:SetShown(not available)
-        frame.empty:SetText(chosen and "Zone map unavailable." or "No locations recorded yet.")
-        frame.status:SetText(count>0 and (count.." interaction positions • approximate node locations")
-            or "No mapped positions. Interact with this herb or mineral to record coordinates.")
+        frame.empty:SetText(chosen and Tr("Zone map unavailable.") or Tr("No locations recorded yet."))
+        frame.status:SetText(count>0 and string.format(Tr("%d interaction positions • approximate node locations"),count)
+            or Tr("No mapped positions. Interact with this herb or mineral to record coordinates."))
         if count>0 then frame.status:SetTextColor(1,1,1) else frame.status:SetTextColor(1,0.2,0.2) end
-        frame.legend:SetText((entry and entry.kind=="mineral" and "Gold" or "Green")..
-            ": your position while gathering. Each marker comes from an interaction.")
+        frame.legend:SetText(string.format(Tr("%s: your position while gathering. Each marker comes from an interaction."),entry and entry.kind=="mineral" and Tr("Gold") or Tr("Green")))
         frame.brightness:Display(journal:GetLocationMapBrightness())
         applyBrightness()
     end
@@ -234,14 +234,14 @@ function ns.CreateGatheringLocationsWindow(journal,getBook)
         frame.paper:SetPoint("TOPLEFT",6,-6);frame.paper:SetPoint("BOTTOMRIGHT",-6,6)
         frame.paper:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
         frame.paper:SetDesaturated(true)
-        label(frame,"Locations",18,-16,520,"GameFontNormalLarge")
+        label(frame,Tr("Locations"),18,-16,520,"GameFontNormalLarge")
         frame.creature=label(frame,"",18,-40,558,"GameFontNormal")
         frame.creature:SetWordWrap(false)
         frame.zoneName=label(frame,"",18,-66,558,"GameFontHighlight")
-        frame.zoneButton=ns.FieldbookUI.MenuButton(frame,"Select zone",16,-60,420,function()
+        frame.zoneButton=ns.FieldbookUI.MenuButton(frame,Tr("Select zone"),16,-60,420,function()
             renderMenu();frame.menu:SetShown(not frame.menu:IsShown())
         end)
-        frame.currentZone=ns.FieldbookUI.Button(frame,"Current Zone",444,-60,132,function()
+        frame.currentZone=ns.FieldbookUI.Button(frame,Tr("Current Zone"),444,-60,132,function()
             local current=ns.CreatureLocations.CurrentMap()
             if not current then return end
             currentZone=current;zoneKey=key(current);render(true)
@@ -252,7 +252,7 @@ function ns.CreateGatheringLocationsWindow(journal,getBook)
             currentZone={mapID=id,name=name};zoneKey=key(currentZone);render(true)
         end)
 
-        frame.playerCoordinates=label(frame.map,"Player coordinates unavailable",0,0,250)
+        frame.playerCoordinates=label(frame.map,Tr("Player coordinates unavailable"),0,0,250)
         frame.playerCoordinates:ClearAllPoints()
         frame.playerCoordinates:SetPoint("BOTTOMLEFT",frame.map,"BOTTOMLEFT",8,29)
         frame.playerCoordinates:SetTextColor(0.55,0.57,0.57)
@@ -286,7 +286,7 @@ function ns.CreateGatheringLocationsWindow(journal,getBook)
             row:SetScript("OnClick",function(self) zoneKey=key(self.zone);render(true) end)
             frame.menu.rows[i]=row
         end
-        for _,spec in ipairs({{"previous","Previous",8,-8},{"next","Next",216,8}}) do
+        for _,spec in ipairs({{"previous",Tr("Previous"),8,-8},{"next",Tr("Next"),216,8}}) do
             local b=CreateFrame("Button",nil,frame.menu,"UIPanelButtonTemplate"); if ns.TextSize then ns.TextSize:StyleControl(b) end
             b:SetSize(196,22);b:SetPoint("TOPLEFT",spec[3],-197);b:SetText(spec[2])
             local step=spec[4];b:SetScript("OnClick",function() menuOffset=menuOffset+step;renderMenu() end)

@@ -1,10 +1,11 @@
 local _, ns = ...
+local Tr=ns.Tr
 local L={SCHEMA=1,MAX_CONTACTS=2000,MAX_REFERENCES=8000,MAX_GOODS=500,MAX_LESSONS=500,MAX_SIGHTINGS=24,MAX_REPORTS=16}
 ns.Ledger=L
 for _,k in ipairs({"Public","Read","Text","Safe","Integer","Number","Copy","Array","Count","Now","Position"}) do L[k]=ns.Atlas[k] end
-L.roles={merchant="Merchant",repair="Repairs",trainer="Trainer",innkeeper="Innkeeper",banker="Banker",auctioneer="Auctioneer",stable="Stable master",transport="Transport"}
+L.roles={merchant=Tr("Merchant"),repair=Tr("Repairs"),trainer=Tr("Trainer"),innkeeper=Tr("Innkeeper"),banker=Tr("Banker"),auctioneer=Tr("Auctioneer"),stable=Tr("Stable master"),transport=Tr("Transport")}
 L.roleOrder={"merchant","repair","trainer","innkeeper","banker","auctioneer","stable","transport"}
-L.VISION="Remember merchants, trainers and useful services encountered during exploration. Record observed goods, recipe sources, locations and access notes."
+L.VISION=Tr("Remember merchants, trainers and useful services encountered during exploration. Record observed goods, recipe sources, locations and access notes.")
 function L.Key(...) local out={};for i=1,select('#',...) do local s=tostring(select(i,...) or '');out[i]=#s..':'..s end;return table.concat(out) end
 function L.Name(v) if L.Text(v,160) and not v:find('%c') then return v end end
 function L.Player()
@@ -24,13 +25,13 @@ function L.Location(p,near)
     return out
 end
 function L.PositionLabel(p)
-    if not p then return "Location unknown" end
+    if not p then return Tr("Location unknown") end
     local text=p.zone..(p.subzone~="" and " / "..p.subzone or "")
     if L.Position(p) then
-        return (p.precision=="npc" and "Observed at " or "Encountered near ")..text..
-            string.format(" (%.2f, %.2f; %s)",p.x/100,p.y/100,p.precision=="npc" and "NPC position" or "approximate")
+        return (p.precision=="npc" and Tr("Observed at ") or Tr("Encountered near "))..text..
+            string.format(Tr(" (%.2f, %.2f; %s)"),p.x/100,p.y/100,p.precision=="npc" and Tr("NPC position") or Tr("approximate"))
     end
-    return text.." — coordinates not recorded for this sighting"
+    return text..Tr(" — coordinates not recorded for this sighting")
 end
 function L.Stock(n)
     if not L.Public(n) then return {state="unknown"} end
@@ -39,12 +40,12 @@ function L.Stock(n)
     return {state="unknown"}
 end
 function L.StockLabel(s)
-    if s.state=="finite" then return tostring(s.quantity).." available" end
-    return ({soldout="Sold out",unlimited="Unrestricted availability",unknown="Unknown quantity"})[s.state] or "Unknown quantity"
+    if s.state=="finite" then return tostring(s.quantity).." "..Tr("available") end
+    return ({soldout=Tr("Sold out"),unlimited=Tr("Unrestricted availability"),unknown=Tr("Unknown quantity")})[s.state] or Tr("Unknown quantity")
 end
 function L.GoodKey(v) return L.Key(v.itemID,v.currencyID,v.spellID,v.bundle,v.variant or "") end
 function L.LessonKey(v) return L.Key(v.name,v.rank,v.category) end
-function L.Date(v) return L.Integer(v,1,9999999999) and ns.AtlasUI.Date(v) or "Not recorded" end
+function L.Date(v) return L.Integer(v,1,9999999999) and ns.AtlasUI.Date(v) or Tr("Not recorded") end
 local function touch(f,at) f.first=f.first and math.min(f.first,at) or at;f.last=math.max(f.last or 0,at) end
 local function reportIdentity(report)
     local o=report.identity and report.identity.origin
@@ -247,7 +248,7 @@ function ns.CreateLedgerJournal(saved)
         return db.contacts[id]
     end
     function j:New(name,dryRun)
-        if self.readOnly or L.Count(db.contacts)>=L.MAX_CONTACTS or L.Count(db.references)>=L.MAX_REFERENCES then return nil,"Contact/reference limit reached or newer schema is read-only." end
+        if self.readOnly or L.Count(db.contacts)>=L.MAX_CONTACTS or L.Count(db.references)>=L.MAX_REFERENCES then return nil,Tr("Contact/reference limit reached or newer schema is read-only.") end
         if dryRun then return true end
         local id
         repeat db.serial=db.serial+1;id="contact:"..db.serial until not db.contacts[id] and not (db.contactAliases and db.contactAliases[id])
@@ -259,7 +260,7 @@ function ns.CreateLedgerJournal(saved)
         return {source=L.Player(),key=e.reference..":"..key,method=method or "observed",at=at}
     end
     function j:Bind(e,guid)
-        if db.aliases[guid] and db.aliases[guid]~=e.id then return nil,"This encounter already belongs to another contact." end
+        if db.aliases[guid] and db.aliases[guid]~=e.id then return nil,Tr("This encounter already belongs to another contact.") end
         if not e.aliases[guid] then
             if L.Count(e.aliases)>=8 then
                 local old;for key,at in pairs(e.aliases) do if not old or at<e.aliases[old] then old=key end end
@@ -292,7 +293,7 @@ function ns.CreateLedgerJournal(saved)
         local e=self:Get(db.aliases[v.guid]);local at=L.Now()
         if selected and not e then
             e=self:Get(selected)
-            if not e or (e.npcID and e.npcID~=v.npcID) then return nil,"NPC template does not match the selected contact." end
+            if not e or (e.npcID and e.npcID~=v.npcID) then return nil,Tr("NPC template does not match the selected contact.") end
         end
         local location=L.Location(v.location,near)
         if not e then
@@ -315,7 +316,7 @@ function ns.CreateLedgerJournal(saved)
         return e
     end
     function j:Manual(v)
-        if self.readOnly or not L.Name(v.name) then return nil,"Enter a contact name." end
+        if self.readOnly or not L.Name(v.name) then return nil,Tr("Enter a contact name.") end
         local e,err=self:New(v.name);if not e then return nil,err end
         e.recorded=true;e.identityOrigin=self:Origin(e,"identity",L.Now(),"recorded")
         e.sublabel=L.Name(v.sublabel) or "";e.sublabelOrigin=self:Origin(e,"sublabel",L.Now(),"recorded")
@@ -325,7 +326,7 @@ function ns.CreateLedgerJournal(saved)
         return e
     end
     function j:Annotate(id,note,role,speciality,travelling)
-        local e=self:Get(id);if self.readOnly or not e or not L.Text(note,4000,true) then return nil,"Use plain notes, up to 4,000 bytes." end
+        local e=self:Get(id);if self.readOnly or not e or not L.Text(note,4000,true) then return nil,Tr("Use plain notes, up to 4,000 bytes.") end
         if e.note~=note then e.note=note;e.noteOrigin=self:Origin(e,"notes",L.Now(),"recorded") end
         if type(role)=="table" then
             for key in pairs(e.manualRoles) do if role[key]~=true then e.manualRoles[key]=nil end end
@@ -341,8 +342,8 @@ function ns.CreateLedgerJournal(saved)
     end
     function j:Favourite(id) local e=self:Get(id);if e and not self.readOnly then e.favourite=not e.favourite;self:Changed(id) end end
     function j:Remove(id)
-        if self.readOnly then return nil,"Newer Ledger schema is read-only." end
-        local e=self:Get(id);if not e then return nil,"Contact no longer exists." end
+        if self.readOnly then return nil,Tr("Newer Ledger schema is read-only.") end
+        local e=self:Get(id);if not e then return nil,Tr("Contact no longer exists.") end
         local selected=self:Get(self.state.selected);id=e.id
         db.contacts[id]=nil
         for _,index in ipairs({db.aliases,db.references,db.reportKeys}) do
@@ -363,14 +364,14 @@ function ns.CreateLedgerJournal(saved)
             end
         end
         table.sort(notes,function(a,b) return a.key<b.key end)
-        local lines={};for _,note in ipairs(notes) do lines[#lines+1]="Retained imported note:\n"..note.text end
+        local lines={};for _,note in ipairs(notes) do lines[#lines+1]=Tr("Retained imported note:").."\n"..note.text end
         return table.concat(lines,"\n\n")
     end
     function j:Link(sourceID,destinationID)
         local a,b=self:Get(sourceID),self:Get(destinationID)
-        if self.readOnly or not a or not b or a==b then return nil,"Choose two different contacts." end
+        if self.readOnly or not a or not b or a==b then return nil,Tr("Choose two different contacts.") end
         sourceID,destinationID=a.id,b.id
-        if a.npcID and b.npcID and a.npcID~=b.npcID then return nil,"NPC templates differ; identity linking is unavailable." end
+        if a.npcID and b.npcID and a.npcID~=b.npcID then return nil,Tr("NPC templates differ; identity linking is unavailable.") end
         local out=L.Copy(b)
         for _,kind in ipairs({"goods","lessons"}) do
             for key,v in pairs(a[kind]) do
@@ -378,14 +379,14 @@ function ns.CreateLedgerJournal(saved)
                 if not old or v.last>old.last then out[kind][key]=L.Copy(v) end
                 if old then out[kind][key].first=math.min(old.first,v.first) end
             end
-            if L.Count(out[kind])>(kind=="goods" and L.MAX_GOODS or L.MAX_LESSONS) then return nil,"Combined offering limit exceeded." end
+            if L.Count(out[kind])>(kind=="goods" and L.MAX_GOODS or L.MAX_LESSONS) then return nil,Tr("Combined offering limit exceeded.") end
         end
-        if #out.reports+#a.reports>L.MAX_REPORTS then return nil,"Combined report-source limit exceeded." end
+        if #out.reports+#a.reports>L.MAX_REPORTS then return nil,Tr("Combined report-source limit exceeded.") end
         if a.note~="" and a.note~=b.note then out.note=b.note..(b.note~="" and "\n\n" or "")..a.note end
-        if #out.note>4000 then return nil,"Combined notes exceed 4,000 bytes; edit them first." end
+        if #out.note>4000 then return nil,Tr("Combined notes exceed 4,000 bytes; edit them first.") end
         if out.note~=b.note then out.noteOrigin=self:Origin(b,"notes",L.Now(),"recorded") end
         for _,kind in ipairs({"roles","manualRoles","specialities"}) do for k,o in pairs(a[kind]) do if not out[kind][k] or o.at>out[kind][k].at then out[kind][k]=L.Copy(o) end end end
-        if L.Count(out.specialities)>32 then return nil,"Combined speciality limit exceeded." end
+        if L.Count(out.specialities)>32 then return nil,Tr("Combined speciality limit exceeded.") end
         for _,r in ipairs(a.reports) do out.reports[#out.reports+1]=L.Copy(r) end
         for _,p in ipairs(a.sightings) do out.sightings[#out.sightings+1]=L.Copy(p) end
         table.sort(out.sightings,function(x,y) return x.last>y.last end);while #out.sightings>L.MAX_SIGHTINGS do table.remove(out.sightings) end
@@ -491,13 +492,13 @@ function ns.CreateLedgerJournal(saved)
     end
     function j:RoleText(e)
         local r,parts=self:Roles(e),{}
-        for _,role in ipairs(L.roleOrder) do if r[role] then parts[#parts+1]=L.roles[role]..(r[role]=="manual" and " (manual)" or r[role]=="reported" and " (reported)" or "") end end
+        for _,role in ipairs(L.roleOrder) do if r[role] then parts[#parts+1]=L.roles[role]..(r[role]=="manual" and " ("..Tr("manual")..")" or r[role]=="reported" and " ("..Tr("reported")..")" or "") end end
         return table.concat(parts,", ")
     end
     function j:Sublabel(e)
         if e.sublabel=="" then return "" end
         local label=e.sublabel:match("^%s*<(.-)>%s*$") or e.sublabel
-        return "<"..label..">"..(not e.sublabelOrigin and #e.reports>0 and " (reported)" or e.sublabelOrigin and e.sublabelOrigin.method=="recorded" and " (manual)" or "")
+        return "<"..label..">"..(not e.sublabelOrigin and #e.reports>0 and " ("..Tr("reported")..")" or e.sublabelOrigin and e.sublabelOrigin.method=="recorded" and " ("..Tr("manual")..")" or "")
     end
     function j:Index(e)
         if self.cache[e.id] then return self.cache[e.id] end
@@ -507,7 +508,7 @@ function ns.CreateLedgerJournal(saved)
         local function add(store,kind,reported)
             for key,v in pairs(store) do
                 if not (reported and kind=="training" and e.lessons[v.key]) then
-                    offerings[#offerings+1]={text=string.lower((v.name or "").." "..(v.profession or "")),name=v.name or "Unknown offering",key=v.key or key,kind=kind,reported=reported}
+                    offerings[#offerings+1]={text=string.lower((v.name or "").." "..(v.profession or "")),name=v.name or Tr("Unknown offering"),key=v.key or key,kind=kind,reported=reported}
                     recipe=recipe or v.recipe==true
                 end
             end

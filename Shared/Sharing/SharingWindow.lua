@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr=ns.Tr
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
 local schema=ns.SharingReport
 
@@ -6,15 +7,15 @@ function ns.CreateSharingWindow(journal,engine,getBook)
     local controller={}
     local composer,receiver,names,captured,candidates,chosen,transaction,incoming
     local refreshing=false
-    local outcomes={offered="Checking compatibility",preflight="Checking compatibility",offering="Awaiting acceptance",
-        accepted="Awaiting receipt",committed="Awaiting receipt",complete="Delivered",received="Delivered",
-        declined="Declined",failed="Failed",cancelled="Cancelled",unknown="Delivery unknown",
-        ["delivery unknown"]="Delivery unknown",retrying="Retrying receipt",unresolved="Delivery unresolved"}
+    local outcomes={offered=Tr("Checking compatibility"),preflight=Tr("Checking compatibility"),offering=Tr("Awaiting acceptance"),
+        accepted=Tr("Awaiting receipt"),committed=Tr("Awaiting receipt"),complete=Tr("Delivered"),received=Tr("Delivered"),
+        declined=Tr("Declined"),failed=Tr("Failed"),cancelled=Tr("Cancelled"),unknown=Tr("Delivery unknown"),
+        ["delivery unknown"]=Tr("Delivery unknown"),retrying=Tr("Retrying receipt"),unresolved=Tr("Delivery unresolved")}
     local function dateText(value)
         return date and date("%d %b %Y %H:%M",value) or tostring(value)
     end
     local function outcomeText(item)
-        return (outcomes[item.stage] or "Delivery unknown") .. " • " .. item.knowledge .. " knowledge spent"
+        return string.format(Tr("%s • %s knowledge spent"),outcomes[item.stage] or Tr("Delivery unknown"),item.knowledge)
     end
     local function applyAppearance(frame)
         if not frame then return end
@@ -75,9 +76,9 @@ function ns.CreateSharingWindow(journal,engine,getBook)
     end
     local function basicDetails(value)
         if not value then return "" end
-        local level=value.levelMin and (value.levelMin .. (value.levelMax~=value.levelMin and ("–" .. value.levelMax) or "")) or "unknown"
-        return value.category .. " • Level " .. level ..
-            "\nLocations: " .. (#value.locations>0 and table.concat(value.locations,", ") or "not recorded")
+        local level=value.levelMin and (value.levelMin .. (value.levelMax~=value.levelMin and ("–" .. value.levelMax) or "")) or Tr("unknown")
+        return string.format(Tr("%s • Level %s\nLocations: %s"),Tr(value.category),level,
+            #value.locations>0 and table.concat(value.locations,", ") or Tr("not recorded"))
     end
     local function basicText(value)
         if not value then return "" end
@@ -126,14 +127,14 @@ function ns.CreateSharingWindow(journal,engine,getBook)
     end
     local function buildComposer()
         if composer then return end
-        composer=window("ForeverFieldbookShare","Share one creature",650,460)
+        composer=window("ForeverFieldbookShare",Tr("Share one creature"),650,460)
         composer.afbPreferBookEdge=true
         local book=getBook and getBook()
         if book then
             composer:ClearAllPoints()
             composer:SetPoint("BOTTOMLEFT",book,"BOTTOMRIGHT",6,0)
         end
-        label(composer,"Recipient character (include surname)",24,-60,260)
+        label(composer,Tr("Recipient character (include surname)"),24,-60,260)
         composer.recipient=CreateFrame("EditBox",nil,composer,"InputBoxTemplate"); if ns.TextSize then ns.TextSize:StyleControl(composer.recipient) end
         composer.recipient:SetPoint("TOPLEFT",30,-82); composer.recipient:SetSize(390,24)
         composer.recipient:SetAutoFocus(false); composer.recipient:SetMaxLetters(100)
@@ -169,14 +170,14 @@ function ns.CreateSharingWindow(journal,engine,getBook)
         composer.recipient:SetScript("OnEnter",function(self)
             if not GameTooltip then return end
             GameTooltip:SetOwner(self,"ANCHOR_TOP")
-            GameTooltip:SetText("Click here, then Shift-click a character name in chat.")
+            GameTooltip:SetText(Tr("Click here, then Shift-click a character name in chat."))
             GameTooltip:Show()
         end)
         composer.recipient:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
-        composer.names=button(composer,"Names & history",24,-112,156,function() controller:OpenDirectory() end)
-        composer.saveName=button(composer,"Save name",190,-112,120,function()
+        composer.names=button(composer,Tr("Names & history"),24,-112,156,function() controller:OpenDirectory() end)
+        composer.saveName=button(composer,Tr("Save name"),190,-112,120,function()
             local ok,err=engine:SaveRecipient(composer.recipient:GetText())
-            composer.notice=ok and "Recipient saved in your address book." or err
+            composer.notice=ok and Tr("Recipient saved in your address book.") or err
             controller:Refresh()
         end)
         composer.lastSent=label(composer,"",24,-148,390)
@@ -185,14 +186,14 @@ function ns.CreateSharingWindow(journal,engine,getBook)
         composer.basic:SetTextColor(1,0.82,0.14)
         composer.details=label(composer.basicBody,"",0,-28,376)
         composer.details:SetTextColor(0.75,0.8,0.8)
-        composer.rumourHeading=label(composer,"Optional rumours — 1 base knowledge each; rank multiplier applies",24,-230,400,"GameFontNormal")
+        composer.rumourHeading=label(composer,Tr("Optional rumours — 1 base knowledge each; rank multiplier applies"),24,-230,400,"GameFontNormal")
         composer.rumourArea,composer.rumourBody=scroll(composer,24,-255,390,166)
         composer.rows={}
-        composer.empty=label(composer.rumourBody,"No eligible ability or trait records. Basic information can still be shared.",0,0,360)
+        composer.empty=label(composer.rumourBody,Tr("No eligible ability or trait records. Basic information can still be shared."),0,0,360)
         composer.cost=label(composer,"",24,-440,410,"GameFontNormal")
         composer.balance=label(composer,"",24,-466,410)
         composer.status=label(composer,"",24,-504,410)
-        composer.send=button(composer,"Send offer",24,-594,125,function()
+        composer.send=button(composer,Tr("Send offer"),24,-594,125,function()
             if busy() then return end
             local claims={}
             for index,claim in ipairs(candidates or {}) do if chosen[index] then claims[#claims+1]=claim end end
@@ -200,16 +201,16 @@ function ns.CreateSharingWindow(journal,engine,getBook)
             if tx then transaction=tx else composer.notice=err end
             controller:Refresh()
         end)
-        composer.retry=button(composer,"Retry status",160,-594,125,function()
+        composer.retry=button(composer,Tr("Retry status"),160,-594,125,function()
             local ok,err=engine:Retry()
             composer.notice=ok and nil or err
             controller:Refresh()
         end)
-        composer.cancel=button(composer,"Cancel",324,-594,112,function() composer:Hide() end)
-        composer.resolve=button(composer,"Close unresolved report",24,-568,230,function()
+        composer.cancel=button(composer,Tr("Cancel"),324,-594,112,function() composer:Hide() end)
+        composer.resolve=button(composer,Tr("Close unresolved report"),24,-568,230,function()
             engine:CloseUnknown(); controller:Refresh()
         end)
-        composer.inbox=button(composer,"Incoming reports",296,-60,140,function() controller:OpenIncoming() end)
+        composer.inbox=button(composer,Tr("Incoming reports"),296,-60,140,function() controller:OpenIncoming() end)
         composer:SetScript("OnHide",function()
             composer.recipient:ClearFocus(); composer:StopMovingOrSizing()
             if names then names:Hide() end
@@ -225,10 +226,10 @@ function ns.CreateSharingWindow(journal,engine,getBook)
     end
     local function buildDirectory()
         if names then return end
-        names=window("ForeverFieldbookRecipients","Names & sent history",460,460)
+        names=window("ForeverFieldbookRecipients",Tr("Names & sent history"),460,460)
         names:ClearAllPoints();names:SetPoint("TOPRIGHT",composer,"TOPLEFT",-6,0)
         names.tab="saved";names.rows={};names.tabs={}
-        for i,spec in ipairs({{"saved","Saved names"},{"recent","Recent names"},{"history","Sent history"}}) do
+        for i,spec in ipairs({{"saved",Tr("Saved names")},{"recent",Tr("Recent names")},{"history",Tr("Sent history")}}) do
             local tab=spec[1]
             names.tabs[tab]=button(names,spec[2],24+(i-1)*136,-58,128,function()
                 names.tab=tab;names.notice=nil;names.area:SetVerticalScroll(0);controller:Refresh()
@@ -237,7 +238,7 @@ function ns.CreateSharingWindow(journal,engine,getBook)
         names.area,names.body=scroll(names,24,-100,390,260)
         names.empty=label(names.body,"",0,0,370)
         names.status=label(names,"",24,-374,410)
-        names.done=button(names,"Done",324,-416,112,function() names:Hide() end)
+        names.done=button(names,Tr("Done"),324,-416,112,function() names:Hide() end)
         names:SetScript("OnHide",function() names:StopMovingOrSizing() end)
         if ns.WindowPositions then ns.WindowPositions:Register(names,"ForeverFieldbookRecipients") end
     end
@@ -248,16 +249,16 @@ function ns.CreateSharingWindow(journal,engine,getBook)
         local items=history and engine:GetSentHistory() or (saved and engine:GetSavedRecipients() or engine:GetRecentRecipients())
         for tab,control in pairs(names.tabs) do control:SetEnabled(tab~=names.tab) end
         names.empty:SetShown(#items==0)
-        names.empty:SetText(history and "No sent reports yet. New offers and their outcomes will appear here."
-            or (saved and "No saved names. Enter a recipient in Share, then choose Save name."
-                or "No recent recipients. Names appear here when you start an offer."))
+        names.empty:SetText(history and Tr("No sent reports yet. New offers and their outcomes will appear here.")
+            or (saved and Tr("No saved names. Enter a recipient in Share, then choose Save name.")
+                or Tr("No recent recipients. Names appear here when you start an offer.")))
         local y=0
         for i,item in ipairs(items) do
             local row=names.rows[i]
             if not row then
                 row=CreateFrame("Frame",nil,names.body);row:SetWidth(376)
                 row.text=label(row,"",0,0,264)
-                row.use=button(row,"Use name",282,0,88,function()
+                row.use=button(row,Tr("Use name"),282,0,88,function()
                     if busy() then return end
                     composer.recipient:SetText(row.recipient);composer.recipient:ClearFocus();names:Hide()
                 end)
@@ -265,7 +266,7 @@ function ns.CreateSharingWindow(journal,engine,getBook)
                     local ok,err
                     if names.tab=="saved" then ok=engine:RemoveRecipient(row.recipient)
                     else ok,err=engine:SaveRecipient(row.recipient) end
-                    names.notice=ok and (names.tab=="saved" and "Name removed." or "Name saved.") or err
+                    names.notice=ok and (names.tab=="saved" and Tr("Name removed.") or Tr("Name saved.")) or err
                     controller:Refresh()
                 end)
                 names.rows[i]=row
@@ -273,11 +274,11 @@ function ns.CreateSharingWindow(journal,engine,getBook)
             row.recipient=history and item.recipient or item
             local text=row.recipient
             if history then
-                text=text .. "\n" .. item.name .. (item.beastLore and " • Beast Lore" or (" • " .. item.rumours .. " rumour(s)"))
+                text=text .. "\n" .. item.name .. (item.beastLore and (" • " .. Tr("Beast Lore")) or (" • " .. string.format(Tr("%s rumour(s)"),item.rumours)))
                     .. "\n" .. dateText(item.created) .. "\n" .. outcomeText(item)
             end
             row.text:SetText(text)
-            row.save:SetText(saved and "Remove" or "Save")
+            row.save:SetText(saved and Tr("Remove") or Tr("Save"))
             row.save:SetEnabled(saved or not engine:IsSavedRecipient(row.recipient))
             row.use:SetEnabled(not busy())
             local height=math.max(60,row.text:GetStringHeight()+12)
@@ -286,26 +287,26 @@ function ns.CreateSharingWindow(journal,engine,getBook)
         for i=#items+1,#names.rows do names.rows[i]:Hide() end
         names.body:SetHeight(math.max(260,y,names.empty:GetStringHeight()+8))
         names.area:UpdateScrollChildRect();names.area:RefreshScrollBar()
-        names.status:SetText(names.notice or (history and "Latest 100 reports, newest first. Only Delivered confirms receipt."
-            or (saved and (#items .. " / 50 saved names. Removing a name preserves its sent history.")
-                or "Latest 20 recipients, newest first. Save common names for easy reuse.")))
+        names.status:SetText(names.notice or (history and Tr("Latest 100 reports, newest first. Only Delivered confirms receipt.")
+            or (saved and string.format(Tr("%s / 50 saved names. Removing a name preserves its sent history."),#items)
+                or Tr("Latest 20 recipients, newest first. Save common names for easy reuse."))))
         local footerTop=374+names.status:GetStringHeight()+14
         place(names.done,324,footerTop);names:SetHeight(footerTop+48)
     end
     local function buildReceiver()
         if receiver then return end
-        receiver=window("ForeverFieldbookReceive","Creature report offered",570)
+        receiver=window("ForeverFieldbookReceive",Tr("Creature report offered"),570)
         receiver.from=label(receiver,"",24,-62,465,"GameFontNormal")
         receiver.area,receiver.body=scroll(receiver,24,-96,450,305)
         receiver.preview=label(receiver.body,"",0,0,436)
         receiver.status=label(receiver,"",24,-423,465)
         receiver.status:SetHeight(65)
-        receiver.accept=button(receiver,"Accept — free",24,-518,145,function()
+        receiver.accept=button(receiver,Tr("Accept — free"),24,-518,145,function()
             local ok,err=engine:Accept(incoming)
             receiver.notice=ok and nil or err
             controller:Refresh()
         end)
-        receiver.decline=button(receiver,"Decline",345,-518,145,function()
+        receiver.decline=button(receiver,Tr("Decline"),345,-518,145,function()
             engine:Decline(incoming); controller:Refresh()
         end)
         receiver:SetScript("OnHide",function()
@@ -328,10 +329,10 @@ function ns.CreateSharingWindow(journal,engine,getBook)
             local cost=busy() and transaction.cost or (isLore and 0 or math.floor((1+n)*journal:GetKnowledgeMultiplier(captured and captured.creatureID)))
             local basicCost=busy() and (transaction.basicCost or 1) or (isLore and 0 or 1)
             local available,earned,spent,reserved=journal:GetSharingBalance()
-            composer.cost:SetText("Rumours: " .. n .. "   •   Basic info: " .. basicCost .. "   •   Total cost: " .. cost .. " knowledge" ..
-                (busy() and transaction.spent and "" or " (maximum)"))
-            composer.balance:SetText("Available: " .. available .. "   Earned: " .. earned .. "   Spent: " .. spent .. "   Reserved: " .. reserved ..
-                (busy() and "" or (available>=cost and ("\nBalance after sending: " .. (available-cost)) or "\nInsufficient available knowledge.")))
+            composer.cost:SetText(string.format(Tr("Rumours: %s   •   Basic info: %s   •   Total cost: %s knowledge"),n,basicCost,cost) ..
+                (busy() and transaction.spent and "" or Tr(" (maximum)")))
+            composer.balance:SetText(string.format(Tr("Available: %s   Earned: %s   Spent: %s   Reserved: %s"),available,earned,spent,reserved) ..
+                (busy() and "" or (available>=cost and string.format(Tr("\nBalance after sending: %s"),available-cost) or Tr("\nInsufficient available knowledge."))))
             composer.recipient:SetEnabled(not busy())
             local ready,unavailable=engine:Available()
             local blocked,restriction=engine:Blocked()
@@ -339,35 +340,35 @@ function ns.CreateSharingWindow(journal,engine,getBook)
             local validRecipient,recipientError=engine:ValidateRecipient(recipient)
             local saved=engine:IsSavedRecipient(recipient)
             composer.saveName:SetEnabled(validRecipient~=nil and not saved)
-            composer.saveName:SetText(saved and "Name saved" or "Save name")
+            composer.saveName:SetText(saved and Tr("Name saved") or Tr("Save name"))
             local previous
             for _,item in ipairs(engine:GetSentHistory()) do
                 if captured and item.creatureID==captured.creatureID and
                     (recipient=="" or schema.SameCharacter(item.recipient,recipient)) then previous=item;break end
             end
-            composer.lastSent:SetText(previous and ("Last report to " .. previous.recipient .. " • " .. dateText(previous.created)
-                .. "\n" .. outcomeText(previous)) or "No previous reports for this creature and recipient.")
+            composer.lastSent:SetText(previous and string.format(Tr("Last report to %s • %s"),previous.recipient,dateText(previous.created))
+                .. "\n" .. outcomeText(previous) or Tr("No previous reports for this creature and recipient."))
             local disabled
-            if not captured then disabled=composer.notice or "Select a creature with valid basic information."
-            elseif busy() or engine:HasActiveOutgoing() then disabled=transaction and transaction.message or "An outgoing report is already active. Reopen Share to view its status."
-            elseif not ready then disabled=unavailable or "Addon messaging is unavailable."
-            elseif blocked then disabled=restriction or "Sharing is available outside combat and messaging restrictions."
+            if not captured then disabled=composer.notice or Tr("Select a creature with valid basic information.")
+            elseif busy() or engine:HasActiveOutgoing() then disabled=transaction and transaction.message or Tr("An outgoing report is already active. Reopen Share to view its status.")
+            elseif not ready then disabled=unavailable or Tr("Addon messaging is unavailable.")
+            elseif blocked then disabled=restriction or Tr("Sharing is available outside combat and messaging restrictions.")
             elseif recipient~="" and recipientError then disabled=recipientError
-            elseif available<cost then disabled="Insufficient knowledge: this report needs " .. cost .. " available knowledge; you have " .. available .. "." end
+            elseif available<cost then disabled=string.format(Tr("Insufficient knowledge: this report needs %s available knowledge; you have %s."),cost,available) end
             composer.send:SetEnabled(disabled==nil)
             composer.retry:SetShown(transaction and transaction.spent and transaction.stage=="unknown" or false)
             composer.retry:SetEnabled(engine:CanRetry()==true and not engine:Blocked())
             composer.resolve:SetShown(transaction and transaction.stage=="unknown" and not engine:CanRetry() or false)
-            composer.cancel:SetText(busy() and not transaction.spent and "Cancel offer" or "Close")
+            composer.cancel:SetText(busy() and not transaction.spent and Tr("Cancel offer") or Tr("Close"))
             local status=disabled or composer.notice or (transaction and transaction.message)
-                or "Reserve on Send. Spend only after acceptance. A missing acknowledgement leaves delivery unknown."
+                or Tr("Reserve on Send. Spend only after acceptance. A missing acknowledgement leaves delivery unknown.")
             local remaining=engine:GetPreflightSecondsRemaining()
             if remaining then
-                status="Checking compatibility with " .. engine:GetOutgoing().recipient .. " (" .. remaining .. "s remaining). Knowledge reserved; none spent."
+                status=string.format(Tr("Checking compatibility with %s (%ss remaining). Knowledge reserved; none spent."),engine:GetOutgoing().recipient,remaining)
             end
             if transaction and transaction.basicInfoWaived then
-                status=status .. " Basic information already known by " .. transaction.recipient ..
-                    "; its basic-information cost was waived. This report cost " .. transaction.cost .. " knowledge."
+                status=string.format(Tr("%s Basic information already known by %s; its basic-information cost was waived. This report cost %s knowledge."),
+                    status,transaction.recipient,transaction.cost)
             end
             composer.status:SetText(status)
             composer.inbox:SetShown(#list>0)
@@ -392,35 +393,35 @@ function ns.CreateSharingWindow(journal,engine,getBook)
         if incoming and receiver then
             local value=incoming.report
             local preview,err=journal:PreviewReport(value,incoming.sender)
-            receiver.from:SetText("Offered by " .. incoming.sender)
-            local lines={basicText(value),"",#value.rumours .. " unverified rumour(s):"}
+            receiver.from:SetText(string.format(Tr("Offered by %s"),incoming.sender))
+            local lines={basicText(value),"",string.format(Tr("%s unverified rumour(s):"),#value.rumours)}
             if value.beastLore then
-                lines={basicText(value),"","Known Beast Lore — Locked and verified",schema.LoreText(value.beastLore),
-                    "","Free transfer: 0 Knowledge. Receiving earns no Knowledge.",
-                    "Accept to store this read-only client observation from " .. incoming.sender .. ". Your own Beast Lore observations take precedence."}
+                lines={basicText(value),"",Tr("Known Beast Lore — Locked and verified"),schema.LoreText(value.beastLore),
+                    "",Tr("Free transfer: 0 Knowledge. Receiving earns no Knowledge."),
+                    string.format(Tr("Accept to store this read-only client observation from %s. Your own Beast Lore observations take precedence."),incoming.sender)}
             end
             for _,claim in ipairs(value.rumours) do
-                local text=schema.ClaimText(claim) .. "\nReported by " .. incoming.sender
-                if journal:WasRumourRejected(value.creatureID,claim) then text=text .. "\n|cffffb347Previously rejected|r" end
-                if journal:IsRumourKnown(value.creatureID,claim) then text=text .. "\nAlready in your journal" end
+                local text=string.format(Tr("%s\nReported by %s"),schema.ClaimText(claim),incoming.sender)
+                if journal:WasRumourRejected(value.creatureID,claim) then text=text .. "\n|cffffb347"..Tr("Previously rejected").."|r" end
+                if journal:IsRumourKnown(value.creatureID,claim) then text=text .. "\n"..Tr("Already in your journal") end
                 lines[#lines+1]=text
             end
             if not value.beastLore then
-                if #value.rumours==0 then lines[#lines+1]="Basic information only." end
-                lines[#lines+1]="\n" .. (preview and (preview.newInformation and "Adds new information or a separately attributed claim."
-                    or "No new creature information or rumours; this records the offering source.") or err)
-                if preview and preview.conflict then lines[#lines+1]="Names/types differ. Your local information wins; the report stays separate." end
-                if preview and preview.locked then lines[#lines+1]="Locked page: local metadata and traits stay locked. See received basics and rumours in Rumours." end
-                if preview and not preview.newBasic then lines[#lines+1]="You already have the basic information; the sender's basic-information cost will be waived before applying the rank multiplier." end
-                lines[#lines+1]="\nThe character offering this report is identified by the addon-message sender. Its claims remain unverified. Receiving earns no knowledge."
+                if #value.rumours==0 then lines[#lines+1]=Tr("Basic information only.") end
+                lines[#lines+1]="\n" .. (preview and (preview.newInformation and Tr("Adds new information or a separately attributed claim.")
+                    or Tr("No new creature information or rumours; this records the offering source.")) or err)
+                if preview and preview.conflict then lines[#lines+1]=Tr("Names/types differ. Your local information wins; the report stays separate.") end
+                if preview and preview.locked then lines[#lines+1]=Tr("Locked page: local metadata and traits stay locked. See received basics and rumours in Rumours.") end
+                if preview and not preview.newBasic then lines[#lines+1]=Tr("You already have the basic information; the sender's basic-information cost will be waived before applying the rank multiplier.") end
+                lines[#lines+1]="\n"..Tr("The character offering this report is identified by the addon-message sender. Its claims remain unverified. Receiving earns no knowledge.")
             end
             receiver.preview:SetText(table.concat(lines,"\n"))
             receiver.body:SetHeight(math.max(305,(receiver.preview:GetStringHeight() or 305)+16))
             local pending=incoming.state=="pending"
             receiver.accept:SetEnabled(pending and preview~=nil and not engine:Blocked())
             receiver.decline:SetEnabled(pending)
-            receiver.status:SetText(receiver.notice or (pending and "Accept to add this report. Declining or closing this offer is free."
-                or "Accepted; waiting for the sender's commit. You can close this window. No information is imported yet."))
+            receiver.status:SetText(receiver.notice or (pending and Tr("Accept to add this report. Declining or closing this offer is free.")
+                or Tr("Accepted; waiting for the sender's commit. You can close this window. No information is imported yet.")))
         end
         refreshDirectory()
         refreshing=false
@@ -453,12 +454,12 @@ function ns.CreateSharingWindow(journal,engine,getBook)
             captured,candidates,chosen=result,result and choices or {},{}
             if result then composer.notice=nil else composer.notice=choices end
         end
-        composer.rumourHeading:SetText(captured and captured.beastLore and "Known Beast Lore — Locked and verified • Free" or "Optional rumours — 1 base knowledge each; rank multiplier applies")
-        composer.basic:SetText(captured and (captured.name .. " |cff999999[#" .. captured.creatureID .. "]|r") or "Unable to share this entry.")
+        composer.rumourHeading:SetText(captured and captured.beastLore and Tr("Known Beast Lore — Locked and verified • Free") or Tr("Optional rumours — 1 base knowledge each; rank multiplier applies"))
+        composer.basic:SetText(captured and (captured.name .. " |cff999999[#" .. captured.creatureID .. "]|r") or Tr("Unable to share this entry."))
         composer.details:SetText(basicDetails(captured))
         composer.basicArea:SetVerticalScroll(0); composer.rumourArea:SetVerticalScroll(0)
         composer.empty:SetShown(#candidates==0)
-        composer.empty:SetText(captured and captured.beastLore and schema.LoreText(captured.beastLore) or "No eligible ability or trait records. Basic information can still be shared.")
+        composer.empty:SetText(captured and captured.beastLore and schema.LoreText(captured.beastLore) or Tr("No eligible ability or trait records. Basic information can still be shared."))
         local y,rowHeight=0,0
         local columnGap=8
         local columnWidth=(composer.rumourBody:GetWidth()-columnGap)/2
@@ -491,7 +492,7 @@ function ns.CreateSharingWindow(journal,engine,getBook)
     engine:SetChangedCallback(function(reason)
         if reason=="reset" then
             captured,candidates,chosen,transaction,incoming=nil,{}, {},nil,nil
-            if composer then composer.notice="Journal reset; reopen Share to select a creature."; composer:Hide() end
+            if composer then composer.notice=Tr("Journal reset; reopen Share to select a creature."); composer:Hide() end
             if receiver then receiver:Hide() end
             if comparison then comparison:Hide() end
         end

@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr = ns.Tr
 local log = {}
 ns.BestiaryCombatLog = log
 
@@ -37,7 +38,7 @@ function ns.SetObservedSpellTooltip(tooltip, id, name, owner, anchor)
     if owner then tooltip:SetOwner(owner, anchor) end
     local shown = read(tooltip.SetSpellByID, tooltip, name)
     if not public(shown) or shown ~= true then return false end
-    tooltip:AddLine("Name match only. The exact spell variant is unverified.", 1, 0.82, 0.4, true)
+    tooltip:AddLine(Tr("Name match only. The exact spell variant is unverified."), 1, 0.82, 0.4, true)
     return true
 end
 function log:IsValidHistory(history)
@@ -276,7 +277,7 @@ function log:CreateDrawer(section, book, journal, selectCreature, reviewSpell)
     panel:SetBackdrop({bgFile="Interface\\Tooltips\\UI-Tooltip-Background", edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",
         edgeSize=12, insets={left=2,right=2,top=2,bottom=2}})
     panel:SetBackdropColor(0.07, 0.05, 0.03, 1)
-    local title = ui.Label(panel, "Combat Log", 14, -12, 115, "GameFontNormalLarge")
+    local title = ui.Label(panel, Tr("Combat Log"), 14, -12, 115, "GameFontNormalLarge")
     local feed, showLive = ns.BestiaryCombatFeed, false
     local function field(x, y, w, style)
         local f = ui.Label(panel, "", x, y, w, style or "GameFontHighlightSmall")
@@ -300,8 +301,8 @@ function log:CreateDrawer(section, book, journal, selectCreature, reviewSpell)
     end
     local function unitDetail(label, name, npcID)
         if npcID then
-            if not available(name) then detail(label, "NPC " .. npcID); return end
-            label = label .. " (NPC " .. npcID .. ")"
+            if not available(name) then detail(label, string.format(Tr("NPC %s"), npcID)); return end
+            label = string.format(Tr("%s (NPC %s)"), label, npcID)
         end
         detail(label, name)
     end
@@ -311,33 +312,33 @@ function log:CreateDrawer(section, book, journal, selectCreature, reviewSpell)
         GameTooltip:SetOwner(control, "ANCHOR_RIGHT")
         local id, name = log:Field(e, "spellID"), log:Field(e, "spellName")
         if e.kind == "message" then
-            GameTooltip:SetText("Blizzard combat log")
+            GameTooltip:SetText(Tr("Blizzard combat log"))
             GameTooltip:AddLine(e.message, 1, 1, 1, true)
         elseif not ns.SetObservedSpellTooltip(GameTooltip, id, name, control, "ANCHOR_RIGHT") then
             GameTooltip:SetOwner(control, "ANCHOR_RIGHT")
             if control.restricted then
-                GameTooltip:SetText(control.fieldLabel .. " restricted")
-                GameTooltip:AddLine("WoW restricted this field when the ability was observed. Only readable values survive a reload.", 1, 1, 1, true)
+                GameTooltip:SetText(string.format(Tr("%s restricted"), control.fieldLabel))
+                GameTooltip:AddLine(Tr("WoW restricted this field when the ability was observed. Only readable values survive a reload."), 1, 1, 1, true)
             elseif available(name) then GameTooltip:SetText(name)
-            else GameTooltip:SetText(kinds[e.kind] or "Spell observation") end
+            else GameTooltip:SetText(Tr(kinds[e.kind] or "Spell observation")) end
         end
-        if kinds[e.kind] then GameTooltip:AddLine(kinds[e.kind], 1, 0.82, 0.4) end
-        detail("Observed spell ID", id)
-        local creatureLabel = e.kind == "buff" and "Buff on" or e.kind == "interrupted" and "Interrupted by" or "Creature"
+        if kinds[e.kind] then GameTooltip:AddLine(Tr(kinds[e.kind]), 1, 0.82, 0.4) end
+        detail(Tr("Observed spell ID"), id)
+        local creatureLabel = e.kind == "buff" and Tr("Buff on") or e.kind == "interrupted" and Tr("Interrupted by") or Tr("Creature")
         unitDetail(creatureLabel, log:Field(e, "creature"), e.creatureID)
-        detail("Effect on you", log:Field(e, "effect"))
+        detail(Tr("Effect on you"), log:Field(e, "effect"))
         local mask = log:Field(e, "school")
         if available(mask) and (not public(mask) or mask ~= 0) then
             local school
             if public(mask) then school = read(GetSchoolString, mask) end
-            if available(school) then detail("Locked school", school) else detail("School mask", mask) end
+            if available(school) then detail(Tr("Locked school"), school) else detail(Tr("School mask"), mask) end
         end
         for _, unit in ipairs(targetUnits) do
-            unitDetail(targetLabels[unit], log:Field(e, unit), e[unit.."ID"])
+            unitDetail(Tr(targetLabels[unit]), log:Field(e, unit), e[unit.."ID"])
         end
-        detail((e.kind == "encounter" or e.kind == "recap") and "Summary received" or "Observed", e.time)
-        detail("Combat session", e.sessionID)
-        if control.review and canReview(e) then GameTooltip:AddLine("Click to review this spell in the ability editor.", 0.5, 0.82, 1, true) end
+        detail((e.kind == "encounter" or e.kind == "recap") and Tr("Summary received") or Tr("Observed"), e.time)
+        detail(Tr("Combat session"), e.sessionID)
+        if control.review and canReview(e) then GameTooltip:AddLine(Tr("Click to review this spell in the ability editor."), 0.5, 0.82, 1, true) end
         GameTooltip:Show()
     end
     local function hideRestriction(control)
@@ -363,24 +364,24 @@ function log:CreateDrawer(section, book, journal, selectCreature, reviewSpell)
         local y = -44 - (i - 1) * rowHeight
         rows[i] = {time=field(14,y,142), creature=field(160,y,158,"GameFontHighlight"),
             idLabel=field(14,y-16,18), spellID=field(32,y-16,66), spellName=field(101,y-16,217),
-            idHover=hitArea(32,y-16,66,"Spell ID",true), nameHover=hitArea(101,y-16,217,"Spell name",true)}
+            idHover=hitArea(32,y-16,66,Tr("Spell ID"),true), nameHover=hitArea(101,y-16,217,Tr("Spell name"),true)}
         for _, button in ipairs({rows[i].idHover, rows[i].nameHover}) do
             button.review = true
             button:SetScript("OnClick",function(self)
                 if not ns.InitializationBlocked and canReview(self.entry) then reviewSpell(self.entry) end
             end)
         end
-        rows[i].idLabel:SetText("ID")
+        rows[i].idLabel:SetText(Tr("ID"))
         rows[i].time:SetTextColor(0.68, 0.67, 0.62)
         rows[i].spellName:SetTextColor(1, 0.82, 0.4)
-        local link = hitArea(160,y,158,"Creature name",true)
+        local link = hitArea(160,y,158,Tr("Creature name"),true)
         link:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
         link:SetScript("OnClick", function(self)
             if not ns.InitializationBlocked and hasPage(self.creatureID) then selectCreature(self.creatureID) end
         end)
         rows[i].link = link
         if feed then
-            local body = hitArea(14, y-13, 304, "Combat message")
+            local body = hitArea(14, y-13, 304, Tr("Combat message"))
             body:SetHeight(26)
             local sentence = ui.Label(body, "", 0, 0, 304, "GameFontHighlightSmall")
             sentence:SetHeight(26)
@@ -395,9 +396,9 @@ function log:CreateDrawer(section, book, journal, selectCreature, reviewSpell)
                     if id and GameTooltip and GameTooltip.SetHyperlink then
                         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                         GameTooltip:SetHyperlink(linkData)
-                        detail("Linked spell ID", id)
+                        detail(Tr("Linked spell ID"), id)
                         local saved = self.entry and self.entry.savedLinks and self.entry.savedLinks[id]
-                        GameTooltip:AddLine(saved and "Saved in the combat log." or "Click to save this spell ID.", 0.5, 0.82, 1)
+                        GameTooltip:AddLine(saved and Tr("Saved in the combat log.") or Tr("Click to save this spell ID."), 0.5, 0.82, 1)
                         GameTooltip:Show()
                     end
                 end)
@@ -409,7 +410,7 @@ function log:CreateDrawer(section, book, journal, selectCreature, reviewSpell)
                         message.savedLinks = message.savedLinks or {}
                         message.savedLinks[id] = true
                         if GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(self) then
-                            GameTooltip:AddLine("Saved spell ID " .. id .. ".", 0.5, 0.82, 1)
+                            GameTooltip:AddLine(string.format(Tr("Saved spell ID %s."), id), 0.5, 0.82, 1)
                             GameTooltip:Show()
                         end
                     end
@@ -418,7 +419,7 @@ function log:CreateDrawer(section, book, journal, selectCreature, reviewSpell)
             end
         end
     end
-    local empty = ui.Label(panel, "No abilities recorded.", 14, -44, 300)
+    local empty = ui.Label(panel, Tr("No abilities recorded."), 14, -44, 300)
     local status = field(201, -16, 94)
     status:SetJustifyH("RIGHT")
     local newest, rendered, progress, opened = nil, -1, 0, false
@@ -430,10 +431,10 @@ function log:CreateDrawer(section, book, journal, selectCreature, reviewSpell)
         control:SetShown(true)
         if control.restricted then
             font:SetTextColor(1, 0.55, 0.78)
-            font:SetText("Restricted")
+            font:SetText(Tr("Restricted"))
             local live = liveFields[e]
             if live and not public(live[fieldName]) then
-                pcall(font.SetFormattedText, font, "* %s", live[fieldName])
+                pcall(font.SetFormattedText, font, Tr("* %s"), live[fieldName])
             end
         else
             font:SetTextColor(r, g, b)
@@ -456,22 +457,22 @@ function log:CreateDrawer(section, book, journal, selectCreature, reviewSpell)
         row.creature:SetText("")
         row.creature:SetTextColor(0.75,0.8,0.8)
         if available(name) then
-            pcall(row.creature.SetFormattedText, row.creature, unit == "target" and "Target: %s" or "Mouseover: %s", name)
+            pcall(row.creature.SetFormattedText, row.creature, unit == "target" and Tr("Target: %s") or Tr("Mouseover: %s"), name)
         end
         local body = row.liveBody
         body.entry = e
         if e.kind == "message" then
-            if not pcall(body.sentence.SetText, body.sentence, e.message) then body.sentence:SetText("Combat message restricted") end
+            if not pcall(body.sentence.SetText, body.sentence, e.message) then body.sentence:SetText(Tr("Combat message restricted")) end
             return
         end
         local label = e.spellName
         if not available(label) then label = e.effect end
-        body.sentence:SetText("Control effect on you")
+        body.sentence:SetText(Tr("Control effect on you"))
         if available(e.spellID) and available(label) then
-            if pcall(body.sentence.SetFormattedText, body.sentence, "Control on you: %s  (ID %s)", label, e.spellID) then return end
+            if pcall(body.sentence.SetFormattedText, body.sentence, Tr("Control on you: %s  (ID %s)"), label, e.spellID) then return end
         end
-        if available(label) and pcall(body.sentence.SetFormattedText, body.sentence, "Control on you: %s", label) then return end
-        if available(e.spellID) then pcall(body.sentence.SetFormattedText, body.sentence, "Control on you: Spell ID %s", e.spellID) end
+        if available(label) and pcall(body.sentence.SetFormattedText, body.sentence, Tr("Control on you: %s"), label) then return end
+        if available(e.spellID) then pcall(body.sentence.SetFormattedText, body.sentence, Tr("Control on you: Spell ID %s"), e.spellID) end
     end
     local function refresh()
         local low, high = range()
@@ -490,17 +491,17 @@ function log:CreateDrawer(section, book, journal, selectCreature, reviewSpell)
             elseif e then
                 if row.liveBody then row.liveBody:Hide() end
                 watchMissingName(e)
-                local kindLabel = e.kind == "buff" and "Buff on" or kinds[e.kind]
+                local kindLabel = e.kind == "buff" and Tr("Buff on") or kinds[e.kind] and Tr(kinds[e.kind])
                 row.time:SetText(kindLabel and (e.time:sub(-8) .. "  " .. kindLabel) or e.time)
-                renderField(row.creature, row.link, e, "creature", e.kind=="interrupted" and "Unknown interrupter" or (e.kind=="debuff" or e.kind=="control") and "Unknown source" or "Unknown creature",
+                renderField(row.creature, row.link, e, "creature", e.kind=="interrupted" and Tr("Unknown interrupter") or (e.kind=="debuff" or e.kind=="control") and Tr("Unknown source") or Tr("Unknown creature"),
                     linked and 0.5 or 0.75, linked and 0.82 or 0.8, linked and 1 or 0.8)
-                renderField(row.spellID, row.idHover, e, "spellID", "Unavailable", 0.75, 0.8, 0.8)
-                renderField(row.spellName, row.nameHover, e, "spellName", "Name unavailable", 1, 0.82, 0.4)
+                renderField(row.spellID, row.idHover, e, "spellID", Tr("Unavailable"), 0.75, 0.8, 0.8)
+                renderField(row.spellName, row.nameHover, e, "spellName", Tr("Name unavailable"), 1, 0.82, 0.4)
             end
         end
-        empty:SetText(showLive and "Waiting for Blizzard combat messages. Use /fieldbook log to check the filter." or "No abilities recorded.")
+        empty:SetText(showLive and Tr("Waiting for Blizzard combat messages. Use /fieldbook log to check the filter.") or Tr("No abilities recorded."))
         empty:SetShown(high < low)
-        status:SetText(high >= low and (math.max(1,first-low-pageSize+2) .. "–" .. (first-low+1) .. " of " .. (high-low+1)) or "")
+        status:SetText(high >= low and string.format(Tr("%s–%s of %s"), math.max(1,first-low-pageSize+2), first-low+1, high-low+1) or "")
         newer:SetEnabled(first < high)
         older:SetEnabled(first-low+1 > pageSize)
         clear:SetShown(not showLive)
@@ -514,17 +515,17 @@ function log:CreateDrawer(section, book, journal, selectCreature, reviewSpell)
         if first == high then newest = nil else newest = first end
         refresh()
     end
-    newer = ui.Button(panel, "Newer", 0, 0, 80, function() page(1) end)
+    newer = ui.Button(panel, Tr("Newer"), 0, 0, 80, function() page(1) end)
     if feed then
         local switch
-        switch = ui.Button(panel, "Live feed", 117, -8, 84, function()
+        switch = ui.Button(panel, Tr("Live feed"), 117, -8, 84, function()
             showLive, newest = not showLive, nil
-            switch:SetText(showLive and "Saved spells" or "Live feed")
-            title:SetText(showLive and "Live feed" or "Combat Log")
+            switch:SetText(showLive and Tr("Saved spells") or Tr("Live feed"))
+            title:SetText(showLive and Tr("Live feed") or Tr("Combat Log"))
             refresh()
         end)
     end
-    older = ui.Button(panel, "Older", 0, 0, 80, function() page(-1) end)
+    older = ui.Button(panel, Tr("Older"), 0, 0, 80, function() page(-1) end)
     newer:ClearAllPoints()
     newer:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 12, 12)
     older:ClearAllPoints()
@@ -532,8 +533,8 @@ function log:CreateDrawer(section, book, journal, selectCreature, reviewSpell)
     local popupKey = "AZEROTHFIELDBOOK_CLEAR_COMBAT_LOG"
     if StaticPopupDialogs then
         StaticPopupDialogs[popupKey] = {
-            text = "Clear all saved spell observations from this character's Combat Log?",
-            button1 = "Clear", button2 = CANCEL or "Cancel",
+            text = Tr("Clear all saved spell observations from this character's Combat Log?"),
+            button1 = Tr("Clear"), button2 = CANCEL or Tr("Cancel"),
             OnAccept = function()
                 if ns.InitializationBlocked or not opened or showLive or not view:IsVisible() then return end
                 for i = #entries, 1, -1 do
@@ -552,7 +553,7 @@ function log:CreateDrawer(section, book, journal, selectCreature, reviewSpell)
             timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
         }
     end
-    clear = ui.Button(panel, "Clear", 0, 0, 80, function()
+    clear = ui.Button(panel, Tr("Clear"), 0, 0, 80, function()
         if not ns.InitializationBlocked and #entries > 0 and StaticPopup_Show then StaticPopup_Show(popupKey) end
     end)
     clear:ClearAllPoints()
@@ -601,7 +602,7 @@ function log:CreateDrawer(section, book, journal, selectCreature, reviewSpell)
         if StaticPopup_Hide then StaticPopup_Hide(popupKey) end
     end)
     section:HookScript("OnHide", function() opened, progress = false, 0; view:Hide() end)
-    local toggle = ui.Button(section, "Combat Log", 830, -656, 105, function()
+    local toggle = ui.Button(section, Tr("Combat Log"), 830, -656, 105, function()
         opened = not opened
         if opened then
             newest = nil

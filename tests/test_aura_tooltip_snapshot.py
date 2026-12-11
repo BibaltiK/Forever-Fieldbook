@@ -44,6 +44,7 @@ GameTooltipTextLeft2={GetText=function() return 'Spell ID: 6268' end}
 GameTooltipTextRight2={GetText=function() return nil end}
 lineCount=2
 ''')
+lua.execute(lua_path('Locale.lua').read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
 lua.execute(lua_path('AuraTooltipSnapshot.lua').read_text(),'ForeverFieldbook',lua.globals().ns)
 lua.execute(r'''db={displaySpellIDWindow=true,spellIDWindowAlpha=0.35}
 local function eligible(unit,kind)

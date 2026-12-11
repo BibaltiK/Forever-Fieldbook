@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr = ns.Tr
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
 
 function ns.CreateCreatureLocationsWindow(journal,getBook)
@@ -33,7 +34,7 @@ function ns.CreateCreatureLocationsWindow(journal,getBook)
     local function updatePlayer()
         local arrow=frame.playerArrow
         arrow:Hide()
-        frame.playerCoordinates:SetText("Player coordinates unavailable")
+        frame.playerCoordinates:SetText(Tr("Player coordinates unavailable"))
         if not displayedMapID or not C_Map then return end
         if read(C_Map.GetBestMapForUnit,"player")~=displayedMapID then return end
         local position=read(C_Map.GetPlayerMapPosition,displayedMapID,"player")
@@ -42,7 +43,7 @@ function ns.CreateCreatureLocationsWindow(journal,getBook)
         local facing=read(GetPlayerFacing)
         local function finite(v,low,high) return type(v)=="number" and v>=low and v<=high end
         if not finite(x,0,1) or not finite(y,0,1) then return end
-        frame.playerCoordinates:SetText(string.format("Player: %.2f, %.2f",x*100,y*100))
+        frame.playerCoordinates:SetText(string.format(Tr("Player: %.2f, %.2f"),x*100,y*100))
         if not finite(facing,0,2*math.pi) then return end
         arrow:ClearAllPoints()
         arrow:SetPoint("CENTER",frame.map,"TOPLEFT",x*frame.map:GetWidth(),-y*frame.map:GetHeight())
@@ -203,11 +204,11 @@ function ns.CreateCreatureLocationsWindow(journal,getBook)
                 dot:SetScript("OnEnter",function(self)
                         if GameTooltip then
                             GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
-                            GameTooltip:SetText(mode()=="observations" and "Observation location"
-                                or self.location.approximate and "Approximate kill location" or "Creature kill location")
+                            GameTooltip:SetText(mode()=="observations" and Tr("Observation location")
+                                or self.location.approximate and Tr("Approximate kill location") or Tr("Creature kill location"))
                             GameTooltip:AddLine(string.format("%.1f, %.1f",self.location.u*100,self.location.v*100),1,1,1)
-                            if mode()=="observations" then GameTooltip:AddLine("Your position when you targeted this creature.",0.7,0.7,0.7)
-                            elseif self.location.approximate then GameTooltip:AddLine("Your position when the kill was credited.",0.7,0.7,0.7) end
+                            if mode()=="observations" then GameTooltip:AddLine(Tr("Your position when you targeted this creature."),0.7,0.7,0.7)
+                            elseif self.location.approximate then GameTooltip:AddLine(Tr("Your position when the kill was credited."),0.7,0.7,0.7) end
                             GameTooltip:Show()
                         end
                     end)
@@ -251,10 +252,10 @@ function ns.CreateCreatureLocationsWindow(journal,getBook)
         end
         zoneKey=chosen and key(chosen)
         visibleKey=tostring(selected)..":"..tostring(zoneKey)..":"..mode()
-        frame.creature:SetText(entry and (journal:GetCreatureName(selected) or "Creature") or "Select a creature in the Bestiary.")
-        frame.zoneName:SetText(chosen and chosen.name or "No zones recorded")
+        frame.creature:SetText(entry and (journal:GetCreatureName(selected) or Tr("Creature")) or Tr("Select a creature in the Bestiary."))
+        frame.zoneName:SetText(chosen and chosen.name or Tr("No zones recorded"))
         frame.zoneName:Hide()
-        frame.zoneButton:Show();frame.zoneButton:SetEnabled(#zones>0);frame.zoneButton:SetText((chosen and chosen.name or "Select zone"))
+        frame.zoneButton:Show();frame.zoneButton:SetEnabled(#zones>0);frame.zoneButton:SetText((chosen and chosen.name or Tr("Select zone")))
         frame.menu:Hide();renderMenu()
         local available=drawMap(chosen and chosen.mapID)
         displayedMapID=available and chosen.mapID or nil
@@ -264,19 +265,19 @@ function ns.CreateCreatureLocationsWindow(journal,getBook)
         local count,approx,triangles=0,0,0
         if available then count,approx,triangles=drawSamples(chosen.data) end
         frame.empty:SetShown(not available)
-        frame.empty:SetText(chosen and "Zone map unavailable. Visit this zone and observe a creature to link its map." or "No locations recorded yet.")
+        frame.empty:SetText(chosen and Tr("Zone map unavailable. Visit this zone and observe a creature to link its map.") or Tr("No locations recorded yet."))
         local observations=mode()=="observations"
-        local status=count..(observations and " observation positions" or " mapped positions • "..approx.." approximate")
-        frame.status:SetText(count>0 and (status..(triangles>0 and " • nearby groups shaded" or ""))
-            or observations and "No mapped observations. Target this creature to record your position."
-            or "No mapped kills. Locations are collected from credited kills.")
+        local status=count..(observations and Tr(" observation positions") or string.format(Tr(" mapped positions • %s approximate"),approx))
+        frame.status:SetText(count>0 and (status..(triangles>0 and Tr(" • nearby groups shaded") or ""))
+            or observations and Tr("No mapped observations. Target this creature to record your position.")
+            or Tr("No mapped kills. Locations are collected from credited kills."))
         if count>0 then frame.status:SetTextColor(1,1,1) else frame.status:SetTextColor(1,0.2,0.2) end
         if count>=3 and chosen.data and (not chosen.data.width or not chosen.data.height) then
-            frame.status:SetText(status.." • map scale unavailable; dots only")
+            frame.status:SetText(status..Tr(" • map scale unavailable; dots only"))
         end
-        frame.legend:SetText(observations and "Cyan: your position when you targeted the creature, including during flight."
-            or "Violet: credited kills. Approximate positions use your location at the time.")
-        frame.trackingMode:SetText(observations and "Tracking: Observations" or "Tracking: Kills")
+        frame.legend:SetText(observations and Tr("Cyan: your position when you targeted the creature, including during flight.")
+            or Tr("Violet: credited kills. Approximate positions use your location at the time."))
+        frame.trackingMode:SetText(observations and Tr("Tracking: Observations") or Tr("Tracking: Kills"))
         frame.brightness:Display(journal:GetLocationMapBrightness())
         applyBrightness()
     end
@@ -294,14 +295,14 @@ function ns.CreateCreatureLocationsWindow(journal,getBook)
         frame.paper:SetPoint("TOPLEFT",6,-6);frame.paper:SetPoint("BOTTOMRIGHT",-6,6)
         frame.paper:SetTexture("Interface\\AddOns\\Forever-Fieldbook\\Artwork\\ParchmentBook.png")
         frame.paper:SetDesaturated(true)
-        label(frame,"Locations",18,-16,520,"GameFontNormalLarge")
+        label(frame,Tr("Locations"),18,-16,520,"GameFontNormalLarge")
         frame.creature=label(frame,"",18,-40,558,"GameFontNormal")
         frame.creature:SetWordWrap(false)
         frame.zoneName=label(frame,"",18,-66,558,"GameFontHighlight")
-        frame.zoneButton=ns.FieldbookUI.MenuButton(frame,"Select zone",16,-60,420,function()
+        frame.zoneButton=ns.FieldbookUI.MenuButton(frame,Tr("Select zone"),16,-60,420,function()
             renderMenu();frame.menu:SetShown(not frame.menu:IsShown())
         end)
-        frame.currentZone=ns.FieldbookUI.Button(frame,"Current Zone",444,-60,132,function()
+        frame.currentZone=ns.FieldbookUI.Button(frame,Tr("Current Zone"),444,-60,132,function()
             local current=ns.CreatureLocations.CurrentMap()
             if not current then return end
             currentZone=current;zoneKey=key(current);render(true)
@@ -312,7 +313,7 @@ function ns.CreateCreatureLocationsWindow(journal,getBook)
             currentZone={mapID=id,name=name};zoneKey=key(currentZone);render(true)
         end)
 
-        frame.playerCoordinates=label(frame.map,"Player coordinates unavailable",0,0,250)
+        frame.playerCoordinates=label(frame.map,Tr("Player coordinates unavailable"),0,0,250)
         frame.playerCoordinates:ClearAllPoints()
         frame.playerCoordinates:SetPoint("BOTTOMLEFT",frame.map,"BOTTOMLEFT",8,29)
         frame.playerCoordinates:SetTextColor(0.55,0.57,0.57)
@@ -341,8 +342,8 @@ function ns.CreateCreatureLocationsWindow(journal,getBook)
         frame.trackingMode:SetScript("OnEnter",function(self)
             if GameTooltip then
                 GameTooltip:SetOwner(self,"ANCHOR_TOP")
-                GameTooltip:SetText("Location tracking")
-                GameTooltip:AddLine("Switch between violet kill positions and cyan observation positions. Both are recorded while you explore.",1,1,1,true)
+                GameTooltip:SetText(Tr("Location tracking"))
+                GameTooltip:AddLine(Tr("Switch between violet kill positions and cyan observation positions. Both are recorded while you explore."),1,1,1,true)
                 GameTooltip:Show()
             end
         end)
@@ -365,7 +366,7 @@ function ns.CreateCreatureLocationsWindow(journal,getBook)
         end
         for _,spec in ipairs({{"previous","Previous",8,-8},{"next","Next",216,8}}) do
             local b=CreateFrame("Button",nil,frame.menu,"UIPanelButtonTemplate"); if ns.TextSize then ns.TextSize:StyleControl(b) end
-            b:SetSize(196,22);b:SetPoint("TOPLEFT",spec[3],-197);b:SetText(spec[2])
+            b:SetSize(196,22);b:SetPoint("TOPLEFT",spec[3],-197);b:SetText(Tr(spec[2]))
             local step=spec[4];b:SetScript("OnClick",function() menuOffset=menuOffset+step;renderMenu() end)
             frame.menu[spec[1]]=b
         end

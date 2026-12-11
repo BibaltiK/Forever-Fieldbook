@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr=ns.Tr
 
 -- AccountSections selects the account or character store. Bestiary resets,
 -- backups and sharing deliberately never own these records.
@@ -191,7 +192,7 @@ function ns.CreateGatheringJournal(saved,getBrightness)
         if changed then self:Changed() end
         if isNew and ns.RecordFieldbookDiscovery then ns.RecordFieldbookDiscovery("gathering",entry,self) end
         if self.onDiscovery and (isNew or newLocation) then
-            self.onDiscovery(entry,isNew and "New node type" or "New observed location",newLocation)
+            self.onDiscovery(entry,isNew and Tr("New node type") or Tr("New observed location"),newLocation)
         end
         return id
     end
@@ -218,7 +219,7 @@ function ns.CreateGatheringJournal(saved,getBrightness)
                 else
                     map.points[1+p.x*10001+p.y]={x=p.x,y=p.y,seenAt=p.seenAt,approximate=true}
                     if self.onDiscovery then
-                        self.onDiscovery(entry,"New node location",string.format("%s — %.1f, %.1f",map.name,p.x/100,p.y/100))
+                        self.onDiscovery(entry,Tr("New node location"),string.format("%s — %.1f, %.1f",map.name,p.x/100,p.y/100))
                     end
                 end
                 ns.CreatureLocations.TrimPoints(map.points)
@@ -282,7 +283,8 @@ function ns.CreateGatheringJournal(saved,getBrightness)
         local result={}
         for _,entry in pairs(self.entries) do
             local locationMatch=not zoneFilters or not next(zoneFilters)
-            local search=string.lower(entry.name.." "..kinds[entry.kind].title.." "..kinds[entry.kind].profession)
+            local search=string.lower(entry.name.." "..kinds[entry.kind].title.." "..kinds[entry.kind].profession
+                .." "..ns.Tr(kinds[entry.kind].title).." "..ns.Tr(kinds[entry.kind].profession))
             for _,zone in ipairs(self:GetLocationZones(entry.id)) do
                 search=search.." "..string.lower(zone.name)
                 if zoneFilters and zoneFilters[zone.name] then locationMatch=true end

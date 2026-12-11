@@ -1,7 +1,8 @@
 local _,ns=...
+local Tr=ns.Tr
 local L=ns.Lore
-local titles={bestiary='Bestiary',gathering="Gatherer's Compendium",atlas='Traveller’s Atlas',
-    angling='Angler’s Almanac',merchants='Merchant’s Ledger',treasure='Treasure Journal'}
+local titles={bestiary=Tr("Bestiary"),gathering=Tr("Gatherer's Compendium"),atlas=Tr("Traveller’s Atlas"),
+    angling=Tr("Angler’s Almanac"),merchants=Tr("Merchant’s Ledger"),treasure=Tr("Treasure Journal")}
 local function stamp(e)
     if type(e.reference)=='string' then return e.reference end
     local time=e.created or e.firstSeen or e.firstEncounter or e.first
@@ -77,11 +78,11 @@ function ns.RegisterLoreReferences(controller,shell,sources)
             local rows={};for key,e in pairs(records()) do rows[#rows+1]=ref(key,e) end;return rows
         end,resolve=function(key,link) local recordID,e=find(key,link);if e then return ref(recordID,e) end end,
         open=function(key,link)
-            local recordID,e=find(key,link);if not e then return false,'The linked record is no longer available.' end
+            local recordID,e=find(key,link);if not e then return false,Tr("The linked record is no longer available.") end
             if id=='bestiary' then return shell:ShowSection(id,{creatureID=recordID}) end
             if type(owner.Select)=='function' then shell:ShowSection(id);owner:Select(recordID);return true end
             if type(owner.OpenEntry)=='function' then return owner:OpenEntry(recordID) end
-            return false,(titles[id] or id)..': '..ref(recordID,e).name..'. Select this known entry in its journal; direct entry navigation is unavailable.'
+            return false,string.format(Tr("%s: %s. Select this known entry in its journal; direct entry navigation is unavailable."),titles[id] or id,ref(recordID,e).name)
         end})
     end end
 end
@@ -98,9 +99,11 @@ function ns.InitializeLore(shell,settings,sources)
         local title=entry.title:gsub("[\r\n]+"," ")
         local automatic=L.IsAutomatic(entry)
         local kindName=L.IsMail(entry) and "Mail" or kindNames[entry.kind] or "Lore"
-        local message="|cffffd100[Recorded]|r |cff80d0ff"..shell.sections.lore.definition.title..":|r |cffffffff"..L.AutomaticLabel(title,automatic).."|r |cff999999("..kindName..")|r"
+        local sectionTitle=shell.sections.lore.definition.title
+        local message,recorded=ns.EventText("|cffffd100[Recorded]|r |cff80d0ff%s:|r |cffffffff%s|r |cff999999(%s)|r",
+            {tr=sectionTitle,text=sectionTitle},L.AutomaticLabel(title,automatic),{tr=kindName,text=kindName})
         if eventJournal and eventJournal.RecordEvent then
-            eventJournal:RecordEvent(message,{kind="lore-recorded",loreID=entry.id,loreKind=entry.kind,origin=entry.origin,automatic=automatic})
+            eventJournal:RecordEvent(message,{kind="lore-recorded",loreID=entry.id,loreKind=entry.kind,origin=entry.origin,automatic=automatic},recorded)
         end
         if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffAFB:|r "..message) end
     end

@@ -9,11 +9,13 @@ from lupa.lua51 import LuaRuntime
 source = lua_path('AzerothFieldbook.lua').read_text()
 lua = LuaRuntime(unpack_returned_tuples=True)
 validation = lua.table()
+lua.execute(lua_path('Locale.lua').read_text(encoding='utf-8'),'ForeverFieldbook',validation)
 lua.execute(lua_path('BestiaryJournal.lua').read_text(), 'ForeverFieldbook', validation)
 def execute_source(namespace=None):
     if namespace is None:
         namespace = lua.table()
     namespace.ValidTrackingSections = validation.ValidTrackingSections
+    lua.execute(lua_path('Locale.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', namespace)
     lua.execute(lua_path('Modules.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', namespace)
     lua.execute(lua_path('Secrets.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', namespace)
     lua.execute(lua_path('BestiaryTargets.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', namespace)

@@ -74,6 +74,7 @@ end
 function flush() advance(0) end
 exists, enemy, controlled = true, true, false
 ''')
+lua.execute(lua_path('Locale.lua').read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
 lua.execute(lua_path('TargetCastIDs.lua').read_text(), 'ForeverFieldbook', lua.globals().ns)
 lua.execute(r'''
 assert(#frames == 1) -- Disabled: no visual created.

@@ -8,6 +8,18 @@
 ## SavedVariablesPerCharacter: ForeverFieldbookDB, ForeverFieldbookGatheringDB, ForeverFieldbookAtlasDB, ForeverFieldbookAnglingDB, ForeverFieldbookLedgerDB, ForeverFieldbookTreasureDB, ForeverFieldbookLoreDB, ForeverFieldbookAnnalsDB
 ## SavedVariables: ForeverFieldbookAccountDB, ForeverFieldbookBackupDB
 
+Locales\Locale.lua
+Locales\deDE\TextCore.lua
+Locales\deDE\TextSharing.lua
+Locales\deDE\TextBestiary.lua
+Locales\deDE\TextBestiaryFeeds.lua
+Locales\deDE\TextGathering.lua
+Locales\deDE\TextAngling.lua
+Locales\deDE\TextLedger.lua
+Locales\deDE\TextAtlas.lua
+Locales\deDE\TextTreasure.lua
+Locales\deDE\TextLore.lua
+Locales\deDE\TextAnnals.lua
 Shared\Core\Util.lua
 Shared\Core\Identity.lua
 Shared\Core\Modules.lua

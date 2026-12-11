@@ -1,36 +1,37 @@
 local _, ns = ...
+local Tr=ns.Tr
 local T={SCHEMA=1,MAX_KINDS=2000,MAX_ENCOUNTERS=20000,MAX_ITEMS=80}
 ns.Treasure=T
 -- These exposed helpers are pure. Treasure never borrows another journal's state.
 for _,key in ipairs({"Public","Read","Text","Safe","Number","Integer","Array","Count","Copy","Now","Position"}) do T[key]=ns.Atlas[key] end
 T.ICON="Interface\\Icons\\INV_Box_03"
 T.WORLD_ICON="Interface\\Icons\\INV_Box_01"
-T.VISION="Record discovered chests, locked containers and salvage opportunities. Distinguish sightings from opened finds, with locations, observed contents and personal notes."
-T.contexts={world="World find",acquired="Acquired",opened="Contents inspected",carried="Observed carried"}
-T.captures={missing="Contents not recorded",partial="Partial contents capture",full="Full contents capture (player assertion)"}
+T.VISION=Tr("Record discovered chests, locked containers and salvage opportunities. Distinguish sightings from opened finds, with locations, observed contents and personal notes.")
+T.contexts={world=Tr("World find"),acquired="Acquired",opened=Tr("Contents inspected"),carried=Tr("Observed carried")}
+T.captures={missing=Tr("Contents not recorded"),partial=Tr("Partial contents capture"),full=Tr("Full contents capture (player assertion)")}
 function T.Name(v) if T.Text(v,160) and not v:find('%c') then return v end end
 function T.Key(a,b) return #a..":"..a..#b..":"..b end
 function T.Player()
     if ns.PlayerNames and ns.PlayerNames.Current then return ns.PlayerNames:Current() or "Unknown character" end
     local name=T.Read(UnitName,"player");return T.Name(name) or "Unknown character"
 end
-function T.Date(at) return T.Integer(at,0,9999999999) and ns.AtlasUI.Date(at) or "Time unknown" end
+function T.Date(at) return T.Integer(at,0,9999999999) and ns.AtlasUI.Date(at) or Tr("Time unknown") end
 function T.Location(v,context)
-    if type(v)~="table" or getmetatable(v) then return nil,"Invalid location." end
+    if type(v)~="table" or getmetatable(v) then return nil,Tr("Invalid location.") end
     local p={}
     for _,key in ipairs({"zone","subzone","floor","instance"}) do
-        if v[key]~=nil and not T.Text(v[key],160,true) then return nil,"Use plain location labels." end
+        if v[key]~=nil and not T.Text(v[key],160,true) then return nil,Tr("Use plain location labels.") end
         p[key]=v[key] or ""
     end
     if v.mapID~=nil then
-        if not T.Integer(v.mapID,1,2147483647) then return nil,"Invalid map ID." end
+        if not T.Integer(v.mapID,1,2147483647) then return nil,Tr("Invalid map ID.") end
         p.mapID=v.mapID
     end
     p.precision="unknown";p.method=v.method or "manual";p.meaning=context
-    if p.method~="manual" and p.method~="observed" then return nil,"Invalid location provenance." end
+    if p.method~="manual" and p.method~="observed" then return nil,Tr("Invalid location provenance.") end
     if v.x~=nil or v.y~=nil then
-        if not T.Position(v) or (v.x==0 and v.y==0) then return nil,"Use a map and both coordinates; 0,0 is not a location." end
-        if v.precision~="player" and v.precision~="manual" then return nil,"Identify approximate player or manually placed coordinates." end
+        if not T.Position(v) or (v.x==0 and v.y==0) then return nil,Tr("Use a map and both coordinates; 0,0 is not a location.") end
+        if v.precision~="player" and v.precision~="manual" then return nil,Tr("Identify approximate player or manually placed coordinates.") end
         p.x,p.y,p.precision=v.x,v.y,v.precision
     end
     return p
@@ -41,83 +42,83 @@ function T.CurrentLocation(context)
     return T.Location(p,context)
 end
 function T.LocationText(p)
-    local name=p.zone~="" and p.zone or "Unknown zone"
+    local name=p.zone~="" and p.zone or Tr("Unknown zone")
     if p.subzone~="" then name=name.." / "..p.subzone end
     if p.floor~="" then name=name.." / "..p.floor end
     if p.instance~="" then name=name.." / "..p.instance end
-    local prefix=({acquired="Acquisition: ",opened="Opening: ",carried="Carried: ",world="Past find: "})[p.meaning] or ""
+    local prefix=({acquired=Tr("Acquisition: "),opened=Tr("Opening: "),carried=Tr("Carried: "),world=Tr("Past find: ")})[p.meaning] or ""
     return prefix..name..(T.Position(p) and string.format(" • %.2f, %.2f (%s)",p.x/100,p.y/100,
-        p.precision=="player" and "approximate player position" or "manually placed") or " • coordinates unknown")
+        p.precision=="player" and Tr("approximate player position") or Tr("manually placed")) or Tr(" • coordinates unknown"))
 end
 function T.Outcome(v)
     local out={T.contexts[v.context]}
     if v.facts.sighted and v.context=="world" then out[#out+1]="Sighted" end
-    if v.facts.attempted then out[#out+1]="Access attempted" end
-    if v.facts.inspected and v.context~="opened" then out[#out+1]="Contents inspected" end
+    if v.facts.attempted then out[#out+1]=Tr("Access attempted") end
+    if v.facts.inspected and v.context~="opened" then out[#out+1]=Tr("Contents inspected") end
     if v.result~="" then out[#out+1]=v.result end
     return table.concat(out," • ")
 end
 function T.Kind(v)
-    if type(v)~="table" or getmetatable(v) or not T.Name(v.name) then return nil,"Enter a container/find name." end
-    if v.form~="world" and v.form~="portable" then return nil,"Choose world or portable form." end
-    if not ({container=true,find=true,salvage=true})[v.category] then return nil,"Choose a category." end
+    if type(v)~="table" or getmetatable(v) or not T.Name(v.name) then return nil,Tr("Enter a container/find name.") end
+    if v.form~="world" and v.form~="portable" then return nil,Tr("Choose world or portable form.") end
+    if not ({container=true,find=true,salvage=true})[v.category] then return nil,Tr("Choose a category.") end
     local e={name=v.name,form=v.form,category=v.category}
     if v.itemID~=nil then
-        if v.form~="portable" or not T.Integer(v.itemID,1,2147483647) then return nil,"Item identities belong only to portable containers." end
+        if v.form~="portable" or not T.Integer(v.itemID,1,2147483647) then return nil,Tr("Item identities belong only to portable containers.") end
         e.itemID=v.itemID
     end
     if v.objectID~=nil then
-        if v.form~="world" or not T.Integer(v.objectID,1,2147483647) then return nil,"Invalid world-container identity." end
+        if v.form~="world" or not T.Integer(v.objectID,1,2147483647) then return nil,Tr("Invalid world-container identity.") end
         e.objectID=v.objectID
     end
     for _,key in ipairs({"label","note","bookmarkNote"}) do
-        if not T.Text(v[key] or "",key=="label" and 160 or 4000,true) then return nil,"Use plain labels/notes (160 / 4,000 bytes)." end
+        if not T.Text(v[key] or "",key=="label" and 160 or 4000,true) then return nil,Tr("Use plain labels/notes (160 / 4,000 bytes).") end
         e[key]=v[key] or ""
     end
     e.bookmark=v.bookmark==true
     return e
 end
 function T.Encounter(v,form)
-    if type(v)~="table" or getmetatable(v) then return nil,"Invalid encounter." end
-    if not T.contexts[v.context] or (form=="world")~=(v.context=="world") then return nil,"Encounter context does not match the container form." end
+    if type(v)~="table" or getmetatable(v) then return nil,Tr("Invalid encounter.") end
+    if not T.contexts[v.context] or (form=="world")~=(v.context=="world") then return nil,Tr("Encounter context does not match the container form.") end
     local p,err=T.Location(v.location or {},v.context);if not p then return nil,err end
-    if not ({missing=true,partial=true,full=true})[v.capture] then return nil,"Choose contents capture completeness." end
-    if type(v.facts)~="table" or getmetatable(v.facts) then return nil,"Invalid outcome facts." end
+    if not ({missing=true,partial=true,full=true})[v.capture] then return nil,Tr("Choose contents capture completeness.") end
+    if type(v.facts)~="table" or getmetatable(v.facts) then return nil,Tr("Invalid outcome facts.") end
     local out={context=v.context,location=p,capture=v.capture,items={},facts={}}
     for _,k in ipairs({"sighted","attempted","inspected"}) do
-        if v.facts[k]~=nil and type(v.facts[k])~="boolean" then return nil,"Invalid outcome flag." end
+        if v.facts[k]~=nil and type(v.facts[k])~="boolean" then return nil,Tr("Invalid outcome flag.") end
         out.facts[k]=v.facts[k]==true
     end
     if v.context=="opened" then out.facts.inspected=true end
-    if not T.Array(v.items or {},T.MAX_ITEMS) then return nil,"At most 80 contents rows per encounter." end
+    if not T.Array(v.items or {},T.MAX_ITEMS) then return nil,Tr("At most 80 contents rows per encounter.") end
     local seen={}
     for _,item in ipairs(v.items or {}) do
-        if type(item)~="table" or getmetatable(item) then return nil,"Invalid item observation." end
+        if type(item)~="table" or getmetatable(item) then return nil,Tr("Invalid item observation.") end
         local row={}
         if item.itemID~=nil then
-            if not T.Integer(item.itemID,1,2147483647) then return nil,"Invalid observed item ID." end
+            if not T.Integer(item.itemID,1,2147483647) then return nil,Tr("Invalid observed item ID.") end
             row.itemID=item.itemID
         end
-        if item.name~=nil then if not T.Name(item.name) then return nil,"Invalid item name." end;row.name=item.name end
-        if not row.itemID and not row.name then return nil,"Each contents row needs an item ID or name." end
-        if not T.Integer(item.quantity,1,1000000) then return nil,"Item quantity must be 1–1,000,000." end
+        if item.name~=nil then if not T.Name(item.name) then return nil,Tr("Invalid item name.") end;row.name=item.name end
+        if not row.itemID and not row.name then return nil,Tr("Each contents row needs an item ID or name.") end
+        if not T.Integer(item.quantity,1,1000000) then return nil,Tr("Item quantity must be 1–1,000,000.") end
         row.quantity=item.quantity
         if item.recovered~=nil then
-            if not T.Integer(item.recovered,1,item.quantity) then return nil,"Recovered quantity must not exceed observed quantity." end
+            if not T.Integer(item.recovered,1,item.quantity) then return nil,Tr("Recovered quantity must not exceed observed quantity.") end
             row.recovered=item.recovered
         end
         local key=row.itemID and "item:"..row.itemID or "name:"..row.name
-        if seen[key] then return nil,"Combine duplicate contents rows." end
+        if seen[key] then return nil,Tr("Combine duplicate contents rows.") end
         seen[key]=true;out.items[#out.items+1]=row
     end
-    if #out.items>0 and (out.capture=="missing" or not out.facts.inspected) then return nil,"Recorded items require an inspection and partial/full capture." end
-    if out.capture~="missing" and not out.facts.inspected then return nil,"Contents capture requires inspection." end
+    if #out.items>0 and (out.capture=="missing" or not out.facts.inspected) then return nil,Tr("Recorded items require an inspection and partial/full capture.") end
+    if out.capture~="missing" and not out.facts.inspected then return nil,Tr("Contents capture requires inspection.") end
     for _,key in ipairs({"note","access","result"}) do
-        if not T.Text(v[key] or "",key=="note" and 4000 or 500,true) then return nil,"Use plain encounter notes and access observations." end
+        if not T.Text(v[key] or "",key=="note" and 4000 or 500,true) then return nil,Tr("Use plain encounter notes and access observations.") end
         out[key]=v[key] or ""
     end
     out.accessMethod=v.accessMethod or "manual"
-    if out.accessMethod~="manual" and out.accessMethod~="observed" then return nil,"Invalid access provenance." end
+    if out.accessMethod~="manual" and out.accessMethod~="observed" then return nil,Tr("Invalid access provenance.") end
     return out
 end
 function T.SupportsStore(saved)
@@ -168,20 +169,20 @@ function ns.CreateTreasureJournal(saved)
         for _,e in pairs(self.kinds) do if e.form=="portable" and e.itemID==itemID then return e end end
     end
     function j:NewKind(v)
-        if self.readOnly then return nil,"Saved schema is read-only." end
+        if self.readOnly then return nil,Tr("Saved schema is read-only.") end
         local e,err=T.Kind(v);if not e then return nil,err end
-        if T.Count(db.kinds)>=T.MAX_KINDS then return nil,"2,000-kind limit reached; existing history is preserved." end
+        if T.Count(db.kinds)>=T.MAX_KINDS then return nil,Tr("2,000-kind limit reached; existing history is preserved.") end
         e.id=self:Next("kind:");e.reference="treasure:"..db.origin..":"..e.id
         self.kinds[e.id]=e;db.kinds[e.id]=e;return e
     end
     function j:Record(kindID,kind,v,method)
-        if self.readOnly then return nil,"Saved schema is read-only." end
+        if self.readOnly then return nil,Tr("Saved schema is read-only.") end
         local e=kindID and self:Get(kindID)
-        if kindID and not e then return nil,"Choose an existing kind." end
+        if kindID and not e then return nil,Tr("Choose an existing kind.") end
         local k,err=e,nil;if not k then k,err=T.Kind(kind) end;if not k then return nil,err end
         local encounter;encounter,err=T.Encounter(v,k.form);if not encounter then return nil,err end
-        if v.timeUnknown~=nil and type(v.timeUnknown)~="boolean" then return nil,"Invalid observation time choice." end
-        if T.Count(db.encounters)>=T.MAX_ENCOUNTERS then return nil,"20,000-encounter limit reached; no history was discarded." end
+        if v.timeUnknown~=nil and type(v.timeUnknown)~="boolean" then return nil,Tr("Invalid observation time choice.") end
+        if T.Count(db.encounters)>=T.MAX_ENCOUNTERS then return nil,Tr("20,000-encounter limit reached; no history was discarded.") end
         if method~="observed" then method="manual" end
         if not e and k.itemID then e=self:FindItem(k.itemID) end
         if not e then e,err=self:NewKind(k);if not e then return nil,err end end
@@ -217,7 +218,7 @@ function ns.CreateTreasureJournal(saved)
                 for _,item in ipairs(v.items) do if item.recovered then s.recoveries=s.recoveries+item.recovered end end
             end
         end
-        s.knowledge=s.personal>0 and "Personally encountered" or s.reported>0 and "Reported only" or "No encounters recorded"
+        s.knowledge=s.personal>0 and Tr("Personally encountered") or s.reported>0 and Tr("Reported only") or Tr("No encounters recorded")
         self.cache[e.id].summary=s
         return s
     end
@@ -234,7 +235,7 @@ function ns.CreateTreasureJournal(saved)
         if not cached and not self.requested[item.itemID] and self.requestCount<512 then
             self.requested[item.itemID]=true;self.requestCount=self.requestCount+1;T.Read(C_Item and C_Item.RequestLoadItemDataByID,item.itemID)
         end
-        return cached or item.name or "Item #"..item.itemID.." (details pending)"
+        return cached or item.name or "Item #"..item.itemID..Tr(" (details pending)")
     end
     function j:Title(e) return e.label~="" and e.label or (e.itemID and self:ItemName(e)) or e.name end
     function j:List(f)
@@ -255,7 +256,7 @@ function ns.CreateTreasureJournal(saved)
             local source=not f.knowledge or (f.knowledge=="personal" and s.personal>0) or (f.knowledge=="reported" and s.reported>0 and s.personal==0)
                 or (f.knowledge=="missing" and s.contents==0) or (f.knowledge=="contents" and s.contents>0)
             if category and source and (not f.zone or s.zones[current]) and (not f.bookmarks or e.bookmark) and cached.search:find(query,1,true) then
-                rows[#rows+1]={entry=e,summary=s,zone=cached.zone or "Unknown zone",title=self:Title(e)}
+                rows[#rows+1]={entry=e,summary=s,zone=cached.zone or Tr("Unknown zone"),title=self:Title(e)}
             end
         end
         table.sort(rows,function(a,b)
@@ -280,15 +281,15 @@ function ns.CreateTreasureJournal(saved)
         table.sort(rows,function(a,b) return a.id<b.id end);return rows
     end
     function j:Annotate(id,values)
-        local e=self:Get(id);if self.readOnly or not e then return nil,"Entry unavailable or read-only." end
+        local e=self:Get(id);if self.readOnly or not e then return nil,Tr("Entry unavailable or read-only.") end
         local candidate=T.Copy(e);for _,k in ipairs({"label","note","bookmarkNote","category","form"}) do if values[k]~=nil then candidate[k]=values[k] end end
-        if candidate.form~=e.form and #self:History(id)>0 then return nil,"Correct encounter contexts before changing form; record a new kind if necessary." end
+        if candidate.form~=e.form and #self:History(id)>0 then return nil,Tr("Correct encounter contexts before changing form; record a new kind if necessary.") end
         local clean,err=T.Kind(candidate);if not clean then return nil,err end
         for k,v in pairs(clean) do e[k]=v end;self:Changed(id);return true
     end
     function j:Bookmark(id) local e=self:Get(id);if e and not self.readOnly then e.bookmark=not e.bookmark;self:Changed(id) end end
     function j:EditEncounter(id,v)
-        local old=self.encounters[id];if self.readOnly or not old or old.reported then return nil,"Only personal encounters can be corrected." end
+        local old=self.encounters[id];if self.readOnly or not old or old.reported then return nil,Tr("Only personal encounters can be corrected.") end
         local new,err=T.Encounter(v,self:Get(old.kindID).form);if not new then return nil,err end
         if old.origin.method=="observed" then
             -- Editing notes/position must not relabel manual contents as automatic.
@@ -302,7 +303,7 @@ function ns.CreateTreasureJournal(saved)
     end
     function j:Remove(id,confirmed)
         local v=self.encounters[id]
-        if self.readOnly or not v or confirmed~=true then return nil,"Confirm removal of this encounter and its recorded contents." end
+        if self.readOnly or not v or confirmed~=true then return nil,Tr("Confirm removal of this encounter and its recorded contents.") end
         self.encounters[id]=nil;db.encounters[id]=nil
         if self.onRemove then self.onRemove(id,v) end
         self:Changed(v.kindID);return true

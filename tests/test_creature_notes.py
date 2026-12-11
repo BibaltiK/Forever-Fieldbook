@@ -44,7 +44,7 @@ function GameTooltip:AddLine(text) self.lines[#self.lines+1]=text end
 function GameTooltip:Show() end
 function GameTooltip:Hide() end
 ''')
-for name in ['Scrollbars.lua','BestiaryJournal.lua','CreatureNotes.lua']:
+for name in ['Locale.lua','Scrollbars.lua','BestiaryJournal.lua','CreatureNotes.lua']:
     lua.execute(lua_path(name).read_text(),'ForeverFieldbook',lua.globals().ns)
 lua.execute(r'''journal=ns.CreateBestiaryJournal(db,function() return nil end)
 journal:Ensure(1,false,'Mountain Boar')

@@ -100,8 +100,11 @@ function O.StoreObserved(id, spellID, observedName, creatureName, kind)
     end
     diagnostics.learned = diagnostics.learned + 1
     diagnostics.last = "Cast recorded."
-    if journal then journal:RecordEvent("Observed: " .. name,{kind=kind or "cast",creatureID=id}) end
-    if db.spellFeedback == true then env.say("Observed: " .. name) end
+    if journal then
+        local message, template = ns.EventText("Observed: %s", name)
+        journal:RecordEvent(message,{kind=kind or "cast",creatureID=id},template)
+    end
+    if db.spellFeedback == true then env.say(string.format(ns.Tr("Observed: %s"), name)) end
     return true
 end
 

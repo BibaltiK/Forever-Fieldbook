@@ -6,6 +6,7 @@ local function bestiaryPaused()
     return ns.InitializationBlocked or ns.IsFieldbookSectionEnabled and not ns.IsFieldbookSectionEnabled("bestiary")
 end
 ns = ns or {}
+local Tr = ns.Tr
 local ST = ns.BestiaryState
 local applySpellIDTooltipPreference = ns.BestiaryStartup.ApplySpellIDTooltipPreference
 local diagnostics, probes = ns.BestiaryObserver.diagnostics, ns.BestiaryObserver.probes
@@ -95,10 +96,15 @@ local function announceBestiary(entry, title, amount, observation, categoryOnly,
         if positiveID(observation.level) then details[#details + 1] = "Lvl" .. observation.level end
         if publicString(observation.location) then details[#details + 1] = observation.location end
     end
-    local reward = amount and ("+" .. amount .. " knowledge: ") or ""
-    local text="|cffffd100[" .. reward .. title .. "]|r |cff80d0ffBestiary:|r |cffffffff" .. name
-        .. "|r |cff999999(" .. table.concat(details, " • ") .. ")|r"
-    if not skipLog then ST.journal:RecordEvent(text,{creatureID=entry.id,title=title,points=amount,level=observation.level,location=observation.location}) end
+    local text, recorded
+    if amount then
+        text, recorded = ns.EventText("|cffffd100[+%s knowledge: %s]|r |cff80d0ffBestiary:|r |cffffffff%s|r |cff999999(%s)|r",
+            amount, {tr=title,text=title}, name, table.concat(details, " • "))
+    else
+        text, recorded = ns.EventText("|cffffd100[%s]|r |cff80d0ffBestiary:|r |cffffffff%s|r |cff999999(%s)|r",
+            {tr=title,text=title}, name, table.concat(details, " • "))
+    end
+    if not skipLog then ST.journal:RecordEvent(text,{creatureID=entry.id,title=title,points=amount,level=observation.level,location=observation.location},recorded) end
     if chatEnabled then say(text) end
 end
 
@@ -252,12 +258,12 @@ SlashCmdList.AZEROTHFIELDBOOK = function(message)
     if not ST.db then return end
     if command == "wipe" or command == "reset" or command == "reset confirm" then
         ST.wipeDeadline = GetTime() + 60
-        local scope = ST.trackingDB ~= ST.db and "the account-wide" or "this character's"
-        say("WARNING: wipe permanently deletes ALL of " .. scope .. " Bestiary entries, abilities, notes, damage records and sharing knowledge/history, plus this character's settings.")
-        say("Command 1/2 accepted. Type /fieldbook wipe confirm within 60 seconds to permanently delete it.")
+        local scope = ST.trackingDB ~= ST.db and Tr("the account-wide") or Tr("this character's")
+        say(string.format(Tr("WARNING: wipe permanently deletes ALL of %s Bestiary entries, abilities, notes, damage records and sharing knowledge/history, plus this character's settings."), scope))
+        say(Tr("Command 1/2 accepted. Type /fieldbook wipe confirm within 60 seconds to permanently delete it."))
     elseif command == "wipe confirm" then
         if ST.wipeDeadline == 0 or GetTime() > ST.wipeDeadline then
-            ST.wipeDeadline = 0; say("No active wipe request. Start with /fieldbook wipe."); return
+            ST.wipeDeadline = 0; say(Tr("No active wipe request. Start with /fieldbook wipe.")); return
         end
         ST.wipeDeadline = 0
         if ST.journal then ST.journal:ResetDatabase()
@@ -274,16 +280,16 @@ SlashCmdList.AZEROTHFIELDBOOK = function(message)
         if ST.encounters then ST.encounters:ForgetHistory() end
         if ST.book then ST.book:Refresh() end
         ST.afterWipeHold = true
-        say((ST.trackingDB ~= ST.db and "The account-wide" or "This character's") .. " Forever Fieldbook Bestiary has been wiped. Retarget an NPC to begin again.")
+        say(ST.trackingDB ~= ST.db and Tr("The account-wide Forever Fieldbook Bestiary has been wiped. Retarget an NPC to begin again.") or Tr("This character's Forever Fieldbook Bestiary has been wiped. Retarget an NPC to begin again."))
     elseif command == "wipe cancel" then
         ST.wipeDeadline = 0
-        say("Wipe cancelled. Nothing deleted.")
+        say(Tr("Wipe cancelled. Nothing deleted."))
     elseif command == "" or command == "book" then
-        if ST.fieldbook or ST.book then (ST.fieldbook or ST.book):Toggle() else say("Book module unavailable; reload the UI.") end
+        if ST.fieldbook or ST.book then (ST.fieldbook or ST.book):Toggle() else say(Tr("Book module unavailable; reload the UI.")) end
     elseif command == "notes" then
-        if ST.book then ST.book:OpenNotes() else say("Book module unavailable; reload the UI.") end
+        if ST.book then ST.book:OpenNotes() else say(Tr("Book module unavailable; reload the UI.")) end
     elseif command == "encounters" then
-        if ST.encounters then ST.encounters:Report(say) else say("Encounter module unavailable.") end
+        if ST.encounters then ST.encounters:Report(say) else say(Tr("Encounter module unavailable.")) end
     elseif command == "log all" then
         if ns.BestiaryCombatFeed then ns.BestiaryCombatFeed:SelectAllEvents(say) end
     elseif command == "log" then
@@ -292,7 +298,7 @@ SlashCmdList.AZEROTHFIELDBOOK = function(message)
     elseif command == "watchbuff" or command:match("^watchbuff ") then
         if ns.SpellIDWindow then ns.SpellIDWindow:WatchBuff(message:match("^%s*%S+%s*(.-)%s*$"), say) end
     elseif command == "scan" then
-        if ST.encounters then ST.encounters:Scan(); ST.encounters:Report(say) else say("Encounter module unavailable.") end
+        if ST.encounters then ST.encounters:Scan(); ST.encounters:Report(say) else say(Tr("Encounter module unavailable.")) end
     elseif command == "debug pickpocket on" or command == "debug pickpocket off" then
         local trace=ns.PickpocketDiagnostics
         if not trace then say("Pickpocket diagnostics unavailable; reload the UI.");return end
@@ -425,7 +431,7 @@ SlashCmdList.AZEROTHFIELDBOOK = function(message)
         end
     elseif command == "alerts" then
         ST.db.announce = not ST.db.announce
-        say(ST.db.announce and "Discovery messages on." or "Discovery messages off.")
+        say(ST.db.announce and Tr("Discovery messages on.") or Tr("Discovery messages off."))
     else
         local creatures, spells = 0, 0
         for _, creature in pairs(ST.trackingDB.bestiary.creatures) do
@@ -433,13 +439,13 @@ SlashCmdList.AZEROTHFIELDBOOK = function(message)
             for _ in pairs(creature.spells) do spells = spells + 1 end
             for _ in pairs(creature.names or {}) do spells = spells + 1 end
         end
-        say(creatures .. " creatures; " .. spells .. " observed creature/ability pairs.")
-        say("Learns from direct NPC casts and readable post-combat records, including party encounters.")
-        if ST.encounters then say("Encounter learning: " .. encounters.status) end
-        say("Unreadable spell IDs this session: " .. observer.Skipped() .. " (readable active cast names can still be learned).")
-        say("/fieldbook debug explains discovery checks (no hidden spell data).")
-        say("/fieldbook alerts toggles discovery messages; /fieldbook wipe starts the double-confirmed wipe.")
-        say("/fieldbook opens the Forever Fieldbook Bestiary; confirm entries and add your own ability notes there.")
-        say("/fieldbook notes opens ID Logs and Notes for the selected Bestiary creature.")
+        say(string.format(Tr("%s creatures; %s observed creature/ability pairs."), creatures, spells))
+        say(Tr("Learns from direct NPC casts and readable post-combat records, including party encounters."))
+        if ST.encounters then say(string.format(Tr("Encounter learning: %s"), encounters.status)) end
+        say(string.format(Tr("Unreadable spell IDs this session: %s (readable active cast names can still be learned)."), observer.Skipped()))
+        say(Tr("/fieldbook debug explains discovery checks (no hidden spell data)."))
+        say(Tr("/fieldbook alerts toggles discovery messages; /fieldbook wipe starts the double-confirmed wipe."))
+        say(Tr("/fieldbook opens the Forever Fieldbook Bestiary; confirm entries and add your own ability notes there."))
+        say(Tr("/fieldbook notes opens ID Logs and Notes for the selected Bestiary creature."))
     end
 end

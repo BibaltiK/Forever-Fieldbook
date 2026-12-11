@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr = ns.Tr
 
 local function copy(value)
     if type(value) ~= "table" then return value end
@@ -181,6 +182,12 @@ function ns.RecordTrackingResult(section, deferred)
     if trackingResult then trackingResult[section] = deferred and "deferred" or "imported" end
 end
 
+local function names(list)
+    local out = {}
+    for index, name in ipairs(list) do out[index] = Tr(name) end
+    return table.concat(out, ", ")
+end
+
 function ns.ReportTrackingTransition(settings, say)
     local enabled = settings.accountWideTracking ~= false
     local changed = false
@@ -202,21 +209,21 @@ function ns.ReportTrackingTransition(settings, say)
         elseif result == "deferred" then deferred[#deferred+1] = section[2] end
     end
     if #shared>0 and #personal>0 and (#imported>0 or changed) then
-        local message="Account-wide tracking updated. Shared: "..table.concat(shared,", ")..". Character-specific: "..table.concat(personal,", ")..". "
-        if #imported>0 then message=message.."One-time import completed for: "..table.concat(imported,", ")..". " end
-        if #deferred>0 then message=message.."Migration deferred for: "..table.concat(deferred,", ").."; retained character journals remain active. " end
-        say(message.."Original character journals retained separately; account data was not copied back. Previously imported sections do not re-import later character-only changes. The two scopes are not continuously synchronized.")
+        local message=string.format(Tr("Account-wide tracking updated. Shared: %s. Character-specific: %s. "),names(shared),names(personal))
+        if #imported>0 then message=message..string.format(Tr("One-time import completed for: %s. "),names(imported)) end
+        if #deferred>0 then message=message..string.format(Tr("Migration deferred for: %s; retained character journals remain active. "),names(deferred)) end
+        say(message..Tr("Original character journals retained separately; account data was not copied back. Previously imported sections do not re-import later character-only changes. The two scopes are not continuously synchronized."))
     elseif enabled and (#imported > 0 or changed) then
-        local message = "Account-wide tracking enabled. "
+        local message = Tr("Account-wide tracking enabled. ")
         if #imported > 0 then
-            message = message .. "One-time import completed for: " .. table.concat(imported, ", ") .. ". Original character journals retained separately. "
+            message = message .. string.format(Tr("One-time import completed for: %s. Original character journals retained separately. "), names(imported))
         else
-            message = message .. "Resumed existing account journals; previously imported sections do not re-import later character-only changes. "
+            message = message .. Tr("Resumed existing account journals; previously imported sections do not re-import later character-only changes. ")
         end
-        if #deferred > 0 then message = message .. "Migration deferred for: " .. table.concat(deferred, ", ") .. "; saved data preserved. " end
-        say(message .. "Later account and character data are not continuously synchronized.")
+        if #deferred > 0 then message = message .. string.format(Tr("Migration deferred for: %s; saved data preserved. "), names(deferred)) end
+        say(message .. Tr("Later account and character data are not continuously synchronized."))
     elseif not enabled and changed then
-        say("Account-wide tracking disabled. Using this character's separate journals; account data was not copied back. Account journals remain available when re-enabled.")
+        say(Tr("Account-wide tracking disabled. Using this character's separate journals; account data was not copied back. Account journals remain available when re-enabled."))
     end
     settings.accountTrackingActive = enabled
     settings.accountTrackingSectionsActive=selected

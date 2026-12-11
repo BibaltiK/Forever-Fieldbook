@@ -1,4 +1,5 @@
 local _,ns=...
+local Tr=ns.Tr
 local function copy(v)
     if type(v)~="table" then return v end
     local out={};for k,x in pairs(v) do out[k]=copy(x) end;return out
@@ -462,7 +463,7 @@ local function atlasMappings(account,personal,shared,key,ids)
                 map[e.reference]=false
                 issues[e.reference]=found==nil and "No saved Atlas destination mapping survives in this scope."
                     or "Multiple Atlas records share the surviving migration stamp; the original ID mapping was not saved."
-                if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("AFB: "..e.name..": "..issues[e.reference].." Reference retained.") end
+                if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(string.format(Tr("AFB: %s: %s Reference retained."),e.name,Tr(issues[e.reference]))) end
             end
         end
     end
@@ -471,7 +472,7 @@ local function atlasMappings(account,personal,shared,key,ids)
             local mapped=map[reference] or false
             if not ids and mapped and shared.loreAliases[alias] and shared.loreAliases[alias]~=mapped then
                 mapped=false;issues[alias]="This old Atlas key could refer to different local and account discoveries; its saved scope is unknown."
-                if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("AFB: "..issues[alias].." Reference retained.") end
+                if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(string.format(Tr("AFB: %s Reference retained."),Tr(issues[alias]))) end
             end
             map[alias]=mapped
         end
@@ -542,7 +543,7 @@ function ns.SelectSectionStorage(section,personal)
     local prior=account.sections and account.sections[section]
     if supported and (not supported(personal) or (prior~=nil and not supported(prior))) then
         if ns.RecordTrackingResult then ns.RecordTrackingResult(section,true) end
-        if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("AFB: "..section.." has unsupported saved data; account migration deferred.") end
+        if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(string.format(Tr("AFB: %s has unsupported saved data; account migration deferred."),section)) end
         ns.ActiveSectionStores[section]=personal;return personal
     end
     account.sections=account.sections or {};account.sectionImports=account.sectionImports or {}
@@ -552,7 +553,7 @@ function ns.SelectSectionStorage(section,personal)
     -- Preserve unsupported schemas unchanged rather than interpreting future data.
     if (personal.schema or 0)>1 or (existing and (existing.schema or 0)>1) then
         if ns.RecordTrackingResult then ns.RecordTrackingResult(section,true) end
-        if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("AFB: "..section.." uses a newer data schema; account migration deferred.") end
+        if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(string.format(Tr("AFB: %s uses a newer data schema; account migration deferred."),section)) end
         ns.ActiveSectionStores[section]=personal;return personal
     end
     if section=="gathering" and ns.GatheringEnsureReferences then
@@ -624,12 +625,12 @@ end
 -- Compare selected stores, not the option (which may await reload). Deferred
 -- migrations can still use a retained character journal in account mode.
 function ns.GetActiveStorageScope(section,bestiaryStore)
-    if section=="annals" and not ns.InitializationBlocked then return "Character-specific", "Adventure history belongs only to this character." end
+    if section=="annals" and not ns.InitializationBlocked then return Tr("Character-specific"), Tr("Adventure history belongs only to this character.") end
     if section=="merchants" then section="ledger" end
     local store=section=="bestiary" and bestiaryStore or ns.ActiveSectionStores[section]
-    if not store or ns.InitializationBlocked then return "Storage unavailable", "This journal has no active storage." end
+    if not store or ns.InitializationBlocked then return Tr("Storage unavailable"), Tr("This journal has no active storage.") end
     local account=ForeverFieldbookAccountDB
     local shared=account and (section=="bestiary" and account.bestiary or account.sections and account.sections[section])
-    if store==shared then return "Account-wide", "This journal is currently using the account store." end
-    return "Character-specific", "This journal is currently using this character's retained journal."
+    if store==shared then return Tr("Account-wide"), Tr("This journal is currently using the account store.") end
+    return Tr("Character-specific"), Tr("This journal is currently using this character's retained journal.")
 end

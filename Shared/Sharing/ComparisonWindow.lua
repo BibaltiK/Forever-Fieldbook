@@ -1,4 +1,5 @@
 local _,ns=...
+local Tr=ns.Tr
 local data,report=ns.BestiaryComparison,ns.SharingReport
 local PAGE=5
 
@@ -15,50 +16,50 @@ local function targetName(engine)
 end
 
 local function describe(entry)
-    if not entry then return "No entry" end
-    local text=entry.basic and "Basics" or "Entry"
-    if #entry.claims>0 then text=text.." · "..#entry.claims..(#entry.claims==1 and " trait" or " traits") end
-    if entry.heldRumours>0 then text=text.." · "..entry.heldRumours..(entry.heldRumours==1 and " rumour" or " rumours") end
-    return text..(entry.mark and " · Lore" or "")
+    if not entry then return Tr("No entry") end
+    local text=entry.basic and Tr("Basics") or Tr("Entry")
+    if #entry.claims>0 then text=text.." · "..string.format(#entry.claims==1 and Tr("%d trait") or Tr("%d traits"),#entry.claims) end
+    if entry.heldRumours>0 then text=text.." · "..string.format(entry.heldRumours==1 and Tr("%d rumour") or Tr("%d rumours"),entry.heldRumours) end
+    return text..(entry.mark and (" · "..Tr("Lore")) or "")
 end
 local function differences(quote)
     local parts={}
-    if quote.basic then parts[#parts+1]="basics" end
-    if #quote.indices>0 then parts[#parts+1]=#quote.indices..(#quote.indices==1 and " trait" or " traits") end
-    if quote.lore then parts[#parts+1]="Lore" end
+    if quote.basic then parts[#parts+1]=Tr("basics") end
+    if #quote.indices>0 then parts[#parts+1]=string.format(#quote.indices==1 and Tr("%d trait") or Tr("%d traits"),#quote.indices) end
+    if quote.lore then parts[#parts+1]=Tr("Lore") end
     return table.concat(parts," + ")
 end
 local function detail(entry,quote,verb,other)
-    if not entry then return "No entry in this Bestiary." end
+    if not entry then return Tr("No entry in this Bestiary.") end
     local lines={entry.name.."  #"..entry.id}
     local basic=entry.basic
     if basic then
-        local level=basic.levelMin and (basic.levelMin..(basic.levelMax~=basic.levelMin and ("–"..basic.levelMax) or "")) or "unknown"
+        local level=basic.levelMin and (basic.levelMin..(basic.levelMax~=basic.levelMin and ("–"..basic.levelMax) or "")) or Tr("unknown")
         local otherBasic=other and other.basic
         if quote.basic and basic.levelMin and otherBasic and otherBasic.levelMin
-            and (basic.levelMin<otherBasic.levelMin or basic.levelMax>otherBasic.levelMax) then level=level.." (extends range)" end
-        lines[#lines+1]=basic.category.." · Level "..level
+            and (basic.levelMin<otherBasic.levelMin or basic.levelMax>otherBasic.levelMax) then level=string.format(Tr("%s (extends range)"),level) end
+        lines[#lines+1]=Tr(basic.category).." · "..string.format(Tr("Level %s"),level)
         local known,locations={},{}
         for _,place in ipairs(otherBasic and otherBasic.locations or {}) do known[place]=true end
         for i,place in ipairs(basic.locations) do
-            locations[i]=quote.basic and otherBasic and not known[place] and (place.." |cffffd124(new)|r") or place
+            locations[i]=quote.basic and otherBasic and not known[place] and string.format(Tr("%s |cffffd124(new)|r"),place) or place
         end
-        lines[#lines+1]=#locations>0 and table.concat(locations,", ") or "No recorded locations"
+        lines[#lines+1]=#locations>0 and table.concat(locations,", ") or Tr("No recorded locations")
     end
-    if quote.unavailable then lines[#lines+1]="This bundle exceeds a report or storage limit. Use Share to review a smaller report." end
+    if quote.unavailable then lines[#lines+1]=Tr("This bundle exceeds a report or storage limit. Use Share to review a smaller report.") end
     if entry.heldRumours>0 then
-        lines[#lines+1]=entry.heldRumours..(entry.heldRumours==1 and " unverified rumour" or " unverified rumours").." held for review."
+        lines[#lines+1]=string.format(entry.heldRumours==1 and Tr("%d unverified rumour held for review.") or Tr("%d unverified rumours held for review."),entry.heldRumours)
     end
     lines[#lines+1]=""
     if quote.regular then
-        lines[#lines+1]=string.format("%s for %d knowledge",verb,quote.cost)
-        lines[#lines+1]=string.format("(%d basic + %d rumours) × %s, rounded down",quote.basic and 1 or 0,#quote.indices,entry.multiplier)
-        lines[#lines+1]=quote.basic and "Adds basic information." or "Basic information is covered when this report arrives."
+        lines[#lines+1]=string.format(Tr("%s for %d knowledge"),Tr(verb),quote.cost)
+        lines[#lines+1]=string.format(Tr("(%d basic + %d rumours) × %s, rounded down"),quote.basic and 1 or 0,#quote.indices,entry.multiplier)
+        lines[#lines+1]=quote.basic and Tr("Adds basic information.") or Tr("Basic information is covered when this report arrives.")
     end
     if entry.mark then
-        local state=quote.lore and " · included for free" or other and other.mark==entry.mark and " · both have this observation"
-            or other and other.personalLore and " · recipient keeps their own observation" or " · not selected for transfer"
-        lines[#lines+1]=(entry.personalLore and "Observed Beast Lore" or "Shared Beast Lore")..state
+        local state=quote.lore and (" · "..Tr("included for free")) or other and other.mark==entry.mark and (" · "..Tr("both have this observation"))
+            or other and other.personalLore and (" · "..Tr("recipient keeps their own observation")) or (" · "..Tr("not selected for transfer"))
+        lines[#lines+1]=(entry.personalLore and Tr("Observed Beast Lore") or Tr("Shared Beast Lore"))..state
     end
     if #entry.claims>0 then
         lines[#lines+1]=""
@@ -66,14 +67,14 @@ local function detail(entry,quote,verb,other)
         for _,index in ipairs(quote.indices) do wanted[index]=true end
         for i,claim in ipairs(entry.claims) do
             lines[#lines+1]=report.ClaimText(claim).."  "..(quote.unavailable and "" or
-                (wanted[i] and ("|cffffd124"..verb.."|r") or "|cff98aba8Already held|r"))
+                (wanted[i] and ("|cffffd124"..Tr(verb).."|r") or ("|cff98aba8"..Tr("Already held").."|r")))
         end
     end
     return table.concat(lines,"\n")
 end
 local function totals(plan)
-    return string.format("Basics %d  +  Rumours %d  +  Rank %d\n",plan.basics,plan.traits,plan.cost-plan.basics-plan.traits)..
-        plan.entries..(plan.entries==1 and " entry" or " entries").." · Beast Lore "..plan.lore.." (free)"
+    return string.format(Tr("Basics %d  +  Rumours %d  +  Rank %d\n"),plan.basics,plan.traits,plan.cost-plan.basics-plan.traits)..
+        string.format(plan.entries==1 and Tr("%d entry · Beast Lore %s (free)") or Tr("%d entries · Beast Lore %s (free)"),plan.entries,plan.lore)
 end
 
 function ns.CreateComparisonWindow(journal,engine,ui)
@@ -125,7 +126,7 @@ function ns.CreateComparisonWindow(journal,engine,ui)
     end
     local function build()
         if frame then return end
-        frame=ui.window("ForeverFieldbookCompare","Compare Bestiaries",606,784)
+        frame=ui.window("ForeverFieldbookCompare",Tr("Compare Bestiaries"),606,784)
         frame.intro=pane(frame)
         frame.introText=ui.label(frame.intro,"",24,-58,406,"GameFontHighlight")
         frame.nameBox=edit(frame.intro,30,-118,388)
@@ -134,24 +135,24 @@ function ns.CreateComparisonWindow(journal,engine,ui)
         frame.introStatus=ui.label(frame.intro,"",24,-154,406)
         frame.list=pane(frame)
         frame.search=ns.FieldbookUI.Search(frame.list,26,-61,184,100)
-        frame.search.placeholder:SetText("Find a creature")
+        frame.search.placeholder:SetText(Tr("Find a creature"))
         frame.search:HookScript("OnTextChanged",function() page=1;refresh() end)
-        frame.filter=ui.button(frame.list,"All entries",236,-61,150,function()
+        frame.filter=ui.button(frame.list,Tr("All entries"),236,-61,150,function()
             if comparison.session.stage=="ready" then onlyDiff=not onlyDiff else reviewAll=not reviewAll end
             page=1;refresh()
         end)
-        frame.prev=ui.button(frame.list,"Previous",487,-61,86,function() page=page-1;refresh() end)
+        frame.prev=ui.button(frame.list,Tr("Previous"),487,-61,86,function() page=page-1;refresh() end)
         frame.page=ui.label(frame.list,"",578,-67,88);frame.page:SetJustifyH("CENTER")
-        frame.next=ui.button(frame.list,"Next",674,-61,84,function() page=page+1;refresh() end)
-        ui.label(frame.list,"Creature",24,-107,170,"GameFontNormal")
-        frame.mine=ui.label(frame.list,"You",212,-101,251,"GameFontNormal")
+        frame.next=ui.button(frame.list,Tr("Next"),674,-61,84,function() page=page+1;refresh() end)
+        ui.label(frame.list,Tr("Creature"),24,-107,170,"GameFontNormal")
+        frame.mine=ui.label(frame.list,Tr("You"),212,-101,251,"GameFontNormal")
         frame.theirs=ui.label(frame.list,"",484,-101,274,"GameFontNormal")
         frame.mine:SetMaxLines(1);frame.theirs:SetMaxLines(1)
         local function bulk(direction)
             comparison:Select(direction,nil,not frame[direction].all,filtered)
         end
-        frame.give=ui.button(frame.list,"Select all to send",212,-127,216,function() bulk("give") end)
-        frame.take=ui.button(frame.list,"Select all to receive",484,-127,230,function() bulk("take") end)
+        frame.give=ui.button(frame.list,Tr("Select all to send"),212,-127,216,function() bulk("give") end)
+        frame.take=ui.button(frame.list,Tr("Select all to receive"),484,-127,230,function() bulk("take") end)
         frame.rows={}
         for i=1,PAGE do
             local row=CreateFrame("Frame",nil,frame.list)
@@ -170,9 +171,9 @@ function ns.CreateComparisonWindow(journal,engine,ui)
         end
         frame.empty=ui.label(frame.list,"",24,-190,728)
         frame.detail=pane(frame)
-        frame.back=ui.button(frame.detail,"Back to entries",24,-60,156,function() detailRow=nil;refresh() end)
+        frame.back=ui.button(frame.detail,Tr("Back to entries"),24,-60,156,function() detailRow=nil;refresh() end)
         frame.detailHeading=ui.label(frame.detail,"",202,-64,554,"GameFontNormal")
-        frame.detailMine=ui.label(frame.detail,"You",24,-105,345,"GameFontNormal")
+        frame.detailMine=ui.label(frame.detail,Tr("You"),24,-105,345,"GameFontNormal")
         frame.detailTheirs=ui.label(frame.detail,"",397,-105,349,"GameFontNormal")
         frame.detailTheirs:SetMaxLines(1);frame.detailHeading:SetMaxLines(2)
         frame.detailArea,frame.detailBody=ui.scroll(frame.detail,24,-135,710,267)
@@ -185,7 +186,7 @@ function ns.CreateComparisonWindow(journal,engine,ui)
         frame.theirBreakdown=ui.label(frame.summary,"",397,-451,360)
         frame.status=ui.label(frame.summary,"",24,-517,732,"GameFontHighlight")
         frame.action=ui.button(frame,"",24,-560,202,act)
-        frame.dismiss=ui.button(frame,"Close",604,-560,152,function() frame:Hide() end)
+        frame.dismiss=ui.button(frame,Tr("Close"),604,-560,152,function() frame:Hide() end)
         frame:SetScript("OnHide",function()
             frame.nameBox:ClearFocus();frame.search:ClearFocus();frame:StopMovingOrSizing()
             local session=comparison.session
@@ -207,11 +208,11 @@ function ns.CreateComparisonWindow(journal,engine,ui)
         widget.check:SetShown(possible==true)
         widget.check:SetChecked(chosen==true);widget.check:SetEnabled(editable)
         if possible then
-            widget.offer:SetText(verb.." · "..quote.cost.." KP · "..differences(quote))
+            widget.offer:SetText(string.format(Tr("%s · %s KP · %s"),Tr(verb),quote.cost,differences(quote)))
             if verb=="Send" then widget.offer:SetTextColor(0.55,0.84,1)
             else widget.offer:SetTextColor(0.96,0.79,0.47) end
         else
-            widget.offer:SetText(quote and (quote.unavailable and "Report unavailable" or "Up to date") or "")
+            widget.offer:SetText(quote and (quote.unavailable and Tr("Report unavailable") or Tr("Up to date")) or "")
             widget.offer:SetTextColor(0.7,0.72,0.7)
         end
     end
@@ -232,7 +233,7 @@ function ns.CreateComparisonWindow(journal,engine,ui)
         local pages=math.max(1,math.ceil(#filtered/PAGE))
         page=math.max(1,math.min(page,pages))
         frame.prev:SetEnabled(page>1);frame.next:SetEnabled(page<pages);frame.page:SetText(page.." / "..pages)
-        frame.filter:SetText(filter~="all" and "Show all entries" or editable and "Differences only" or "Selected only")
+        frame.filter:SetText(filter~="all" and Tr("Show all entries") or editable and Tr("Differences only") or Tr("Selected only"))
         frame.theirs:SetText(session.peer)
         for _,direction in ipairs({"give","take"}) do
             local all,any=true,false
@@ -245,9 +246,9 @@ function ns.CreateComparisonWindow(journal,engine,ui)
             local control=frame[direction]
             control.all=any and all
             control:SetEnabled(editable and any)
-            control:SetText((control.all and "Clear all to " or "Select all to ")..(direction=="give" and "send" or "receive"))
+            control:SetText(string.format(control.all and Tr("Clear all to %s") or Tr("Select all to %s"),direction=="give" and Tr("send") or Tr("receive")))
             if not editable then
-                control:SetText(direction=="give" and ("Sending · "..session.outgoing.entries) or ("Receiving · "..session.incoming.entries))
+                control:SetText(direction=="give" and string.format(Tr("Sending · %s"),session.outgoing.entries) or string.format(Tr("Receiving · %s"),session.incoming.entries))
             end
         end
         for i,row in ipairs(frame.rows) do
@@ -260,7 +261,7 @@ function ns.CreateComparisonWindow(journal,engine,ui)
             end
         end
         frame.empty:SetShown(#filtered==0)
-        frame.empty:SetText(#session.rows==0 and "Both Bestiaries are empty." or "No entries match this view.")
+        frame.empty:SetText(#session.rows==0 and Tr("Both Bestiaries are empty.") or Tr("No entries match this view."))
     end
     local function position(control,x,y) control:ClearAllPoints();control:SetPoint("TOPLEFT",x,y) end
     refresh=function()
@@ -277,7 +278,7 @@ function ns.CreateComparisonWindow(journal,engine,ui)
         frame.detail:SetShown(full and detailRow~=nil or false);frame.summary:SetShown(full==true)
         position(frame.action,24,full and -560 or -202)
         position(frame.dismiss,full and 604 or 284,full and -560 or -202)
-        frame.dismiss:SetText((stage=="invited" or stage=="review") and "Decline" or stage=="exchanging" and "Stop exchange" or "Close")
+        frame.dismiss:SetText((stage=="invited" or stage=="review") and Tr("Decline") or stage=="exchanging" and Tr("Stop exchange") or Tr("Close"))
         local label,enabled,status
         if full then
             if detailRow then
@@ -289,51 +290,51 @@ function ns.CreateComparisonWindow(journal,engine,ui)
                 frame.detailArea:UpdateScrollChildRect();frame.detailArea:RefreshScrollBar()
             else showList(session) end
             local a,b=session.outgoing,session.incoming
-            frame.youPay:SetText("You spend "..a.cost.." knowledge")
-            frame.theyPay:SetText("They spend "..b.cost.." knowledge")
-            frame.yourBreakdown:SetText(totals(a).."\n"..journal:GetSharingBalance().." available · "..a.required.." needed to reserve")
-            frame.theirBreakdown:SetText(totals(b).."\n"..b.required.." needed to reserve · receiving is free")
+            frame.youPay:SetText(string.format(Tr("You spend %s knowledge"),a.cost))
+            frame.theyPay:SetText(string.format(Tr("They spend %s knowledge"),b.cost))
+            frame.yourBreakdown:SetText(totals(a).."\n"..string.format(Tr("%s available · %s needed to reserve"),journal:GetSharingBalance(),a.required))
+            frame.theirBreakdown:SetText(totals(b).."\n"..string.format(Tr("%s needed to reserve · receiving is free"),b.required))
             if stage=="ready" or stage=="review" then
-                label=stage=="review" and "Accept exchange" or "Propose exchange"
+                label=stage=="review" and Tr("Accept exchange") or Tr("Propose exchange")
                 local why
                 enabled,why=comparison:CanApprove()
-                status=stage=="review" and "Review the checked entries and both costs before accepting."
-                    or "Choose what to send and receive. Select a creature name for its facts and price."
+                status=stage=="review" and Tr("Review the checked entries and both costs before accepting.")
+                    or Tr("Choose what to send and receive. Select a creature name for its facts and price.")
                 if why and a.entries+b.entries>0 then status=why end
-            elseif stage=="proposed" then status="Waiting for "..session.peer.." to approve this exchange."
+            elseif stage=="proposed" then status=string.format(Tr("Waiting for %s to approve this exchange."),session.peer)
             elseif stage=="exchanging" then
-                status=string.format("Delivered %d / %d outgoing reports · Received %d / %d · You spent %d knowledge",
+                status=string.format(Tr("Delivered %d / %d outgoing reports · Received %d / %d · You spent %d knowledge"),
                     session.sent,#a.jobs,session.received,#b.jobs,session.spent+(session.tx and session.tx.spent and session.tx.cost or 0))
             elseif stage=="done" or stage=="closed" then
-                label,enabled="Compare again",true
-                status=(stage=="done" and "Exchange complete." or session.message)..
-                    string.format(" Sent %d · Received %d · You spent %d knowledge.",session.sent,session.received,session.spent)
-                frame.youPay:SetText("You spent "..session.spent.." knowledge")
-                frame.theyPay:SetText("Received reports cost "..session.peerSpent.." knowledge")
-                frame.yourBreakdown:SetText("Selection · "..a.cost.." knowledge\n"..totals(a))
-                frame.theirBreakdown:SetText("Selection · "..b.cost.." knowledge\n"..totals(b))
+                label,enabled=Tr("Compare again"),true
+                status=string.format(Tr("%s Sent %d · Received %d · You spent %d knowledge."),stage=="done" and Tr("Exchange complete.") or session.message,
+                    session.sent,session.received,session.spent)
+                frame.youPay:SetText(string.format(Tr("You spent %s knowledge"),session.spent))
+                frame.theyPay:SetText(string.format(Tr("Received reports cost %s knowledge"),session.peerSpent))
+                frame.yourBreakdown:SetText(string.format(Tr("Selection · %s knowledge"),a.cost).."\n"..totals(a))
+                frame.theirBreakdown:SetText(string.format(Tr("Selection · %s knowledge"),b.cost).."\n"..totals(b))
             end
             frame.status:SetText(frame.notice or status or "")
         else
             frame.nameBox:SetShown(not session)
             if not session then
-                frame.introText:SetText("Invite a player to compare Bestiaries. Enter their full character name, including surname.")
-                label="Invite to compare"
+                frame.introText:SetText(Tr("Invite a player to compare Bestiaries. Enter their full character name, including surname."))
+                label=Tr("Invite to compare")
                 local ready,why=comparison:Available()
                 enabled=ready and engine:ValidateRecipient(frame.nameBox:GetText())~=nil and not engine:HasActiveOutgoing()
-                status=frame.notice or why or (engine:HasActiveOutgoing() and "Finish your outgoing report in Share first.")
-                    or "Both players review the selection and costs before sharing."
+                status=frame.notice or why or (engine:HasActiveOutgoing() and Tr("Finish your outgoing report in Share first."))
+                    or Tr("Both players review the selection and costs before sharing.")
             elseif stage=="invited" then
-                frame.introText:SetText(session.peer.." would like to compare Bestiaries.")
-                status="Comparing shows creature basics, shareable traits and Beast Lore availability. You approve any exchange separately."
-                label,enabled="Compare books",comparison:Available()
+                frame.introText:SetText(string.format(Tr("%s would like to compare Bestiaries."),session.peer))
+                status=Tr("Comparing shows creature basics, shareable traits and Beast Lore availability. You approve any exchange separately.")
+                label,enabled=Tr("Compare books"),comparison:Available()
             elseif stage=="closed" then
-                frame.introText:SetText("Comparison with "..session.peer)
-                status=session.message;label,enabled="Compare again",true
+                frame.introText:SetText(string.format(Tr("Comparison with %s"),session.peer))
+                status=session.message;label,enabled=Tr("Compare again"),true
             else
-                frame.introText:SetText("Comparing with "..session.peer)
-                status=stage=="inviting" and "Waiting for an invitation reply. Both players need a compatible build."
-                    or string.format("Comparing creature catalogues… %d%% sent · %d%% received",session.sentPercent or 0,session.syncPercent or 0)
+                frame.introText:SetText(string.format(Tr("Comparing with %s"),session.peer))
+                status=stage=="inviting" and Tr("Waiting for an invitation reply. Both players need a compatible build.")
+                    or string.format(Tr("Comparing creature catalogues… %d%% sent · %d%% received"),session.sentPercent or 0,session.syncPercent or 0)
             end
             position(frame.introStatus,24,session and -math.max(106,68+frame.introText:GetStringHeight()) or -154)
             frame.introStatus:SetText(status or "")
@@ -367,7 +368,7 @@ function ns.CreateComparisonWindow(journal,engine,ui)
             if not report.Public(context) or type(context)~="table" or not report.Public(context.unit) or context.unit~="target" then return end
             local peer=targetName(engine)
             if not peer or engine:HasActiveOutgoing() or (comparison:Active() and not report.SameCharacter(peer,comparison.session.peer)) then return end
-            root:CreateButton("Compare Bestiaries",function()
+            root:CreateButton(Tr("Compare Bestiaries"),function()
                 if report.SameCharacter(peer,targetName(engine)) then controller:Open(peer,true) end
             end)
         end

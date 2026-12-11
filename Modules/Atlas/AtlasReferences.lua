@@ -1,4 +1,5 @@
 local _, ns = ...
+local Tr=ns.Tr
 local A=ns.Atlas
 
 -- Read-only adapters return display references, never source entries. New
@@ -42,7 +43,7 @@ function ns.CreateAtlasReferences(bestiary,getGathering,shell)
     end,open=function(key)
         return shell:ShowSection("bestiary",{creatureID=tonumber(key)})
     end})
-    result:Register("gathering",{title="Gatherer's Compendium",list=function()
+    result:Register("gathering",{title=Tr("Gatherer's Compendium"),list=function()
         local rows={};local db=getGathering and getGathering()
         for id,e in pairs(type(db)=="table" and db.entries or {}) do
             if type(e)=="table" and ns.GatheringKinds[e.kind] and A.Text(id,160) and A.Text(e.name,160) then
@@ -75,7 +76,7 @@ function ns.CreateAtlasReferences(bestiary,getGathering,shell)
     end
     function result:Open(ref)
         local resolved,title=self:Resolve(ref)
-        if resolved.missing then return false,title..": "..ref.name.." (unavailable; reference retained)." end
+        if resolved.missing then return false,title..": "..ref.name..Tr(" (unavailable; reference retained).") end
         local adapter=adapters[ref.section]
         if adapter.open then return adapter.open(ref.key) end
         return false,title..": "..resolved.name.."\nThis is an existing discovery in its source journal. Entry navigation is unavailable; the reference remains here."

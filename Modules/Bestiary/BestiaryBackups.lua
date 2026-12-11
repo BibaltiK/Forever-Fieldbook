@@ -1,4 +1,5 @@
 local addonName, ns = ...
+local Tr = ns.Tr
 
 -- A bounded, literal format: imported text is data, never Lua or executable code.
 -- Strings are escaped so exported text contains no UI markup or whitespace.
@@ -225,27 +226,27 @@ end
 function backups.Validate(snapshot, importing)
     local ok, result=pcall(function() return normalize(project(snapshot,snapshotSchema,importing,{nodes=0},0)) end)
     if ok then return result end
-    return nil,"This backup contains unsupported or invalid data. Your Bestiary has not changed."
+    return nil,Tr("This backup contains unsupported or invalid data. Your Bestiary has not changed.")
 end
 function backups.Encode(snapshot)
     local value,err=backups.Validate(snapshot,true)
     if not value then return nil,err end
     local output={}
     local ok=pcall(pack,value,output,{nodes=0,bytes=0},0)
-    if not ok then return nil,"This backup is too large to export as a single copy." end
+    if not ok then return nil,Tr("This backup is too large to export as a single copy.") end
     local payload=table.concat(output)
     return "AFB1:"..checksum(payload)..":"..payload
 end
 function backups.Decode(textValue)
     if not public(textValue) or type(textValue)~="string" or #textValue>backups.MAX_BYTES then
-        return nil,"This backup text is too large. Paste a single Forever Fieldbook backup."
+        return nil,Tr("This backup text is too large. Paste a single Forever Fieldbook backup.")
     end
     local clean=textValue:gsub("%s","")
     local digest,payload=clean:match("^AFB1:(%x%x%x%x%x%x%x%x):(.*)$")
-    if not payload then return nil,"Paste the complete Forever Fieldbook backup text, starting with AFB1:." end
-    if checksum(payload)~=digest:lower() then return nil,"The backup text is incomplete or changed. Copy the whole backup and try again." end
+    if not payload then return nil,Tr("Paste the complete Forever Fieldbook backup text, starting with AFB1:.") end
+    if checksum(payload)~=digest:lower() then return nil,Tr("The backup text is incomplete or changed. Copy the whole backup and try again.") end
     local ok,value=pcall(unpackData,payload)
-    if not ok then return nil,"This backup text is not valid. Your Bestiary has not changed." end
+    if not ok then return nil,Tr("This backup text is not valid. Your Bestiary has not changed.") end
     return backups.Validate(value,true)
 end
 function backups.Summary(snapshot)
@@ -258,7 +259,7 @@ function backups.Summary(snapshot)
     return creatures,abilities,notes
 end
 function backups.Date(snapshot)
-    return read(date,"%d %b %Y, %H:%M:%S",snapshot.created) or "Unknown date"
+    return read(date,"%d %b %Y, %H:%M:%S",snapshot.created) or Tr("Unknown date")
 end
 
 -- Preserve earned milestones, spending and outstanding reservations. Restoring
@@ -308,19 +309,21 @@ function ns.InstallBestiaryBackups(journal, db, trackingDB, apply)
         local saved=archive().saved
         table.insert(saved,1,snapshot)
         while #saved>backups.MAX_SAVED do table.remove(saved) end
-        self:RecordEvent("Bestiary backup saved: "..backups.Summary(snapshot).." creatures.",{kind="backup"})
+        local message, template = ns.EventText("Bestiary backup saved: %s creatures.", (backups.Summary(snapshot)))
+        self:RecordEvent(message,{kind="backup"},template)
         return snapshot
     end
     function journal:RestoreBackup(snapshot)
-        if InCombatLockdown and read(InCombatLockdown)~=false then return nil,"Restore outside combat so your journal is not changing during a fight." end
+        if InCombatLockdown and read(InCombatLockdown)~=false then return nil,Tr("Restore outside combat so your journal is not changing during a fight.") end
         local restored,err=backups.Validate(snapshot,true)
         if not restored then return nil,err end
         local recovery,recoveryError=self:CaptureBackup()
-        if not recovery then return nil,"A recovery copy could not be saved. "..recoveryError end
+        if not recovery then return nil,string.format(Tr("A recovery copy could not be saved. %s"),recoveryError) end
         restored.bestiary.points=backups.MergePoints(trackingDB.bestiary.points,restored.bestiary.points)
         archive().recovery=recovery
         apply(restored.bestiary)
-        self:RecordEvent("Bestiary restored from "..backups.Date(restored)..". A recovery copy was saved.",{kind="restore"})
+        local message, template = ns.EventText("Bestiary restored from %s. A recovery copy was saved.", backups.Date(restored))
+        self:RecordEvent(message,{kind="restore"},template)
         return true
     end
 end

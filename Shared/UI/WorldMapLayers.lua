@@ -1,4 +1,5 @@
 local _,ns=...
+local Tr=ns.Tr
 
 -- Extend the native Filters dropdown; retain Blizzard's entries and callbacks.
 local layers,registered={},false
@@ -22,7 +23,7 @@ local function attach()
             local layer=layers[name]
             if layer then
                 if not heading then root:CreateDivider();root:CreateTitle("Forever Fieldbook");heading=true end
-                local check=root:CreateCheckbox(name,layer.selected,function()
+                local check=root:CreateCheckbox(Tr(name),layer.selected,function()
                     if layers[name]~=layer or (layer.enabled and not layer.enabled()) then return end
                     layer.set(not layer.selected())
                     if layer.refresh then updates[name]=layer;worker:Show() end
@@ -49,9 +50,9 @@ attach()
 -- The account flag is written only after the native gold HelpTip is displayed.
 local tutorial=CreateFrame("Frame");tutorial:Hide()
 local tutorialMap
-local tutorialText="Click the drop down list for Forever Fieldbook filters"
+local function tutorialText() return Tr("Click the drop down list for Forever Fieldbook filters") end
 local function hideTutorial()
-    if HelpTip and tutorialMap then HelpTip:Hide(tutorialMap,tutorialText) end
+    if HelpTip and tutorialMap then HelpTip:Hide(tutorialMap,tutorialText()) end
 end
 local function queueTutorial() tutorial:Show() end
 local function attachTutorial()
@@ -76,7 +77,7 @@ tutorial:SetScript("OnUpdate",function(self)
     end
     if not anchor or not anchor:IsShown() then return end
     local shown=HelpTip:Show(tutorialMap,{
-        text=tutorialText,textColor=NORMAL_FONT_COLOR,
+        text=tutorialText(),textColor=NORMAL_FONT_COLOR,
         buttonStyle=HelpTip.ButtonStyle.Close,targetPoint=HelpTip.Point.LeftEdgeCenter,
         autoEdgeFlipping=true,autoHideWhenTargetHides=true,
     },anchor)
