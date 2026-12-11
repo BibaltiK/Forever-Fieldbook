@@ -975,7 +975,7 @@ class GatheringUITests(unittest.TestCase):
     def test_bootstrap_registers_gathering_and_tracks_without_opening_page(self):
         # Exercise the actual addon initialization hook, without building the book.
         self.lua.execute('SlashCmdList={};ns.CreateBestiaryBook=nil;ns.UIScale=nil')
-        for name in ['Modules.lua', 'Secrets.lua', 'Gathering.lua', 'BestiaryJournal.lua', 'BestiaryTargets.lua', 'BestiaryObserver.lua', 'BestiaryTooltips.lua', 'BestiaryJournalSetup.lua', 'BestiaryEvents.lua', 'BestiaryStartup.lua', 'AzerothFieldbook.lua']:
+        for name in ['Modules.lua', 'Secrets.lua', 'Gathering.lua', 'BestiaryJournal.lua', 'BestiaryTargets.lua', 'BestiaryObserver.lua', 'BestiaryTooltips.lua', 'BestiaryJournalSetup.lua', 'BestiaryEvents.lua', 'BestiaryStartup.lua', 'ForeverFieldbook.lua']:
             self.lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', self.lua.globals().ns)
         self.lua.execute('''
             local initialize=ns.InitializeGathering
@@ -994,7 +994,7 @@ class GatheringUITests(unittest.TestCase):
             local journal=bootGathering.journal
             ForeverFieldbookDB.creatureAnnouncements=true
             journal:Discover('mineral','Copper Vein',42,'Elwynn',{mapID=37,name='Elwynn'})
-            assert(#messages==1 and messages[1]=="|cff80d0ffAFB:|r |cffffd100[New node type]|r |cff80d0ffGatherer's Compendium:|r |cffffffffCopper Vein|r |cff999999(Mineral • Elwynn)|r")
+            assert(#messages==1 and messages[1]=="|cff80d0ffFFB:|r |cffffd100[New node type]|r |cff80d0ffGatherer's Compendium:|r |cffffffffCopper Vein|r |cff999999(Mineral • Elwynn)|r")
             journal:Discover('mineral','Copper Vein',43,'Elwynn',{mapID=37,name='Elwynn'})
             assert(#messages==1,'repeat hover stays quiet')
             journal:Discover('mineral','Copper Vein',44,'Westfall',{mapID=52,name='Westfall'})

@@ -93,7 +93,7 @@ class SpellPortraitTests(unittest.TestCase):
                     elseif change=='reset' then journal:Reset()
                     elseif change=='wipe' then
                         ns.SpellIDWindow.Initialize=function() duringWipe=captureAssignment('target',12345,'cast') end
-                        SlashCmdList.AZEROTHFIELDBOOK('wipe');SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
+                        SlashCmdList.FOREVERFIELDBOOK('wipe');SlashCmdList.FOREVERFIELDBOOK('wipe confirm')
                     else ns.InitializationBlocked=true end
                     local revision=journal.revision
                     assert(not snapshot.assign() and journal.revision==revision and not ability(43))

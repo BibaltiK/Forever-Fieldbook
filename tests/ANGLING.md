@@ -32,7 +32,7 @@ zone sighting again, and new fishing observations reveal waters and catch types.
 | `AnglingBook.lua` | Existing `angling` tab, three browse views, filters, notes, controls and report UI |
 | `tests/angling_test_harness.py`, `tests/test_angling.py` | Synthetic data, client-event and real widget-builder tests |
 
-Integration is one initialization call in `AzerothFieldbook.lua`, six load
+Integration is one initialization call in `ForeverFieldbook.lua`, six load
 entries and one per-character SavedVariable in the TOC, and removal of only the
 Angling wishlist definition from `FieldbookSections.lua`. The original vision
 is retained in Almanac Help. Tab order, default section, shell dimensions and

@@ -103,7 +103,7 @@ def new_client(diagnostics=False, tracking=False, beast_lore=False, initialize=T
     lua.execute(lua_path('BestiaryJournalSetup.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
     lua.execute(lua_path('BestiaryEvents.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
     lua.execute(lua_path('BestiaryStartup.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
-    lua.execute(lua_path('AzerothFieldbook.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
+    lua.execute(lua_path('ForeverFieldbook.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
     if initialize:
         lua.execute("fire('ADDON_LOADED', 'ForeverFieldbook')")
     return lua

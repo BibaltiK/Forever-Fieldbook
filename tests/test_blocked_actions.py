@@ -23,14 +23,14 @@ class BlockedActionsTests(unittest.TestCase):
             assert(registrations.ADDON_ACTION_BLOCKED and registrations.ADDON_ACTION_FORBIDDEN)
             dispatch(nil,'ADDON_ACTION_BLOCKED','OtherAddon','OtherCall')
             dispatch(nil,'ADDON_ACTION_BLOCKED','ForeverFieldbook','SECRET')
-            SlashCmdList.AZEROTHFIELDBOOKBLOCKED()
+            SlashCmdList.FOREVERFIELDBOOKBLOCKED()
             assert(#output==1 and output[1]:match(': 0$'))
             for i=1,25 do dispatch(nil,'ADDON_ACTION_BLOCKED','ForeverFieldbook','Call'..i) end
-            output={};SlashCmdList.AZEROTHFIELDBOOKBLOCKED()
+            output={};SlashCmdList.FOREVERFIELDBOOKBLOCKED()
             assert(#output==21 and output[2]=='ADDON_ACTION_BLOCKED: Call6')
             assert(output[21]=='ADDON_ACTION_BLOCKED: Call25')
             dispatch(nil,'ADDON_ACTION_FORBIDDEN','ForeverFieldbook','|bad\\ntext')
-            output={};SlashCmdList.AZEROTHFIELDBOOKBLOCKED()
+            output={};SlashCmdList.FOREVERFIELDBOOKBLOCKED()
             assert(output[21]=='ADDON_ACTION_FORBIDDEN: bad text')
         ''')
 

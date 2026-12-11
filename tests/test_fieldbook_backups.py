@@ -205,7 +205,7 @@ class WholeFieldbookBackupTests(unittest.TestCase):
                 lua.execute(r'''
                     mainEvent(main,'ADDON_LOADED','ForeverFieldbook')
                     local before=capture()
-                    SlashCmdList.AZEROTHFIELDBOOK('backups')
+                    SlashCmdList.FOREVERFIELDBOOK('backups')
                     assert(ForeverFieldbookWholeBackups:IsShown());unchanged(before,'emergency UI')
                     assert(B.RequestRestore(wire));unchanged(before,'emergency staging')
                 ''')
@@ -361,7 +361,7 @@ class WholeFieldbookBackupTests(unittest.TestCase):
             function StaticPopup_Hide() popup=nil end
             function ReloadUI() reloadRequested=true end
             local before=capture()
-            SlashCmdList.AZEROTHFIELDBOOK('backups');local f=ForeverFieldbookWholeBackups
+            SlashCmdList.FOREVERFIELDBOOK('backups');local f=ForeverFieldbookWholeBackups
             unchanged(before,'UI open')
             f.save.scripts.OnClick();assert(f.restore.enabled and f.export.enabled)
             local whole=ForeverFieldbookBackupDB.saved[1]
@@ -372,10 +372,10 @@ class WholeFieldbookBackupTests(unittest.TestCase):
             assert(f.restore.enabled)
             f.restore.scripts.OnClick();local old=popup.data
             pasteInput(f,'changed');assert(not f.restore.enabled and not popup)
-            StaticPopupDialogs.AZEROTHFIELDBOOK_WHOLE_RESTORE.OnAccept(nil,old)
+            StaticPopupDialogs.FOREVERFIELDBOOK_WHOLE_RESTORE.OnAccept(nil,old)
             assert(not ForeverFieldbookBackupDB.pending and not reloadRequested)
             f.rows[1].scripts.OnClick(f.rows[1]);f.restore.scripts.OnClick()
-            StaticPopupDialogs.AZEROTHFIELDBOOK_WHOLE_RESTORE.OnAccept(nil,popup.data)
+            StaticPopupDialogs.FOREVERFIELDBOOK_WHOLE_RESTORE.OnAccept(nil,popup.data)
             assert(ForeverFieldbookBackupDB.pending and reloadRequested and ns.InitializationBlocked)
         ''')
 
@@ -434,7 +434,7 @@ class WholeFieldbookBackupTests(unittest.TestCase):
                     f.text:SetText(f.text:GetText()..'x');flushText()
                     assert(not popup and not f.restore.enabled and not f.export.enabled)
                     assert(not f.next.enabled and not f.previous.enabled and f.part:GetText()=='')
-                    StaticPopupDialogs.AZEROTHFIELDBOOK_WHOLE_RESTORE.OnAccept(nil,old)
+                    StaticPopupDialogs.FOREVERFIELDBOOK_WHOLE_RESTORE.OnAccept(nil,old)
                     assert(not ForeverFieldbookBackupDB.pending and not reloadRequested)
                     f.text:SetText(expected[1]);flushText()
                     assert(not f.restore.enabled,'reverting text must not restore approval')
@@ -497,7 +497,7 @@ class WholeFieldbookBackupTests(unittest.TestCase):
                     assert(reads<=1,'paste repeatedly copies the growing text buffer')
                     assert(writes<=1 and layouts==0,'paste repeatedly changes layout')
                     assert(scrolls==0,'paste scrolls for every cursor notification')
-                    StaticPopupDialogs.AZEROTHFIELDBOOK_WHOLE_RESTORE.OnAccept(nil,approval)
+                    StaticPopupDialogs.FOREVERFIELDBOOK_WHOLE_RESTORE.OnAccept(nil,approval)
                     assert(not ForeverFieldbookBackupDB.pending and not reloadRequested)
                     -- Ignore layout work from the explicit rejected confirmation above.
                     layouts=0
@@ -662,7 +662,7 @@ class WholeFieldbookBackupTests(unittest.TestCase):
         lua.execute(r'''
             ForeverFieldbookDB=false;ForeverFieldbookAccountDB=true
             mainEvent(main,'ADDON_LOADED','ForeverFieldbook');assert(ns.InitializationBlocked)
-            local before=capture();SlashCmdList.AZEROTHFIELDBOOK('backups')
+            local before=capture();SlashCmdList.FOREVERFIELDBOOK('backups')
             assert(ForeverFieldbookWholeBackups:IsShown());unchanged(before,'scalar recovery UI')
             local raw=assert(B.Create());local saved=assert(B.Decode(raw))
             assert(saved.present.ForeverFieldbookDB and saved.stores.ForeverFieldbookDB==false)
@@ -684,7 +684,7 @@ class WholeFieldbookBackupTests(unittest.TestCase):
                 mainEvent(main,event,'target');namesEvent(namesFrame,event,'player')
             end
             main.scripts.OnUpdate(main,1);ns.PlayerNames:Format('Someone')
-            SlashCmdList.AZEROTHFIELDBOOK('wipe');SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
+            SlashCmdList.FOREVERFIELDBOOK('wipe');SlashCmdList.FOREVERFIELDBOOK('wipe confirm')
             unchanged(before,'retained callbacks during restore hold')
         ''')
 

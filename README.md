@@ -1,6 +1,6 @@
 # Forever Fieldbook 1.60.1-0.2.1 (Pre-1.0)
 
-Bestiary Options includes a master AFB tooltip switch (on by default) and separate
+Bestiary Options includes a master FFB tooltip switch (on by default) and separate
 spell observation/ID chat feedback (off by default). Player debuffs and Loss of
 Control effects require a verified NPC caster; player-controlled and unknown
 sources are ignored.
@@ -97,10 +97,10 @@ The import goes into the storage the Chronicle currently uses: account-wide when
 character's. Run `/reload` afterwards. See [tests/LORE.md](tests/LORE.md#lorever-import).
 
 Recognized world lore and predefined readable item tooltips show
-**[AFB] Chronicle: Unread** when no matching source text is stored, or
-**[AFB] Chronicle: Missing pages (2, 4, 5)** for known numbered gaps in an entry.
-The prefix and section label use AFB cyan; the hint uses tooltip gold. Complete
-sources add no line. The master AFB tooltip switch controls these hints.
+**[FFB] Chronicle: Unread** when no matching source text is stored, or
+**[FFB] Chronicle: Missing pages (2, 4, 5)** for known numbered gaps in an entry.
+The prefix and section label use FFB cyan; the hint uses tooltip gold. Complete
+sources add no line. The master FFB tooltip switch controls these hints.
 
 With **Automatically archive readable lore** enabled, hovering over a recognized
 item such as **The Pariah's Instructions** adds its title to Writings as **Unread**.
@@ -542,12 +542,12 @@ Install the addon as `Interface/AddOns/Forever-Fieldbook` and enable
 **Forever Fieldbook** in the addon list.
 
 > **Fork note:** This is the **Forever Fieldbook** fork, formerly named
-> Azeroth Fieldbook Rework (`Azeroth-Fieldbook-rework`). WoW names each
+> Azeroth Fieldbook Rework (`Forever-Fieldbook`). WoW names each
 > addon's SavedVariables file after its folder, so the client now reads and
 > writes `SavedVariables/Forever-Fieldbook.lua`. The SavedVariables variable
 > names are now `ForeverFieldbook*` (for example `ForeverFieldbookDB`). This
 > version does not migrate earlier data: journals saved under the old
-> `AzerothFieldbook*` names and the old `Azeroth-Fieldbook-rework.lua` files are
+> `AzerothFieldbook*` names and the old `Forever-Fieldbook.lua` files are
 > no longer read. Keep those files as a backup; they are not deleted.
 
 - `/fieldbook` or `/fieldbook book` toggles the journal, reopening its last section.
@@ -1070,7 +1070,7 @@ To investigate a particular buff, type `/fieldbook watchbuff Bloodlust` using
 the buff's name in your game language and keep the creature targeted. Fieldbook
 checks target aura updates and retries the named lookup while the watch is
 active. When WoW returns a readable ID, it prints the number in chat and as an
-**AFB** line in Blizzard's Combat Log tab, saves **Buff on** the creature, and
+**FFB** line in Blizzard's Combat Log tab, saves **Buff on** the creature, and
 stops watching. A hidden caster stays unknown. The watch
 works with the drawer and Spell ID window closed. Use `/fieldbook watchbuff off`
 to cancel. For a separate disk record, toggle Blizzard's `/combatlog` before

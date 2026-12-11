@@ -60,14 +60,14 @@ class ReplacementReaderTests(unittest.TestCase):
             showSource(enumObject,177199,'Previous plaque');click();dismiss()
             book.pages={'Previous inscription'};begin()
             local previous=assertSaved('gameobject:177199','Previous plaque')
-            showSource(enumObject,175736,objectName);assert(hint=='[AFB] Chronicle: Unread')
+            showSource(enumObject,175736,objectName);assert(hint=='[FFB] Chronicle: Unread')
             click();dismiss();close();close()
             book.title='Heading inside the book';book.pages={'New opening','New ending'}
             begin();deliver(2);close();step(1)
             local e=assertSaved('gameobject:175736',objectName)
             assert(pageCount(e)==1 and e.sourceTitle==book.title)
             assert(previous.pages[1].raw=='Previous inscription' and #j:List()==2)
-            assert(t.tooltips:Status(objectName,175736)=='[AFB] Chronicle: Missing pages (2)')
+            assert(t.tooltips:Status(objectName,175736)=='[FFB] Chronicle: Missing pages (2)')
             assert(pageRequests==0)
         ''')
 
@@ -78,7 +78,7 @@ class ReplacementReaderTests(unittest.TestCase):
                 lua.globals().settings.loreOnlyOpenedPages = only_opened
                 lua.execute('''
                     openerGUID=objectGUID
-                    assert(t.tooltips:Status(objectName,175736)=='[AFB] Chronicle: Unread')
+                    assert(t.tooltips:Status(objectName,175736)=='[FFB] Chronicle: Unread')
                     deliver(1);step(.017);deliver(2);step(.017);deliver(3);close()
                     j=ns.CreateLoreJournal(saved)
                     local e=assert(writing(),'Keyboard opening was lost')
@@ -86,7 +86,7 @@ class ReplacementReaderTests(unittest.TestCase):
                     assert(e.pages[1].personallyViewed and #j:List()==1 and pageRequests==0)
                     local hint=ns.CreateLoreTooltips(j,settings):Status(objectName,175736)
                     if settings.loreOnlyOpenedPages then
-                        assert(pageCount(e)==1 and hint=='[AFB] Chronicle: Missing pages (2)')
+                        assert(pageCount(e)==1 and hint=='[FFB] Chronicle: Missing pages (2)')
                     else
                         assert(pageCount(e)==3 and j:WritingSummary(e).complete and not hint)
                         assert(not e.pages[2].personallyViewed and not e.pages[3].personallyViewed)
@@ -167,11 +167,11 @@ class ReplacementReaderTests(unittest.TestCase):
         lua = reader()
         lua.execute('''
             function GetLocale() return 'enUS' end
-            showSource(enumObject,nil,objectName);assert(hint=='[AFB] Chronicle: Unread')
+            showSource(enumObject,nil,objectName);assert(hint=='[FFB] Chronicle: Unread')
             shown=false;click();dismiss();book.title='Reader heading';begin();deliver(2);close()
             local e=assert(writing(),'Lost the object name from the click')
             assert(e.title==objectName and e.identity=='' and e.pages[1].raw=='Opening text')
-            assert(t.tooltips:Status(objectName,175736)=='[AFB] Chronicle: Missing pages (2)')
+            assert(t.tooltips:Status(objectName,175736)=='[FFB] Chronicle: Missing pages (2)')
         ''')
 
     def test_visible_world_hint_updates_without_moving_the_mouse(self):
@@ -187,7 +187,7 @@ class ReplacementReaderTests(unittest.TestCase):
             end
             showSource(enumObject,175736,objectName);click()
             book.title=objectName;book.pages={'Opening text','Final text'};begin()
-            step(.01);assert(hint=='[AFB] Chronicle: Missing pages (2)','Visible tooltip still says Unread')
+            step(.01);assert(hint=='[FFB] Chronicle: Missing pages (2)','Visible tooltip still says Unread')
             deliver(2);step(.01);assert(not hint and refreshes==2)
             close();showSource(enumObject,177199,'Other plaque');dismiss()
             openerGUID=objectGUID;begin();step(1);assert(refreshes==2)

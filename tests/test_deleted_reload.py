@@ -36,7 +36,7 @@ class DeletedReloadTests(unittest.TestCase):
             messages={};fire('ADDON_LOADED','ForeverFieldbook')
             for i=1,30 do tick() end
             fire('PLAYER_ENTERING_WORLD');for i=1,30 do tick() end
-            SlashCmdList.AZEROTHFIELDBOOK('scan')
+            SlashCmdList.FOREVERFIELDBOOK('scan')
             assert(not journal.entries[42] and not output():find('Entry restored',1,true))
             units.target=spawn('new',false);units.target.name='Rabid Dire Wolf'
             fire('PLAYER_TARGET_CHANGED')

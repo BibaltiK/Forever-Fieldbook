@@ -463,7 +463,7 @@ local function atlasMappings(account,personal,shared,key,ids)
                 map[e.reference]=false
                 issues[e.reference]=found==nil and "No saved Atlas destination mapping survives in this scope."
                     or "Multiple Atlas records share the surviving migration stamp; the original ID mapping was not saved."
-                if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(string.format(Tr("AFB: %s: %s Reference retained."),e.name,Tr(issues[e.reference]))) end
+                if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(string.format(Tr("FFB: %s: %s Reference retained."),e.name,Tr(issues[e.reference]))) end
             end
         end
     end
@@ -472,7 +472,7 @@ local function atlasMappings(account,personal,shared,key,ids)
             local mapped=map[reference] or false
             if not ids and mapped and shared.loreAliases[alias] and shared.loreAliases[alias]~=mapped then
                 mapped=false;issues[alias]="This old Atlas key could refer to different local and account discoveries; its saved scope is unknown."
-                if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(string.format(Tr("AFB: %s Reference retained."),Tr(issues[alias]))) end
+                if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(string.format(Tr("FFB: %s Reference retained."),Tr(issues[alias]))) end
             end
             map[alias]=mapped
         end
@@ -543,7 +543,7 @@ function ns.SelectSectionStorage(section,personal)
     local prior=account.sections and account.sections[section]
     if supported and (not supported(personal) or (prior~=nil and not supported(prior))) then
         if ns.RecordTrackingResult then ns.RecordTrackingResult(section,true) end
-        if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(string.format(Tr("AFB: %s has unsupported saved data; account migration deferred."),section)) end
+        if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(string.format(Tr("FFB: %s has unsupported saved data; account migration deferred."),section)) end
         ns.ActiveSectionStores[section]=personal;return personal
     end
     account.sections=account.sections or {};account.sectionImports=account.sectionImports or {}
@@ -553,7 +553,7 @@ function ns.SelectSectionStorage(section,personal)
     -- Preserve unsupported schemas unchanged rather than interpreting future data.
     if (personal.schema or 0)>1 or (existing and (existing.schema or 0)>1) then
         if ns.RecordTrackingResult then ns.RecordTrackingResult(section,true) end
-        if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(string.format(Tr("AFB: %s uses a newer data schema; account migration deferred."),section)) end
+        if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(string.format(Tr("FFB: %s uses a newer data schema; account migration deferred."),section)) end
         ns.ActiveSectionStores[section]=personal;return personal
     end
     if section=="gathering" and ns.GatheringEnsureReferences then

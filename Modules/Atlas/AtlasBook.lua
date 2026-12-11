@@ -56,7 +56,7 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
     journal.subzones.onInteriorMilestone=function(id)
         showMilestone(id)
         if eventJournal and eventJournal:GetCreatureAnnouncement() and DEFAULT_CHAT_FRAME then
-            DEFAULT_CHAT_FRAME:AddMessage(Tr("|cff80d0ffAFB: Traveller's Atlas:|r ")..milestoneText(id))
+            DEFAULT_CHAT_FRAME:AddMessage(Tr("|cff80d0ffFFB: Traveller's Atlas:|r ")..milestoneText(id))
         end
     end
     function c:ListRows()
@@ -581,13 +581,13 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
                 storageElapsed=30
                 c:Refresh()
                 local completion=count and ((count==0 and "|cff00ff00" or "|cffffd100")..Tr("[DONE]|r ")) or ""
-                if message and DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffAFB:|r |cff80d0ff"..shell.sections.atlas.definition.title..":|r "..completion..message) end
+                if message and DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffFFB:|r |cff80d0ff"..shell.sections.atlas.definition.title..":|r "..completion..message) end
                 c:Message(message or (count==1 and string.format(Tr("Removed %d redundant interior sample."),count) or string.format(Tr("Removed %d redundant interior samples."),count)))
             end
             local function progress(message,panelOnly)
                 if message and message:find(Tr('Removed %d+ of %d+ interior points')) then results[#results+1]=message end
                 c:Message(message)
-                if not panelOnly and DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffAFB:|r |cff80d0ff"..shell.sections.atlas.definition.title..":|r "..message) end
+                if not panelOnly and DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffFFB:|r |cff80d0ff"..shell.sections.atlas.definition.title..":|r "..message) end
             end
             local started
             if allMaps then started=ns.AtlasSubzones.CleanAllInterior(journal,done,progress)
@@ -792,11 +792,11 @@ function ns.InitializeAtlas(shell,bestiary)
         if bestiary and bestiary.RecordEvent then
             bestiary:RecordEvent(message,{kind="atlas-recorded",entranceID=entry.id,mapID=entry.exterior.mapID,automatic=true},recorded)
         end
-        if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffAFB:|r "..message) end
+        if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffFFB:|r "..message) end
     end end
     function ForeverFieldbookRecordAtlasPoint()
         local added,message=journal.subzones:RecordPoint()
-        if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffAFB:|r |cff80d0ff"..shell.sections.atlas.definition.title..":|r "..message) end
+        if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffFFB:|r |cff80d0ff"..shell.sections.atlas.definition.title..":|r "..message) end
         return added
     end
     local adapters=ns.CreateAtlasReferences(bestiary,function() return ns.ActiveSectionStores and ns.ActiveSectionStores.gathering or ForeverFieldbookGatheringDB end,shell)

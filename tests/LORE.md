@@ -63,11 +63,11 @@ between two letters with the same subject and different bodies.
 
 ## World and item lore tooltip status
 
-`LoreTooltips.lua` appends **[AFB] Chronicle: Unread** to a live world-object
+`LoreTooltips.lua` appends **[FFB] Chronicle: Unread** to a live world-object
 `GameTooltip` or item-link tooltip when the source has no matching stored text.
-Known gaps instead show **[AFB] Chronicle: Missing pages (1, 3, 5)**, ordered
+Known gaps instead show **[FFB] Chronicle: Missing pages (1, 3, 5)**, ordered
 by page number. The prefix and
-section label use AFB cyan (`80d0ff`); the hint uses native tooltip gold
+section label use FFB cyan (`80d0ff`); the hint uses native tooltip gold
 (`1, 0.82, 0.14`). A colour reset keeps the status colour off the prefix.
 The existing master `showTooltips` preference controls the line immediately.
 Its recognition metadata contains only readable game-object/item IDs and English
@@ -617,7 +617,7 @@ Implementation ownership:
 | `LoreSettings.lua`, `LoreIntegration.lua` | Character option defaults, background startup and read-only references to known other-section records. |
 | `LoreBook.lua`, `LoreEditors.lua`, `LoreMap.lua`, `LoreReferences.lua` | Catalogue, stored reader, four-kind editing, relationships and independent Atlas-style location view. |
 | `LoreReports.lua`, `LoreReportUI.lua` | Selected-source reports, exact previews, bounded literal validation and atomic import. |
-| `AzerothFieldbook.lua`, `Forever-Fieldbook.toc`, `FieldbookSections.lua` | Additive loading, SavedVariables, initialization and replacement of the existing Lore placeholder. |
+| `ForeverFieldbook.lua`, `Forever-Fieldbook.toc`, `FieldbookSections.lua` | Additive loading, SavedVariables, initialization and replacement of the existing Lore placeholder. |
 | `BestiaryPages.lua`, `BestiaryJournal.lua` | Add the required shared Options group and preserve only the two new Lore preferences through Bestiary reset. Existing Bestiary behaviour/data are otherwise unchanged. |
 | `tests/test_lore_*.py`, `tests/test_fieldbook_tabs.py` | Focused model/capture/report/widget checks plus real section order, Options and integration regressions. |
 | `AGENTS.md`, `README.md`, `CHANGELOG.md`, architecture/navigation/verification notes and this guide | Version 0.16.0, current feature boundaries and honest verification status. |

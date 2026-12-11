@@ -102,7 +102,7 @@ class CombatLogTests(unittest.TestCase):
             assert(row.creatureID == 5239 and row.creature == 'Gordunni Mage-Lord' and not row.caster)
             local creature = ForeverFieldbookDB.bestiary.entries[5239]
             assert(not (creature and creature.abilities.Bloodlust), 'observing the buff does not teach a cast')
-            SlashCmdList.AZEROTHFIELDBOOK('')
+            SlashCmdList.FOREVERFIELDBOOK('')
             local section = ForeverFieldbookBestiarySection
             section.combatLogButton.scripts.OnClick()
             local panel = section.combatLog:GetChildren()
@@ -134,7 +134,7 @@ class CombatLogTests(unittest.TestCase):
             }
             ForeverFieldbookDB.displaySpellIDWindow=false
             ns.SpellIDWindow:ApplySettings()
-            SlashCmdList.AZEROTHFIELDBOOK('watchbuff Bloodlust')
+            SlashCmdList.FOREVERFIELDBOOK('watchbuff Bloodlust')
             assert(#ForeverFieldbookDB.combatLog==0)
             buff={sourceUnit=secret,spellId=70042,name='Bloodlust',auraInstanceID=18}
             ns.SpellIDWindow:ApplySettings()

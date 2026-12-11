@@ -83,7 +83,7 @@ class AnnalsTests(unittest.TestCase):
             StaticPopup_Show=function() return true end
             t.reminderAt=ns.Annals.Now()-2700
             t:PollReloadReminder()
-            StaticPopupDialogs.AZEROTHFIELDBOOK_ANNALS_SAVE.OnCancel()
+            StaticPopupDialogs.FOREVERFIELDBOOK_ANNALS_SAVE.OnCancel()
             assert(button:IsShown() and messages==1)
         """)
 

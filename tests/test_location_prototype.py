@@ -433,15 +433,15 @@ class LocationPrototypeTests(unittest.TestCase):
         lua=prototype_client()
         lua.execute('''
             ns.ShowDebugReport=function(s) copiedReport=s end
-            SlashCmdList.AZEROTHFIELDBOOK('debug locations')
+            SlashCmdList.FOREVERFIELDBOOK('debug locations')
             assert(copiedReport:find('recording on (default)',1,true) and not entry())
             fire('PLAYER_TARGET_CHANGED');assert(observations())
-            SlashCmdList.AZEROTHFIELDBOOK('debug locations off');px=.3;fire('PLAYER_TARGET_CHANGED')
+            SlashCmdList.FOREVERFIELDBOOK('debug locations off');px=.3;fire('PLAYER_TARGET_CHANGED')
             assert(not observations().points[1+3000*10001+3000])
-            SlashCmdList.AZEROTHFIELDBOOK('debug locations on');fire('PLAYER_TARGET_CHANGED');captureTick()
+            SlashCmdList.FOREVERFIELDBOOK('debug locations on');fire('PLAYER_TARGET_CHANGED');captureTick()
             assert(observations().points[1+3000*10001+3000])
-            SlashCmdList.AZEROTHFIELDBOOK('debug locations continent');assert(L.prototypeLookup=='continent')
-            SlashCmdList.AZEROTHFIELDBOOK('debug locations zone');assert(L.prototypeLookup=='zone')
+            SlashCmdList.FOREVERFIELDBOOK('debug locations continent');assert(L.prototypeLookup=='continent')
+            SlashCmdList.FOREVERFIELDBOOK('debug locations zone');assert(L.prototypeLookup=='zone')
         ''')
 
     def test_player_only_report_needs_no_creature_and_does_not_record(self):

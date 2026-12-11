@@ -16,7 +16,7 @@ Status for resuming work in a new session. Architecture details live in
   - `BestiaryStartup.lua`: startup sequence; state in `ns.BestiaryState`.
   - `BestiaryTargets.lua`, `BestiaryObserver.lua`, `BestiaryTooltips.lua`,
     `BestiaryJournalSetup.lua`, `BestiaryEvents.lua`.
-- `AzerothFieldbook.lua` keeps only the entry points: frame registration,
+- `ForeverFieldbook.lua` keeps only the entry points: frame registration,
   `ADDON_LOADED`, `/fieldbook`, keybinding functions.
 - Legacy global fallbacks (`GetItemInfo`, `GetItemInfoInstant`, `GetSpellInfo`,
   `GetContainerItemID`) removed; only `C_*` APIs remain.
@@ -34,7 +34,7 @@ Status for resuming work in a new session. Architecture details live in
    re-enable it in the runner.
 3. **Remaining root files** that are not yet modules or shared: `FieldbookShell.lua`,
    `FieldbookSections.lua`, `FieldbookSettings.lua`, `MinimapButton.lua`,
-   `WorldMapJournalButtons.lua`, `DebugReport.lua`, `AzerothFieldbook.lua`. Decide
+   `WorldMapJournalButtons.lua`, `DebugReport.lua`, `ForeverFieldbook.lua`. Decide
    whether the shell moves to `Shared/UI/` or a `Modules/Shell/`.
 4. **AP7 decoupling that is still open:**
    - `FieldbookShell.lua` special cases: `self.sections.bestiary` checks for shared

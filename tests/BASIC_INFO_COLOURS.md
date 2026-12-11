@@ -37,11 +37,11 @@ shared shell, preserving the last selected tab; Open Forever Fieldbook at mouseo
 selects the Bestiary explicitly. Existing action IDs and assigned keys are retained.
 
 The operator's 0.10.5 screenshot showed the legacy XML `header` becoming a bindable
-`HEADER_AZEROTHFIELDBOOK` action under Other. Forever's
+`HEADER_FOREVERFIELDBOOK` action under Other. Forever's
 `Blizzard_SettingsDefinitions_Frame/Keybindings.lua` groups by the category from
 `GetBinding`, resolves its name through `_G`, and treats uncategorized rows as
 ordinary actions. In 0.10.6 all four bindings instead specify
-`category="BINDING_HEADER_AZEROTHFIELDBOOK"`, with no legacy `header` attribute.
+`category="BINDING_HEADER_FOREVERFIELDBOOK"`, with no legacy `header` attribute.
 The XML regression checks all four categories, absence of synthetic headers,
 display labels and unchanged action routing. Native menu acceptance awaits reload.
 

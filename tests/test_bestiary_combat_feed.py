@@ -57,7 +57,7 @@ class CombatFeedTests(unittest.TestCase):
             combat=false;COMBATLOG_FILTER_HOSTILE_UNITS=4
             fire('ADDON_LOADED','ForeverFieldbook');fire('PLAYER_LOGIN')
             assert(selected==0 and Blizzard_CombatLog_Filters.filters[1]==msbt)
-            SlashCmdList.AZEROTHFIELDBOOK('log all')
+            SlashCmdList.FOREVERFIELDBOOK('log all')
             local cfg=Blizzard_CombatLog_Filters
             local broad=cfg.filters[cfg.currentFilter]
             assert(cfg.currentFilter==2 and #cfg.filters==2 and broad.name=='Fieldbook All')
@@ -68,7 +68,7 @@ class CombatFeedTests(unittest.TestCase):
             for _,branch in ipairs(broad.filters) do
                 assert(branch.eventList.SPELL_CAST_SUCCESS and branch.eventList.SPELL_AURA_APPLIED and branch.eventList.SPELL_AURA_REFRESH)
             end
-            SlashCmdList.AZEROTHFIELDBOOK('log all');assert(#cfg.filters==2)
+            SlashCmdList.FOREVERFIELDBOOK('log all');assert(#cfg.filters==2)
             Blizzard_CombatLog_QuickButton_OnClick(1)
             feed:Listen();onChatHide();feed:Update(4)
             assert(cfg.currentFilter==1 and diskCalls==0)
@@ -81,9 +81,9 @@ class CombatFeedTests(unittest.TestCase):
             assert(report:find('Combat log file: on',1,true) and report:find('Advanced Combat Logging: off',1,true))
             local watchName
             ns.SpellIDWindow={WatchBuff=function(_,name) watchName=name end}
-            SlashCmdList.AZEROTHFIELDBOOK('  WatchBuff   Bloodlust  ');assert(watchName=='Bloodlust')
+            SlashCmdList.FOREVERFIELDBOOK('  WatchBuff   Bloodlust  ');assert(watchName=='Bloodlust')
             function InCombatLockdown() return true end
-            SlashCmdList.AZEROTHFIELDBOOK('log all');assert(cfg.currentFilter==1)
+            SlashCmdList.FOREVERFIELDBOOK('log all');assert(cfg.currentFilter==1)
         ''')
 
     def test_background_feed_two_enemies_filter_replay_and_retention(self):

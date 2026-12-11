@@ -164,7 +164,7 @@ local function build()
     end
     local function invalidatePaste()
         invalidate()
-        if StaticPopup_Hide then StaticPopup_Hide("AZEROTHFIELDBOOK_WHOLE_RESTORE") end
+        if StaticPopup_Hide then StaticPopup_Hide("FOREVERFIELDBOOK_WHOLE_RESTORE") end
         frame.status:SetText(Tr("Input changed. Add / check this complete part before restoring."))
     end
     frame.paste:SetScript("OnChar",function(_,char)
@@ -200,7 +200,7 @@ local function build()
     frame.clearPaste=U.Button(border,Tr("Clear input"),370,-108,130,function()
         loading=true;frame.paste:SetText("");loading=false
         resetPaste();invalidate();showPasteStatus()
-        if StaticPopup_Hide then StaticPopup_Hide("AZEROTHFIELDBOOK_WHOLE_RESTORE") end
+        if StaticPopup_Hide then StaticPopup_Hide("FOREVERFIELDBOOK_WHOLE_RESTORE") end
         status(Tr("Input cleared. Paste one complete backup part."));frame.paste:SetFocus()
     end)
     frame.text:SetScript("OnTextChanged",function(_,userInput)
@@ -212,7 +212,7 @@ local function build()
         -- relayout/scroll on each notification. Read its final contents next frame.
         textDirty=true
         invalidate()
-        if StaticPopup_Hide then StaticPopup_Hide("AZEROTHFIELDBOOK_WHOLE_RESTORE") end
+        if StaticPopup_Hide then StaticPopup_Hide("FOREVERFIELDBOOK_WHOLE_RESTORE") end
         frame.status:SetText(Tr("Text changed. Add / check this part before restoring."))
         queueUpdate()
     end)
@@ -263,7 +263,7 @@ local function build()
     end
     frame.restore=U.Button(frame,Tr("Restore / reload"),24,0,170,function()
         if not selected or not StaticPopup_Show then return end
-        StaticPopup_Show("AZEROTHFIELDBOOK_WHOLE_RESTORE",nil,nil,selected)
+        StaticPopup_Show("FOREVERFIELDBOOK_WHOLE_RESTORE",nil,nil,selected)
     end)
     frame.restore:ClearAllPoints();frame.restore:SetPoint("BOTTOMLEFT",24,18)
     frame.cancel=U.Button(frame,Tr("Cancel pending"),208,0,160,function()
@@ -275,7 +275,7 @@ local function build()
     local close=U.Button(frame,Tr("Close"),500,0,110,function() frame:Hide() end)
     close:ClearAllPoints();close:SetPoint("BOTTOMRIGHT",-24,18)
     if type(StaticPopupDialogs)=="table" then
-        StaticPopupDialogs.AZEROTHFIELDBOOK_WHOLE_RESTORE={
+        StaticPopupDialogs.FOREVERFIELDBOOK_WHOLE_RESTORE={
             text=Tr("Replace all account journals AND this character's retained journals, settings and logs? Other characters' account view changes too. A recovery copy will be saved first. Reload now to apply this whole-Fieldbook backup."),
             button1=Tr("Restore / reload"),button2=Tr("Cancel"),timeout=0,whileDead=true,hideOnEscape=true,preferredIndex=3,
             OnAccept=function(_,text)
@@ -290,7 +290,7 @@ local function build()
     frame:SetScript("OnHide",function()
         frame.text:ClearFocus();setText("");invalidate();importParts=nil
         for _,row in ipairs(frame.rows) do row.backup=nil end
-        if StaticPopup_Hide then StaticPopup_Hide("AZEROTHFIELDBOOK_WHOLE_RESTORE") end
+        if StaticPopup_Hide then StaticPopup_Hide("FOREVERFIELDBOOK_WHOLE_RESTORE") end
     end)
     if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="ForeverFieldbookWholeBackups" end
     -- Recovery must also work with a malformed main save. Do not initialize

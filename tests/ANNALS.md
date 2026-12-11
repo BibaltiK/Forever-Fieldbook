@@ -197,7 +197,7 @@ additional. See the [measured storage report](ANNALS_STORAGE.md) for estimates.
 | `AnnalsIntegration.lua` | Optional discovery publication bus, registered read-only reference adapters and initialization |
 
 Narrow emitters were added to Bestiary's existing entry callback in
-`AzerothFieldbook.lua`, and to `GatheringJournal`, `AtlasJournal`, `AtlasEntrances`,
+`ForeverFieldbook.lua`, and to `GatheringJournal`, `AtlasJournal`, `AtlasEntrances`,
 `AnglingJournal`, `LedgerJournal`, `TreasureJournal` and `LoreJournal`. They publish
 only local observed/deliberate recording boundaries. They do not enumerate source
 databases to manufacture history, and imports do not publish discoveries. Existing

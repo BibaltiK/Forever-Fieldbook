@@ -724,7 +724,7 @@ assert(not backups.restoreButton.enabled and not j.entries[43],'invalid import l
 pasteBackup(exported);backups.previewButton.scripts.OnClick()
 assert(backups.restoreButton.enabled and not j.entries[43],'preview is read-only')
 backups.restoreButton.scripts.OnClick()
-assert(popup.key=='AZEROTHFIELDBOOK_RESTORE_CONFIRM' and popup.data)
+assert(popup.key=='FOREVERFIELDBOOK_RESTORE_CONFIRM' and popup.data)
 assert(not j.entries[43],'clicking Restore still waits for the confirmation')
 StaticPopupDialogs[popup.key].OnAccept(nil,popup.data)
 eq(j.entries[43].idNotes.text,'A private note')

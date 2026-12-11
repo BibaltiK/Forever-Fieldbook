@@ -266,21 +266,21 @@ class BehaviourEmoteTests(unittest.TestCase):
         lua.execute('''
             ns.ShowDebugReport=function(text) debugReport=text end
             flee(secret,'Test creature',creatureGUID)
-            SlashCmdList.AZEROTHFIELDBOOK('debug')
+            SlashCmdList.FOREVERFIELDBOOK('debug')
             assert(debugReport:find('1 monster emotes; 0 readable behaviour messages; 0 behaviours added',1,true))
             assert(debugReport:find('Emote text is restricted.',1,true))
             flee('%s attempts to run away in fear!','Test creature',secret)
-            SlashCmdList.AZEROTHFIELDBOOK('debug')
+            SlashCmdList.FOREVERFIELDBOOK('debug')
             assert(debugReport:find('Emote GUID is restricted.',1,true))
             journal.entries[42].personalEncountered=false
             flee('%s attempts to run away in fear!','Test creature',nil)
-            SlashCmdList.AZEROTHFIELDBOOK('debug')
+            SlashCmdList.FOREVERFIELDBOOK('debug')
             assert(debugReport:find('Emote speaker has no personal entry.',1,true))
             journal.entries[42].personalEncountered=true
             journal:SetBehaviour(42,'Flees at low health',false)
             flee('%s attempts to run away in fear!','Test creature',nil)
             flee('%s laughs.','Test creature',creatureGUID)
-            SlashCmdList.AZEROTHFIELDBOOK('debug')
+            SlashCmdList.FOREVERFIELDBOOK('debug')
             assert(debugReport:find('Last readable behaviour: Recorded Flees at low health using watched creature.',1,true))
             assert(debugReport:find('Last monster emote: Not a supported behaviour emote.',1,true))
         ''')
@@ -316,7 +316,7 @@ class BehaviourEmoteTests(unittest.TestCase):
             flee('%s attempts to run away in fear!','Test creature',creatureGUID)
             assert(not e.behaviours['Flees at low health'])
             e.personalEncountered=true
-            SlashCmdList.AZEROTHFIELDBOOK('wipe');SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
+            SlashCmdList.FOREVERFIELDBOOK('wipe');SlashCmdList.FOREVERFIELDBOOK('wipe confirm')
             flee('%s attempts to run away in fear!','Test creature',creatureGUID)
             assert(not journal.entries[42])
         ''')

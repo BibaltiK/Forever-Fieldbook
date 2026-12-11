@@ -21,7 +21,7 @@ bootstrap creates a module context and calls `ns.InitializeModules(ctx)`; a late
 module reads earlier handles through `ctx.services.<id>`, never by reaching into
 another module's namespace. Tab order is derived from `order`.
 
-The root keeps the shell and the bootstrap: `AzerothFieldbook.lua` (initialization,
+The root keeps the shell and the bootstrap: `ForeverFieldbook.lua` (initialization,
 event dispatch, tooltips), `FieldbookShell.lua`, `FieldbookSections.lua`,
 `FieldbookSettings.lua`, `MinimapButton.lua`, `WorldMapJournalButtons.lua` and
 `DebugReport.lua`.
@@ -37,7 +37,7 @@ The Bestiary is now split into modules under `Modules/Bestiary/`:
 - `BestiaryJournalSetup.lua` wires the journal to its companion features.
 - `BestiaryEvents.lua` dispatches events and runs the periodic scan.
 
-`AzerothFieldbook.lua` remains the addon entry: frame registration, `ADDON_LOADED`,
+`ForeverFieldbook.lua` remains the addon entry: frame registration, `ADDON_LOADED`,
 the `/fieldbook` slash command and the keybinding functions. Modules attach to the
 bootstrap state through getters or `ns.BestiaryState`, never through each other's
 locals. Secret-value guards come from `Shared/Core/Secrets.lua`.
@@ -284,7 +284,7 @@ addon-message transport has no Lore dispatch or pricing adapter, so Lore does
 not claim network delivery or charge Knowledge.
 
 Outside these Lore modules, integration is limited to TOC loading and the new
-SavedVariable, initialization in `AzerothFieldbook.lua`, removal of the Lore
+SavedVariable, initialization in `ForeverFieldbook.lua`, removal of the Lore
 wishlist definition, the existing Options/reset interfaces and AccountSections
 store selection. See [ACCOUNT_TRACKING.md](ACCOUNT_TRACKING.md) for one-time imports.
 `LoreSettings.lua` initializes `autoArchiveLore` and `loreOnlyOpenedPages` on the

@@ -152,7 +152,7 @@ class AutomaticCastTests(unittest.TestCase):
             journal:SetEntryConfirmed(42,true);cast();assert(ability() and entry().confirmed)
             journal:SetEntryConfirmed(42,false)
             units.nameplate1=units.target;cast(nil,'nameplate1');assert(ability())
-            SlashCmdList.AZEROTHFIELDBOOK('wipe');SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
+            SlashCmdList.FOREVERFIELDBOOK('wipe');SlashCmdList.FOREVERFIELDBOOK('wipe confirm')
             cast();tick();assert(not next(journal.entries))
             fire('PLAYER_TARGET_CHANGED');cast();assert(ability())
             journal:RemoveAbility(42,'Frost Armor')

@@ -155,4 +155,4 @@ Modules\Bestiary\BestiaryTooltips.lua
 Modules\Bestiary\BestiaryJournalSetup.lua
 Modules\Bestiary\BestiaryEvents.lua
 Modules\Bestiary\BestiaryStartup.lua
-AzerothFieldbook.lua
+ForeverFieldbook.lua

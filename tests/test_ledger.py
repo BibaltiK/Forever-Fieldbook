@@ -544,7 +544,7 @@ class LedgerTests(unittest.TestCase):
             local messages={}
             DEFAULT_CHAT_FRAME={AddMessage=function(_,text) messages[#messages+1]=text end}
             local e=visit()
-            assert(#messages==1 and messages[1]=='|cff80d0ffAFB:|r |cffffd100[New discovery!]|r |cff80d0ffMerchant’s Ledger:|r |cffffffff'..e.name..'|r |cff999999(Merchant)|r')
+            assert(#messages==1 and messages[1]=='|cff80d0ffFFB:|r |cffffd100[New discovery!]|r |cff80d0ffMerchant’s Ledger:|r |cffffffff'..e.name..'|r |cff999999(Merchant)|r')
             fire('MERCHANT_UPDATE');fire('MERCHANT_CLOSED');visit()
             assert(#messages==1,'Repeat visits cannot spam discovery messages')
             local reloaded=ns.CreateLedgerJournal(saved)

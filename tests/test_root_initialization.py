@@ -22,7 +22,7 @@ function exerciseBlocked()
     end
     tick()
     for _,command in ipairs({'book','notes','scan','debug on','wipe','wipe confirm','clear'}) do
-        SlashCmdList.AZEROTHFIELDBOOK(command)
+        SlashCmdList.FOREVERFIELDBOOK(command)
     end
     ForeverFieldbookToggleBestiary();ForeverFieldbookOpenMouseover()
     ForeverFieldbookOpenMouseoverBestiary();ForeverFieldbookNextEntry();ForeverFieldbookPreviousEntry()
@@ -41,7 +41,7 @@ class RootInitializationTests(unittest.TestCase):
         lua.execute(lua_path('BestiaryJournalSetup.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         lua.execute(lua_path('BestiaryEvents.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         lua.execute(lua_path('BestiaryStartup.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
-        lua.execute(lua_path('AzerothFieldbook.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
+        lua.execute(lua_path('ForeverFieldbook.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         lua.execute(r'''
             ForeverFieldbookDB={version=2,marker='KEEP'}
             local main=objects[#objects]
@@ -95,7 +95,7 @@ class RootInitializationTests(unittest.TestCase):
         lua = self.client(initialize=True)
         lua.execute(r'''
             beginKill('before');finishKill()
-            SlashCmdList.AZEROTHFIELDBOOK('wipe')
+            SlashCmdList.FOREVERFIELDBOOK('wipe')
             local previous=ForeverFieldbookDB
             local account=ForeverFieldbookAccountDB
             local before=snapshot(previous);local accountBefore=snapshot(account)
@@ -153,7 +153,7 @@ class RootInitializationTests(unittest.TestCase):
                 if f.scripts.OnEvent then f.scripts.OnEvent(f,'PLAYER_ENTERING_WORLD') end
                 if f.scripts.OnUpdate then f.scripts.OnUpdate(f,1) end
             end
-            SlashCmdList.AZEROTHFIELDBOOK('wipe');SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
+            SlashCmdList.FOREVERFIELDBOOK('wipe');SlashCmdList.FOREVERFIELDBOOK('wipe confirm')
             ForeverFieldbookToggleBestiary();ForeverFieldbookOpenMouseover()
             assert(#objects==frames,'blocked root created UI or capture frames')
             for _,key in ipairs(stores) do assert(snapshot(_G[key])==before[key],'blocked root changed '..key) end
@@ -189,7 +189,7 @@ class RootInitializationTests(unittest.TestCase):
                     local name,book='book',ns.BestiaryState.book
                     assert(name=='book')
                     book:GetShell():ShowSection('bestiary',{creatureID=42})
-                    SlashCmdList.AZEROTHFIELDBOOK('notes')
+                    SlashCmdList.FOREVERFIELDBOOK('notes')
                     local editor=ForeverFieldbookCreatureNotes
                     local record=ForeverFieldbookAccountDB.bestiary.entries[42]
                     assert(editor:IsShown() and editor.notes:GetText()=='KEEP')
@@ -258,7 +258,7 @@ class RootInitializationTests(unittest.TestCase):
         lua.execute(lua_path('BestiaryJournalSetup.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         lua.execute(lua_path('BestiaryEvents.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         lua.execute(lua_path('BestiaryStartup.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
-        lua.execute(lua_path('AzerothFieldbook.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
+        lua.execute(lua_path('ForeverFieldbook.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         lua.execute(r'''
             ForeverFieldbookDB={version=2,marker='KEEP'}
             local main=objects[#objects]

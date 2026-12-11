@@ -16,6 +16,7 @@ Imports from two older addons into Fieldbook. Every import is a one-time action 
 - `SavedVariablesOptional` declarations for `LoreverDB`, `WFDiaryChar` and `WFDiaryDB`, so the saved data is readable when the source addon is disabled (after one login with it enabled).
 - Test runner: `test_fieldbook_tabs.py` is excluded from the run until it is fixed (known failure, ToDo).
 - German translations for all new messages; one duplicate translation key was removed.
+- Removed leftover names from earlier renames. The German help and options headers read "FOREVER FIELDBOOK". The chat prefix, Chronicle tooltip hints and tooltip switch use "FFB" instead of "AFB". The internal file is `ForeverFieldbook.lua`, and the blocked-actions command is `/ffbblocked`. Keybinding names are now `FOREVERFIELDBOOK_*`, so existing key bindings for Fieldbook actions must be set again after updating. Report, backup and sharing format identifiers (`AFB1`, `AFBWB1`, `AFB-LORE` and similar, and the `AFBShare` addon-message prefix) are unchanged, so existing reports and backups still import.
 - Lorekeeper's Chronicle can play Spoken narration for writings that exist only in a Spoken language pack. Spoken's Compendium index omits those books, which hid the Play button. The check now uses Spoken's discovery state (found, or Unlock Unfound Readables) and the Readables tab, as before, without the index.
 
 ---

@@ -38,7 +38,7 @@ recording still needs live acceptance. No WoW UI was controlled.
 
 ## Architecture and exact attribution
 
-`LossOfControl.lua` receives events from `AzerothFieldbook.lua`, including login,
+`LossOfControl.lua` receives events from `ForeverFieldbook.lua`, including login,
 world entry and combat end. It enumerates only active player LOC records; all
 `locType` strings are eligible. It uses the exact matching player aura from the
 current UNIT_AURA addition or an instance-ID query. Full updates query only the
@@ -177,7 +177,7 @@ and combat-time clicks remain for operator testing.
 
 - `LossOfControl.lua`: event-driven observer, safety gates, transient deduplication
   and bounded diagnostics.
-- `AzerothFieldbook.lua`, `Forever-Fieldbook.toc`: event wiring, shared identity
+- `ForeverFieldbook.lua`, `Forever-Fieldbook.toc`: event wiring, shared identity
   validation, module loading and debug report integration.
 - `BestiaryBuffs.lua`, `BestiaryJournal.lua`, `BestiaryBackups.lua`: existing
   recorder, source-checked discovery, additive provenance and backup validation.

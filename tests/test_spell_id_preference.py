@@ -57,7 +57,7 @@ class SpellIDPreferenceTests(unittest.TestCase):
             journal():ResetDatabase();assert(cvar and writes==1 and ForeverFieldbookDB.showSpellIDs)
             boot();assert(writes==1)
             journal():SetSpellIDTooltips(false)
-            SlashCmdList.AZEROTHFIELDBOOK('wipe');SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
+            SlashCmdList.FOREVERFIELDBOOK('wipe');SlashCmdList.FOREVERFIELDBOOK('wipe confirm')
             assert(cvar and writes==3 and ForeverFieldbookDB.showSpellIDs)
             boot();assert(writes==3)
         ''')

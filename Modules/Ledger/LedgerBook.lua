@@ -1467,7 +1467,7 @@ function ns.CreateLedgerBook(journal,tracking,shell,eventJournal)
                     if entry.roles[key] then role=key=="repair" and Tr("Repairer") or L.roles[key];break end
                 end
             end
-            DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffAFB:|r |cffffd100["..Tr("New discovery!").."]|r |cff80d0ff"..shell.sections.merchants.definition.title..":|r |cffffffff"..
+            DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffFFB:|r |cffffd100["..Tr("New discovery!").."]|r |cff80d0ff"..shell.sections.merchants.definition.title..":|r |cffffffff"..
                 L.Safe(entry.name).."|r |cff999999("..(role or Tr("Contact"))..")|r")
         end
     end

@@ -87,13 +87,13 @@ class FactionQuestEnemies(unittest.TestCase):
             units.mouseover=units.target
             C_QuestLog.UnitIsRelatedToActiveQuest=function(unit) return unit~='mouseover' end
             lines[4].leftText='different progress text'
-            SlashCmdList.AZEROTHFIELDBOOK('debug')
+            SlashCmdList.FOREVERFIELDBOOK('debug')
             local report=table.concat(messages,' ')
             assert(report:find('target first failed quest check: Tooltip and quest-log objective text differ.',1,true))
             assert(report:find('mouseover first failed quest check: UnitIsRelatedToActiveQuest: false',1,true))
             messages={}
             table.insert(lines,{type=8,leftText=objectiveText})
-            SlashCmdList.AZEROTHFIELDBOOK('debug')
+            SlashCmdList.FOREVERFIELDBOOK('debug')
             report=table.concat(messages,' ')
             assert(report:find('target: eligible NPC',1,true))
             assert(not report:find('target first failed quest check',1,true))

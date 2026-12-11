@@ -7,11 +7,11 @@ class KillDiagnostics(unittest.TestCase):
     def test_pet_death_without_party_kill_reports_acceptance(self):
         lua = new_client(diagnostics=True)
         lua.execute(r'''
-            SlashCmdList.AZEROTHFIELDBOOK('debug kills on')
+            SlashCmdList.FOREVERFIELDBOOK('debug kills on')
             victim=beginKill('pet')
             units.target.dead=true
             fire('UNIT_DIED',victim); tick()
-            SlashCmdList.AZEROTHFIELDBOOK('debug kills')
+            SlashCmdList.FOREVERFIELDBOOK('debug kills')
         ''')
         report = lua.eval('copiedReport')
         self.assertEqual(lua.eval('kills()'), 1)
@@ -25,12 +25,12 @@ class KillDiagnostics(unittest.TestCase):
         self.assertFalse(lua.eval('ns.KillDiagnostics.enabled'))
         self.assertEqual(lua.eval('#frames'), 1, 'no new event frame while disabled')
         lua.execute(r'''
-            SlashCmdList.AZEROTHFIELDBOOK('debug kills on')
+            SlashCmdList.FOREVERFIELDBOOK('debug kills on')
             units.mouseover = spawn('corpse', true)
             fire('UPDATE_MOUSEOVER_UNIT'); tick(); tick()
             units.target = units.mouseover
             fire('PLAYER_TARGET_CHANGED'); fire('UNIT_HEALTH', 'target'); tick()
-            SlashCmdList.AZEROTHFIELDBOOK('debug kills')
+            SlashCmdList.FOREVERFIELDBOOK('debug kills')
         ''')
         self.assertEqual(lua.eval('kills()'), 0)
         self.assertEqual(lua.eval('points()'), 0, 'discovery has no reward')
@@ -49,7 +49,7 @@ class KillDiagnostics(unittest.TestCase):
     def test_candidate_event_stays_bound_to_payload_guid_and_never_awards(self):
         lua = new_client(diagnostics=True)
         lua.execute(r'''
-            SlashCmdList.AZEROTHFIELDBOOK('debug kills on')
+            SlashCmdList.FOREVERFIELDBOOK('debug kills on')
             units.target=spawn('A', false); fire('PLAYER_TARGET_CHANGED')
             units.target=spawn('B', true); fire('PLAYER_TARGET_CHANGED')
             fire('PARTY_KILL', 'Player-1-1', 'Creature-0-1-2-3-42-A')
@@ -57,7 +57,7 @@ class KillDiagnostics(unittest.TestCase):
             fire('UNIT_DIED', 'Creature-0-1-2-3-42-A')
             fire('UNIT_LOOT', 'Creature-0-1-2-3-42-A', false)
             fire('PLAYER_XP_UPDATE', 'player')
-            tick(); SlashCmdList.AZEROTHFIELDBOOK('debug kills')
+            tick(); SlashCmdList.FOREVERFIELDBOOK('debug kills')
         ''')
         self.assertEqual(lua.eval('kills()'), 0)
         self.assertEqual(lua.eval('points()'), 0)
@@ -68,7 +68,7 @@ class KillDiagnostics(unittest.TestCase):
     def test_secret_unknown_and_error_states_are_never_formatted_or_accepted(self):
         lua = new_client(diagnostics=True)
         lua.execute(r'''
-            SlashCmdList.AZEROTHFIELDBOOK('debug kills on')
+            SlashCmdList.FOREVERFIELDBOOK('debug kills on')
             units.target=spawn('safe', true); fire('PLAYER_TARGET_CHANGED')
             units.target.guid=secret; units.target.dead=secret
             units.target.denied=secret; units.target.name=secret; units.target.level=secret
@@ -81,7 +81,7 @@ class KillDiagnostics(unittest.TestCase):
             UnitIsTapDenied=function() return nil end; fire('UNIT_FLAGS', 'target')
             UnitIsTapDenied=function() return 1 end; fire('UNIT_FLAGS', 'target')
             UnitIsTapDenied=nil; fire('UNIT_FLAGS', 'target')
-            SlashCmdList.AZEROTHFIELDBOOK('debug kills')
+            SlashCmdList.FOREVERFIELDBOOK('debug kills')
         ''')
         report = lua.eval('copiedReport')
         for text in ['guid=SECRET', 'tappedByPlayer=SECRET', 'tapDenied=SECRET',
@@ -94,13 +94,13 @@ class KillDiagnostics(unittest.TestCase):
     def test_bounded_reset_disable_and_registration_failure(self):
         lua = new_client(diagnostics=True)
         lua.execute(r'''
-            SlashCmdList.AZEROTHFIELDBOOK('debug kills on')
+            SlashCmdList.FOREVERFIELDBOOK('debug kills on')
             for i=1,120 do fire('UNIT_DIED', 'Creature-0-1-2-3-42-'..i) end
         ''')
         self.assertEqual(lua.eval('#ns.KillDiagnostics.rows'), 80)
         lua.execute(r'''
             local probe=ns.KillDiagnostics
-            SlashCmdList.AZEROTHFIELDBOOK('debug kills off')
+            SlashCmdList.FOREVERFIELDBOOK('debug kills off')
             fire('UNIT_DIED', 'should-not-arrive')
             assert(next(probe.frame.events)==nil)
             assert(probe.counts.UNIT_DIED==120)
@@ -109,8 +109,8 @@ class KillDiagnostics(unittest.TestCase):
                 if event=='PARTY_KILL' then error('PRIVATE_REGISTRATION_ERROR') end
                 return register(self, event)
             end
-            SlashCmdList.AZEROTHFIELDBOOK('debug kills on')
-            SlashCmdList.AZEROTHFIELDBOOK('debug kills')
+            SlashCmdList.FOREVERFIELDBOOK('debug kills on')
+            SlashCmdList.FOREVERFIELDBOOK('debug kills')
         ''')
         self.assertIn('PARTY_KILL: registered=API ERROR; delivered=0', lua.eval('copiedReport'))
         self.assertNotIn('PRIVATE_REGISTRATION_ERROR', lua.eval('copiedReport'))
@@ -127,7 +127,7 @@ class KillDiagnostics(unittest.TestCase):
                 lootCalls=lootCalls+1
                 return lootHas,lootPermission
             end
-            SlashCmdList.AZEROTHFIELDBOOK('debug kills on')
+            SlashCmdList.FOREVERFIELDBOOK('debug kills on')
             assert(lootCalls==0, 'missing GUID does not call CanLootUnit')
             units.target=spawn('loot', true)
             -- Return combinations test classification only, not game semantics.
@@ -146,7 +146,7 @@ class KillDiagnostics(unittest.TestCase):
             assert(lootCalls==before, 'secret GUID is never queried')
             CanLootUnit=function() error('DO_NOT_PRINT_LOOT_ERROR') end
             fire('UNIT_FLAGS','target')
-            SlashCmdList.AZEROTHFIELDBOOK('debug kills')
+            SlashCmdList.FOREVERFIELDBOOK('debug kills')
         ''')
         report = lua.eval('copiedReport')
         for state in ['hasLoot=true,canLoot=false', 'hasLoot=false,canLoot=true',
@@ -162,14 +162,14 @@ class KillDiagnostics(unittest.TestCase):
         lua = new_client(diagnostics=True)
         lua.execute(r'''
             for i=1,23 do beginKill('earlier'..i); finishKill() end
-            SlashCmdList.AZEROTHFIELDBOOK('debug kills on')
+            SlashCmdList.FOREVERFIELDBOOK('debug kills on')
             beginKill('first'); finishKill()
             beginKill('earned'); finishKill()
             fire('UNIT_DIED',units.target.guid)
             beginKill('expired')
             fire('PARTY_KILL',UnitGUID('player'),units.target.guid)
             clock=clock+11; units.target.dead=true; fire('UNIT_DIED',units.target.guid)
-            SlashCmdList.AZEROTHFIELDBOOK('debug kills')
+            SlashCmdList.FOREVERFIELDBOOK('debug kills')
         ''')
         report = lua.eval('copiedReport')
         self.assertIn('qualified kill tracking active', report)

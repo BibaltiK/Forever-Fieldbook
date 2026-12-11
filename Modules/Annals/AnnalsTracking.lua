@@ -747,8 +747,8 @@ function ns.CreateAnnalsTracking(j,shell)
         if j.revision==self.savedRevision and trailRevision==self.savedTrailRevision then return end
         if A.Read(InCombatLockdown) or A.Read(UnitAffectingCombat,'player') then return end
         if db.settings.reloadReminderPopup==true and StaticPopupDialogs and StaticPopup_Show then
-            if StaticPopup_Visible and StaticPopup_Visible('AZEROTHFIELDBOOK_ANNALS_SAVE') then return end
-            StaticPopupDialogs.AZEROTHFIELDBOOK_ANNALS_SAVE={
+            if StaticPopup_Visible and StaticPopup_Visible('FOREVERFIELDBOOK_ANNALS_SAVE') then return end
+            StaticPopupDialogs.FOREVERFIELDBOOK_ANNALS_SAVE={
                 text=Tr("Reload to save addon data?\n\nReloading writes all addon data to disk, including every Fieldbook journal and settings. This helps protect recent data if the game crashes or your connection drops. Logging out normally also saves it.\n\nRemind me later snoozes this reminder for 10 minutes."),
                 button1=Tr("Reload now"),button2=Tr("Remind me later"),
                 OnAccept=reloadNow,
@@ -757,7 +757,7 @@ function ns.CreateAnnalsTracking(j,shell)
                 end,
                 timeout=0,whileDead=true,hideOnEscape=true,preferredIndex=3,
             }
-            if StaticPopup_Show('AZEROTHFIELDBOOK_ANNALS_SAVE') then
+            if StaticPopup_Show('FOREVERFIELDBOOK_ANNALS_SAVE') then
                 reminderShown()
                 return
             end

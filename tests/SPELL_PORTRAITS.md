@@ -18,7 +18,7 @@ relay secret IDs to native text and show a public NPC portrait; their tooltip an
 click explain that the displayed ID needs manual entry. Nothing reads UI text
 back or attempts to convert secret IDs.
 
-`AzerothFieldbook.lua` binds the capture callback before initializing the window,
+`ForeverFieldbook.lua` binds the capture callback before initializing the window,
 with the existing startup and wipe holds. `SpellIDWindow.lua` snapshots target
 identity before aura/cast reads, then rejects a candidate if that GUID changes.
 Portrait rendering checks the captured token/GUID before and after the native

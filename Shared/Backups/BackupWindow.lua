@@ -19,7 +19,7 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
         frame.status:SetTextColor(problem and 1 or 0.75,problem and 0.4 or 0.8,problem and 0.3 or 0.8)
     end
     local function setMode(nextMode)
-        if StaticPopup_Hide then StaticPopup_Hide("AZEROTHFIELDBOOK_RESTORE_CONFIRM") end
+        if StaticPopup_Hide then StaticPopup_Hide("FOREVERFIELDBOOK_RESTORE_CONFIRM") end
         resetInput()
         mode=nextMode
         loading=true;frame.text:SetText("");loading=false
@@ -96,7 +96,7 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
             selected=nil;frame.restoreButton:SetEnabled(false);frame.exportButton:SetEnabled(false)
             frame.preview:SetText(Tr("Preview the pasted backup before restoring."))
             frame.status:SetText(Tr("Input changed. Preview this complete backup before restoring."))
-            if StaticPopup_Hide then StaticPopup_Hide("AZEROTHFIELDBOOK_RESTORE_CONFIRM") end
+            if StaticPopup_Hide then StaticPopup_Hide("FOREVERFIELDBOOK_RESTORE_CONFIRM") end
         end
         local function queueUpdate()
             if pasteState.pending then return end
@@ -167,7 +167,7 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
             end
             loading=true;frame.paste:SetText("");loading=false
             s.native="";frame.paste:SetFocus()
-            if StaticPopup_Hide then StaticPopup_Hide("AZEROTHFIELDBOOK_RESTORE_CONFIRM") end
+            if StaticPopup_Hide then StaticPopup_Hide("FOREVERFIELDBOOK_RESTORE_CONFIRM") end
             local snapshot,err=data.Decode(s.text)
             selected=snapshot
             status(snapshot and Tr("Backup checked. Review the details below before restoring.") or err,not snapshot)
@@ -179,14 +179,14 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
         frame.notice:SetTextColor(0.6,0.6,0.6)
         frame.restoreButton=ui.button(frame,Tr("Restore this backup"),30,0,190,function()
             if selected and StaticPopup_Show then
-                StaticPopup_Show("AZEROTHFIELDBOOK_RESTORE_CONFIRM",string.format(Tr("%s\n\nReplace your %s creature records with this backup? Your current records will be saved as a recovery copy."),summary(selected),Tr(scope)),nil,selected)
+                StaticPopup_Show("FOREVERFIELDBOOK_RESTORE_CONFIRM",string.format(Tr("%s\n\nReplace your %s creature records with this backup? Your current records will be saved as a recovery copy."),summary(selected),Tr(scope)),nil,selected)
             end
         end)
         frame.restoreButton:ClearAllPoints();frame.restoreButton:SetPoint("BOTTOMLEFT",30,20)
         local close=ui.button(frame,Tr("Close"),420,0,118,function() frame:Hide() end)
         close:ClearAllPoints();close:SetPoint("BOTTOMRIGHT",-72,20)
         if type(StaticPopupDialogs)=="table" then
-            StaticPopupDialogs.AZEROTHFIELDBOOK_RESTORE_CONFIRM={
+            StaticPopupDialogs.FOREVERFIELDBOOK_RESTORE_CONFIRM={
                 text="%s",button1=Tr("Restore"),button2=Tr("Cancel"),timeout=0,whileDead=true,hideOnEscape=true,preferredIndex=3,
                 OnAccept=function(_,snapshot)
                     if not frame:IsShown() or not selected or snapshot~=selected or mode=="export" then
@@ -205,7 +205,7 @@ function ns.CreateBackupWindow(journal, ui, onRestored)
         frame:HookScript("OnHide",function()
             resetInput();pasteState=nil;frame.pasteStatus:SetText("")
             frame.text:ClearFocus();loading=true;frame.text:SetText("");loading=false
-            if StaticPopup_Hide then StaticPopup_Hide("AZEROTHFIELDBOOK_RESTORE_CONFIRM") end
+            if StaticPopup_Hide then StaticPopup_Hide("FOREVERFIELDBOOK_RESTORE_CONFIRM") end
             selected=nil
             for _,row in ipairs(frame.rows) do row.snapshot=nil end
         end)

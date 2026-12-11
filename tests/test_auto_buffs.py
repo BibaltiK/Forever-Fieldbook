@@ -194,13 +194,13 @@ class AutomaticBuffTests(unittest.TestCase):
         lua = client()
         lua.execute('''
             auras.target={buff(secret)};fire('PLAYER_TARGET_CHANGED')
-            messages={};SlashCmdList.AZEROTHFIELDBOOK('debug')
+            messages={};SlashCmdList.FOREVERFIELDBOOK('debug')
             assert(output():find('Automatic buffs target: spell ID unreadable or invalid',1,true))
             auras.target={buff()};fire('UNIT_AURA','target')
-            messages={};SlashCmdList.AZEROTHFIELDBOOK('debug')
+            messages={};SlashCmdList.FOREVERFIELDBOOK('debug')
             assert(output():find('Automatic buffs target: recorded spell ID 12544',1,true))
             journal:SetAutoRecordBuffs(false)
-            messages={};SlashCmdList.AZEROTHFIELDBOOK('debug')
+            messages={};SlashCmdList.FOREVERFIELDBOOK('debug')
             assert(output():find('Automatic ability recording: OFF',1,true))
         ''')
 
@@ -411,8 +411,8 @@ class AutomaticBuffTests(unittest.TestCase):
             for i=1,5 do tick() end
             assert(ability())
             assert(buffEvents()==1,'repeated polls do not announce again')
-            SlashCmdList.AZEROTHFIELDBOOK('wipe')
-            SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
+            SlashCmdList.FOREVERFIELDBOOK('wipe')
+            SlashCmdList.FOREVERFIELDBOOK('wipe confirm')
             fire('UNIT_AURA','target');fire('PLAYER_REGEN_ENABLED');fire('PLAYER_ENTERING_WORLD')
             for i=1,10 do tick() end
             assert(not next(journal.entries), 'wipe hold prevents passive recapture')
@@ -486,7 +486,7 @@ class AutomaticBuffTests(unittest.TestCase):
             assert(journal:AddManual(42,'Frost Armor','My note','12544'))
             controller:Refresh()
             assert(row.text:GetText()=='Frost Armor' and row.note:GetText()=='My note')
-            StaticPopupDialogs.AZEROTHFIELDBOOK_BESTIARY_RESET_CONFIRM.OnAccept()
+            StaticPopupDialogs.FOREVERFIELDBOOK_BESTIARY_RESET_CONFIRM.OnAccept()
             assert(journal:GetAutoRecordBuffs() and options.autoRecordBuffs:GetChecked())
         ''')
 

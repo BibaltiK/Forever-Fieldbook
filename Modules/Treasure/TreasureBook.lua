@@ -506,7 +506,7 @@ function ns.InitializeTreasure(shell,eventJournal)
     local tracking=ns.CreateTreasureTracking(journal)
     tracking.onContentsRecorded=function(entry)
         if eventJournal and eventJournal:GetCreatureAnnouncement() and DEFAULT_CHAT_FRAME then
-            DEFAULT_CHAT_FRAME:AddMessage(Tr("|cff80d0ffAFB:|r |cffffd100[Contents recorded]|r |cff80d0ffTreasure Journal:|r |cffffffff")..T.Safe(entry.name).."|r")
+            DEFAULT_CHAT_FRAME:AddMessage(Tr("|cff80d0ffFFB:|r |cffffd100[Contents recorded]|r |cff80d0ffTreasure Journal:|r |cffffffff")..T.Safe(entry.name).."|r")
         end
     end
     return ns.CreateTreasureBook(journal,tracking,shell)

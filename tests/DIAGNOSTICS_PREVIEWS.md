@@ -65,7 +65,7 @@ Native checks were appended to existing `LORE.md`, `ACCOUNT_TRACKING.md`,
 
 ## Files in this batch
 
-Runtime changes: `AccountSections.lua`, `AzerothFieldbook.lua`,
+Runtime changes: `AccountSections.lua`, `ForeverFieldbook.lua`,
 `FieldbookShell.lua`, `LoreJournal.lua`, `LoreBook.lua`, `LoreReports.lua`,
 `LoreReportUI.lua`, `AnglingReports.lua`, `AnglingBook.lua`, `LedgerJournal.lua`,
 `LedgerReports.lua`, and `LedgerBook.lua`.
@@ -108,7 +108,7 @@ if ($afbFailures.Count) { throw "Failed: $($afbFailures -join ', ')" }
 git diff --check
 git diff --stat
 git diff --numstat
-git diff -- AccountSections.lua AzerothFieldbook.lua FieldbookShell.lua `
+git diff -- AccountSections.lua ForeverFieldbook.lua FieldbookShell.lua `
     LoreJournal.lua LoreBook.lua LoreReports.lua LoreReportUI.lua `
     AnglingReports.lua AnglingBook.lua LedgerJournal.lua LedgerReports.lua LedgerBook.lua
 git diff -- CHANGELOG.md tests/LORE.md tests/ACCOUNT_TRACKING.md tests/ANGLING.md tests/LEDGER.md

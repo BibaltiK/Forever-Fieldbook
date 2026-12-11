@@ -120,7 +120,7 @@ class SoulShardTests(unittest.TestCase):
             assert(ForeverFieldbookAccountDB.bestiary.entries[42].soulCaptures==2)
             assert(hover(0,3)=="Onyxia's Soul" and GameTooltipTextLeft1.quality==5)
             assert(button.fieldbookSoulBorder.shown and not hover(0,1))
-            SlashCmdList.AZEROTHFIELDBOOK('wipe'); SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
+            SlashCmdList.FOREVERFIELDBOOK('wipe'); SlashCmdList.FOREVERFIELDBOOK('wipe confirm')
             assert(not ForeverFieldbookAccountDB.bestiary.entries[42] and ForeverFieldbookDB.soulShards.first.name=='Onyxia')
         """)
 

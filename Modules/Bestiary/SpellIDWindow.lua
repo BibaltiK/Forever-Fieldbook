@@ -7,8 +7,8 @@ end
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
 local window = {}
 ns.SpellIDWindow = window
-BINDING_NAME_AZEROTHFIELDBOOK_PIN_CAST = "Pin latest enemy cast"
-BINDING_NAME_AZEROTHFIELDBOOK_UNPIN_CAST = "Unpin last pinned enemy cast"
+BINDING_NAME_FOREVERFIELDBOOK_PIN_CAST = "Pin latest enemy cast"
+BINDING_NAME_FOREVERFIELDBOOK_UNPIN_CAST = "Unpin last pinned enemy cast"
 local recordedAbility
 local creatureLocked
 local updateTargetSuppression
@@ -769,7 +769,7 @@ local function scanAuras(unit, updates, forceDisplay, watchOnly)
                     watch.say(message)
                     local combatTab = COMBATLOG or ChatFrame2
                     if combatTab and combatTab ~= DEFAULT_CHAT_FRAME then
-                        read(combatTab.AddMessage, combatTab, "|cff80d0ffAFB:|r " .. message)
+                        read(combatTab.AddMessage, combatTab, "|cff80d0ffFFB:|r " .. message)
                     end
                 end
             end

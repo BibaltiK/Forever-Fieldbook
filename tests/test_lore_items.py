@@ -76,12 +76,12 @@ class LoreItemTests(unittest.TestCase):
             for i=1,11 do book.pages[i]='Displayed Gurubashi page '..i end
             function ItemTextHasNextPage() return book.page<#book.pages end
             local hints=ns.CreateLoreTooltips(j,settings)
-            assert(hints:Status(itemName,itemID,'item')=='[AFB] Chronicle: Unread')
+            assert(hints:Status(itemName,itemID,'item')=='[FFB] Chronicle: Unread')
             assert(not writing())
             begin();step(4)
             local e=assert(writing(),t:GetStatus())
             assert(e.title==itemName and e.identity=='' and pageCount(e)==1)
-            assert(hints:Status(itemName,itemID,'item')=='[AFB] Chronicle: Missing pages (2)')
+            assert(hints:Status(itemName,itemID,'item')=='[FFB] Chronicle: Missing pages (2)')
             for i=2,11 do book.page=i;t:Event('ITEM_TEXT_READY');step(.25) end
             close();j=ns.CreateLoreJournal(saved)
             e=assert(j:Get(e.id));assert(#j:List({kind='writing'})==1 and j:WritingSummary(e).complete)
@@ -226,14 +226,14 @@ class LoreItemTests(unittest.TestCase):
             local function check(kind,id,title)
                 if not title then return end
                 itemID=id;itemName=title;book.title=title
-                assert(hints:Status(title,id,kind)=='[AFB] Chronicle: Unread',title)
+                assert(hints:Status(title,id,kind)=='[FFB] Chronicle: Unread',title)
                 -- Both source kinds can lose the opener in a multi-page reader.
                 function ItemTextHasNextPage() return true end
                 begin();step(.5)
                 local e=assert(writing(),kind..':'..id..' '..title)
                 assert(e.identity=='' and e.pages[1].raw==book.pages[1])
                 local hint=titleCounts[title]>1 and 'Unread' or 'Missing pages (2)'
-                assert(hints:Status(title,id,kind)=='[AFB] Chronicle: '..hint,title)
+                assert(hints:Status(title,id,kind)=='[FFB] Chronicle: '..hint,title)
                 close();assert(j:Delete(e.id))
                 -- A one-page source can be identified by its slot or world GUID.
                 function ItemTextHasNextPage() return false end
@@ -283,7 +283,7 @@ class LoreItemTests(unittest.TestCase):
                     if isItem then assert(ns.Lore.IsPictureOnlyItem(id)==(not hasText),source) end
                     if hasText then
                         assert(titleOf(id)==work.title,source..' catalogue mismatch: '..work.title)
-                        assert(hints:Status(work.title,id,sourceKind)=='[AFB] Chronicle: Unread',source)
+                        assert(hints:Status(work.title,id,sourceKind)=='[FFB] Chronicle: Unread',source)
                     else
                         assert(isItem and not titleOf(id) and not hints:Status(work.title,id,sourceKind),source)
                     end
@@ -314,11 +314,11 @@ class LoreItemTests(unittest.TestCase):
             for i=1,10 do book.pages[i]='Displayed page '..i end
             function ItemTextHasNextPage() return book.page<#book.pages end
             local hints=ns.CreateLoreTooltips(j,settings)
-            assert(hints:Status(book.title,175748)=='[AFB] Chronicle: Unread')
+            assert(hints:Status(book.title,175748)=='[FFB] Chronicle: Unread')
             begin();step(5)
             local e=assert(writing(),t:GetStatus())
             assert(e.pages[1].raw==book.pages[1] and pageCount(e)==1)
-            assert(hints:Status(book.title,175748)=='[AFB] Chronicle: Missing pages (2)')
+            assert(hints:Status(book.title,175748)=='[FFB] Chronicle: Missing pages (2)')
             for i=2,10 do book.page=i;t:Event('ITEM_TEXT_READY');step(.25) end
             close();j=ns.CreateLoreJournal(saved)
             e=assert(j:Get(e.id));assert(pageCount(e)==10 and j:WritingSummary(e).complete)

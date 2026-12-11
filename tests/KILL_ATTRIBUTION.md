@@ -151,7 +151,7 @@ Raid-wide attribution is not added; the clarified policy is player/pet/party.
 
 - `BestiaryJournal.lua`: central attribution gate, bounded instance/pending state,
   eligibility/actor checks, replay persistence and normal milestone accounting.
-- `AzerothFieldbook.lua`: standalone event routing, world-change invalidation and
+- `ForeverFieldbook.lua`: standalone event routing, world-change invalidation and
   diagnostic slash commands. Event registration failure leaves kills uncredited.
 - `DebugReport.lua`: opt-in 80-record diagnostic ring; actual accepted/rejected,
   pending, duplicate, stale and expired decisions include kill/point awards.

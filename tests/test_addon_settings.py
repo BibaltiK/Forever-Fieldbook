@@ -194,15 +194,15 @@ class AddonSettingsTests(unittest.TestCase):
             local shown
             function StaticPopup_Show(key) shown=key end
             data.resetBestiary.scripts.OnClick()
-            assert(shown=='AZEROTHFIELDBOOK_BESTIARY_RESET_CONFIRM' and book.darkMode:GetChecked())
+            assert(shown=='FOREVERFIELDBOOK_BESTIARY_RESET_CONFIRM' and book.darkMode:GetChecked())
             StaticPopupDialogs[shown].OnAccept()
             assert(not book.darkMode:GetChecked() and not general.darkMode:GetChecked())
             local resets=0
             ns.FieldbookBackups.StageFullReset=function() resets=resets+1 end
             data.fullReset.scripts.OnClick()
-            assert(shown=='AZEROTHFIELDBOOK_FULL_RESET_REVIEW' and resets==0)
+            assert(shown=='FOREVERFIELDBOOK_FULL_RESET_REVIEW' and resets==0)
             StaticPopupDialogs[shown].OnAccept()
-            assert(shown=='AZEROTHFIELDBOOK_FULL_RESET_CONFIRM' and resets==0)
+            assert(shown=='FOREVERFIELDBOOK_FULL_RESET_CONFIRM' and resets==0)
             StaticPopupDialogs[shown].OnAccept();assert(resets==1)
         """)
 

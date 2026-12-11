@@ -90,14 +90,14 @@ client.execute(r'''
         error('PRIVATE_ERROR_PAYLOAD')
     end}
     ns.SpellIDWindow={Report=function(_,say) say('Spell window evidence survived') end}
-    SlashCmdList.AZEROTHFIELDBOOK('debug')
+    SlashCmdList.FOREVERFIELDBOOK('debug')
     assert(copiedReport:find('Cast evidence before failure',1,true))
     assert(copiedReport:find('Cast ID display: diagnostic collection failed',1,true))
     assert(copiedReport:find('Spell window evidence survived',1,true))
     assert(copiedReport:find('Last cast check:',1,true))
     assert(not copiedReport:find('PRIVATE_ERROR_PAYLOAD',1,true))
     C_AddOns={GetAddOnMetadata=function() error('PRIVATE_METADATA_ERROR') end}
-    SlashCmdList.AZEROTHFIELDBOOK('debug')
+    SlashCmdList.FOREVERFIELDBOOK('debug')
     assert(copiedReport:find('Report interrupted by a diagnostic error',1,true))
     assert(copiedReport:find('Spell window evidence survived',1,true))
     assert(not copiedReport:find('PRIVATE_METADATA_ERROR',1,true))

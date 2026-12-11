@@ -234,7 +234,7 @@ class LossOfControlTests(unittest.TestCase):
                     fire('LOSS_OF_CONTROL_UPDATE','player')
                     assert(not ability() and not ability(43));assert(fallbackCount()<=1)
                     publicTree(ForeverFieldbookDB)
-                    SlashCmdList.AZEROTHFIELDBOOK('debug')
+                    SlashCmdList.FOREVERFIELDBOOK('debug')
                 ''')
 
     def test_optional_secret_fields_do_not_discard_readable_spell(self):
@@ -318,7 +318,7 @@ class LossOfControlTests(unittest.TestCase):
             journal:SetAutoRecordAbilities(false);fire('LOSS_OF_CONTROL_UPDATE','player')
             assert(not next(journal.entries) and fallbackCount()==0 and #displayed==1)
             journal:SetAutoRecordAbilities(true);fire('LOSS_OF_CONTROL_UPDATE','player');assert(ability())
-            SlashCmdList.AZEROTHFIELDBOOK('wipe');SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
+            SlashCmdList.FOREVERFIELDBOOK('wipe');SlashCmdList.FOREVERFIELDBOOK('wipe confirm')
             fire('LOSS_OF_CONTROL_UPDATE','player');fire('PLAYER_ENTERING_WORLD')
             assert(not next(journal.entries))
         ''')

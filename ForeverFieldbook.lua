@@ -81,7 +81,7 @@ end
 
 local function say(message)
     if DEFAULT_CHAT_FRAME then
-        DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffAFB:|r " .. message)
+        DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffFFB:|r " .. message)
     end
 end
 
@@ -250,9 +250,9 @@ for _, event in ipairs({ "PARTY_KILL", "UNIT_DIED", "MODIFIER_STATE_CHANGED", "S
     pcall(frame.RegisterEvent, frame, event)
 end
 
-SLASH_AZEROTHFIELDBOOK1 = "/fieldbook"
-SLASH_AZEROTHFIELDBOOK2 = "/bestiary"
-SlashCmdList.AZEROTHFIELDBOOK = function(message)
+SLASH_FOREVERFIELDBOOK1 = "/fieldbook"
+SLASH_FOREVERFIELDBOOK2 = "/bestiary"
+SlashCmdList.FOREVERFIELDBOOK = function(message)
     local command = message:lower():match("^%s*(.-)%s*$"):gsub("%s+", " ")
     if command=="backups" and ns.OpenFieldbookBackups then ns.OpenFieldbookBackups();return end
     if (command=="lorever" or command=="lorever confirm") and ns.LoreverImport then

@@ -3,7 +3,7 @@ import unittest
 from kill_test_harness import new_client
 
 
-PREFIX = '|cff80d0ffAFB:|r '
+PREFIX = '|cff80d0ffFFB:|r '
 
 
 def announcement(title, details, points=1):
@@ -105,8 +105,8 @@ class AnnouncementTests(unittest.TestCase):
             fire('ADDON_LOADED','ForeverFieldbook')
             observe()
             assert(ForeverFieldbookDB.eventLog==log and #log.entries==1)
-            SlashCmdList.AZEROTHFIELDBOOK('wipe')
-            SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
+            SlashCmdList.FOREVERFIELDBOOK('wipe')
+            SlashCmdList.FOREVERFIELDBOOK('wipe confirm')
             assert(ForeverFieldbookDB.eventLog==log and #log.entries==1)
         ''')
 

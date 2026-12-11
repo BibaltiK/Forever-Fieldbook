@@ -90,7 +90,7 @@ class BackupWindowTests(unittest.TestCase):
             ForeverFieldbookGatheringDB.marker='other journal unchanged'
             local other=literal(ForeverFieldbookGatheringDB)
             f.restoreButton.scripts.OnClick();assert(popup)
-            StaticPopupDialogs.AZEROTHFIELDBOOK_RESTORE_CONFIRM.OnAccept(nil,popup.data)
+            StaticPopupDialogs.FOREVERFIELDBOOK_RESTORE_CONFIRM.OnAccept(nil,popup.data)
             assert(ForeverFieldbookDB.bestiary.entries[42].idNotes.text==string.rep('x',350)..'\nÉlan 熊\t100%')
             assert(literal(ForeverFieldbookGatheringDB)==other)
             assert(j:GetBackups().recovery.bestiary.entries[42].idNotes.text=='post-backup mutation')
@@ -107,7 +107,7 @@ class BackupWindowTests(unittest.TestCase):
             paste(wire);f.previewButton.scripts.OnClick();assert(f.restoreButton.enabled)
             f.restoreButton.scripts.OnClick();local old=popup.data
             paste('x');assert(not popup and not f.restoreButton.enabled)
-            StaticPopupDialogs.AZEROTHFIELDBOOK_RESTORE_CONFIRM.OnAccept(nil,old)
+            StaticPopupDialogs.FOREVERFIELDBOOK_RESTORE_CONFIRM.OnAccept(nil,old)
             unchanged(before,'stale import confirmation')
             f.clearPaste.scripts.OnClick();paste(wire)
             f.paste.text=f.paste.text:sub(1,-2);f.paste.scripts.OnTextChanged(f.paste,true)
@@ -121,14 +121,14 @@ class BackupWindowTests(unittest.TestCase):
             f.clearPaste.scripts.OnClick();paste(wire);f.previewButton.scripts.OnClick()
             f.restoreButton.scripts.OnClick();old=popup.data
             f.clearPaste.scripts.OnClick();assert(not popup and not f.scripts.OnUpdate)
-            StaticPopupDialogs.AZEROTHFIELDBOOK_RESTORE_CONFIRM.OnAccept(nil,old)
+            StaticPopupDialogs.FOREVERFIELDBOOK_RESTORE_CONFIRM.OnAccept(nil,old)
             unchanged(before,'clear input confirmation')
             paste(wire:sub(1,2000));f.savedButton.scripts.OnClick();assert(not f.scripts.OnUpdate)
             f.importButton.scripts.OnClick();f.previewButton.scripts.OnClick()
             assert(not f.restoreButton.enabled)
             paste(wire);f.previewButton.scripts.OnClick();f.restoreButton.scripts.OnClick();old=popup.data
             window:Hide();assert(not popup and not f.scripts.OnUpdate and f.paste:GetText()=='' and f.text:GetText()=='')
-            StaticPopupDialogs.AZEROTHFIELDBOOK_RESTORE_CONFIRM.OnAccept(nil,old)
+            StaticPopupDialogs.FOREVERFIELDBOOK_RESTORE_CONFIRM.OnAccept(nil,old)
             unchanged(before,'closed window confirmation')
             window:Open(false);f.importButton.scripts.OnClick();f.previewButton.scripts.OnClick()
             assert(not f.restoreButton.enabled and f.pasteStatus:GetText():find('Waiting',1,true))

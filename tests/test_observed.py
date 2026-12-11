@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '.codex-test-deps')
 from lua_files import lua_path
 from lupa.lua51 import LuaRuntime
 
-source = lua_path('AzerothFieldbook.lua').read_text()
+source = lua_path('ForeverFieldbook.lua').read_text()
 lua = LuaRuntime(unpack_returned_tuples=True)
 validation = lua.table()
 lua.execute(lua_path('Locale.lua').read_text(encoding='utf-8'),'ForeverFieldbook',validation)
@@ -178,7 +178,7 @@ check(#GameTooltip.lines == 0, 'no cross-creature leak')
 cast('target', 101)
 check(count() == 7, 'same spell needs independent creature evidence')
 check(#messages == 0, 'alerts default off')
-SlashCmdList.AZEROTHFIELDBOOK('alerts')
+SlashCmdList.FOREVERFIELDBOOK('alerts')
 ForeverFieldbookDB.spellFeedback=true
 cast('target', 107)
 check(messages[#messages]:find('107'), 'optional spell feedback')
@@ -191,20 +191,20 @@ lua.execute(r'''
 frames[2].handler(frames[2], 'ADDON_LOADED', 'ForeverFieldbook')
 check(ForeverFieldbookDB == saved and count() == 8, 'current database reloads without data loss')
 check(not tooltipIDs and tooltipWrites==2 and saved.showSpellIDs==false, 'standalone reload respects explicit opt-out despite stale marker')
-SlashCmdList.AZEROTHFIELDBOOK('reset')
+SlashCmdList.FOREVERFIELDBOOK('reset')
 check(count() == 8, 'reset requires explicit command')
-SlashCmdList.AZEROTHFIELDBOOK('wipe confirm all')
+SlashCmdList.FOREVERFIELDBOOK('wipe confirm all')
 check(count() == 8, 'cannot skip confirmation one')
-SlashCmdList.AZEROTHFIELDBOOK('wipe')
-SlashCmdList.AZEROTHFIELDBOOK('wipe cancel')
-SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
+SlashCmdList.FOREVERFIELDBOOK('wipe')
+SlashCmdList.FOREVERFIELDBOOK('wipe cancel')
+SlashCmdList.FOREVERFIELDBOOK('wipe confirm')
 check(count() == 8, 'cancel disarms confirmation')
-SlashCmdList.AZEROTHFIELDBOOK('wipe')
+SlashCmdList.FOREVERFIELDBOOK('wipe')
 clock = 61
-SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
+SlashCmdList.FOREVERFIELDBOOK('wipe confirm')
 check(count() == 8, 'confirmation expires')
-SlashCmdList.AZEROTHFIELDBOOK('wipe')
-SlashCmdList.AZEROTHFIELDBOOK('  WIPE   CONFIRM  ')
+SlashCmdList.FOREVERFIELDBOOK('wipe')
+SlashCmdList.FOREVERFIELDBOOK('  WIPE   CONFIRM  ')
 check(messages[#messages]:find('has been wiped', 1, true), 'second command completes wipe with extra spaces')
 check(count() == 0, 'reset clears')
 check(tooltipIDs and tooltipWrites==3, 'standalone settings wipe restores tooltip default')
@@ -226,7 +226,7 @@ check(count() == 2, 'ongoing cast detected without start event')
 castName, castID = secret, secret
 frames[3].OnUpdate(frames[3], 0.2)
 check(count() == 2, 'poll cannot learn restricted cast')
-SlashCmdList.AZEROTHFIELDBOOK('debug')
+SlashCmdList.FOREVERFIELDBOOK('debug')
 local found = false
 for _, m in ipairs(messages) do if m:find('name SECRET; ID SECRET', 1, true) then found = true end end
 check(found, 'restricted cast diagnostic')
@@ -274,7 +274,7 @@ channelName, channelID = nil, nil
 local oldCasting = UnitCastingInfo
 local function debugOutput()
     messages = {}
-    SlashCmdList.AZEROTHFIELDBOOK('debug')
+    SlashCmdList.FOREVERFIELDBOOK('debug')
     return table.concat(messages, '\n')
 end
 UnitCastingInfo = function() error('DO_NOT_PRINT_UNSEEN_SPELL') end
@@ -347,8 +347,8 @@ guid = 'Creature-0-1-2-3-42-000001'
 GameTooltip.lines = {}
 tooltipHook(GameTooltip)
 check(#GameTooltip.lines == 0, 'unattached historical spell data is not rendered')
-SlashCmdList.AZEROTHFIELDBOOK('wipe')
-SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
+SlashCmdList.FOREVERFIELDBOOK('wipe')
+SlashCmdList.FOREVERFIELDBOOK('wipe confirm')
 frames[4].OnUpdate(frames[4], 4)
 check(count() == 0, 'main reset stops queued reimport')
 ''')
@@ -588,7 +588,7 @@ check(#GameTooltip.lines == 0, 'the diet respects the master tooltip setting')
 ''')
 book_namespace.ShowDebugReport = lua.eval('function(text) copiedDebugReport=text end')
 lua.execute(r'''messages={}
-SlashCmdList.AZEROTHFIELDBOOK('debug')
+SlashCmdList.FOREVERFIELDBOOK('debug')
 check(#messages==0,'copyable report does not flood chat')
 check(copiedDebugReport:find('Last cast check:',1,true),'copy window receives the cast diagnostics')
 check(copiedDebugReport:find('Equal-hit automation',1,true),'final diagnostic line included')

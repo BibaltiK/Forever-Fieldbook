@@ -14,8 +14,8 @@ frame:SetScript("OnEvent", function(_, event, owner, action)
     rows[#rows + 1] = event .. ": " .. action
     if #rows > 20 then table.remove(rows, 1) end
 end)
-SLASH_AZEROTHFIELDBOOKBLOCKED1 = "/afbblocked"
-SlashCmdList.AZEROTHFIELDBOOKBLOCKED = function()
+SLASH_FOREVERFIELDBOOKBLOCKED1 = "/ffbblocked"
+SlashCmdList.FOREVERFIELDBOOKBLOCKED = function()
     print("Forever Fieldbook blocked actions (this session): " .. #rows)
     for _, row in ipairs(rows) do print(row) end
 end

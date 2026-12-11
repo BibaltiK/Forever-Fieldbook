@@ -63,18 +63,18 @@ class ClickedSourceTests(unittest.TestCase):
             assert(e.title==title and e.identity=='item:17781' and #j:List()==1)
             assert(j:WritingSummary(e).status=='unread' and not e.firstEncounter and #e.locations==0)
             local revision,serial=j.revision,j.db.serial
-            showSource(enumItem,17781,title);assert(hint=='[AFB] Chronicle: Unread')
+            showSource(enumItem,17781,title);assert(hint=='[FFB] Chronicle: Unread')
             assert(j.revision==revision and j.db.serial==serial and recorded==0 and discoveries==0)
             assert(j:Update(id,{title='My directions',notes='Return to Maraudon',revisit=true}))
             j=ns.CreateLoreJournal(saved);t=ns.CreateLoreTracking(j,settings)
             t.tooltips=ns.CreateLoreTooltips(j,settings);listen()
-            showSource(enumItem,17781,title);assert(hint=='[AFB] Chronicle: Unread')
+            showSource(enumItem,17781,title);assert(hint=='[FFB] Chronicle: Unread')
             click();dismiss();book.title='Reader heading';book.pages={'Opening instructions','Final instructions'}
             function ItemTextHasNextPage() return book.page==1 end
             begin();step(.3);e=assert(j:Get(id))
             assert(e.reference==reference and e.title=='My directions' and e.notes=='Return to Maraudon' and e.revisit)
             assert(e.sourceTitle==book.title and e.pages[1].raw==book.pages[1] and e.pages[1].personallyViewed)
-            assert(t.tooltips:Status(title,17781,'item')=='[AFB] Chronicle: Missing pages (2)')
+            assert(t.tooltips:Status(title,17781,'item')=='[FFB] Chronicle: Missing pages (2)')
             book.page=2;t:Event('ITEM_TEXT_READY');step(.3);close()
             showSource(enumItem,17781,title);assert(not hint and #j:List()==1)
             click();dismiss();book.title='Reader heading';begin();step(.3);close()
@@ -106,7 +106,7 @@ class ClickedSourceTests(unittest.TestCase):
                     showSource(enumItem,17781,title);local listed=writing()
                     click();dismiss();book.pages={''}
                     begin(0);step(4);assert(not next(listed.pages) and not listed.firstEncounter);close()
-                    showSource(enumItem,17781,title);assert(hint=='[AFB] Chronicle: Unread')
+                    showSource(enumItem,17781,title);assert(hint=='[FFB] Chronicle: Unread')
                     click();dismiss();book.pages={'<HTML><BODY><IMG src="parchment"/></BODY></HTML>'}
                     begin(0);step(1);assert(not next(listed.pages))
                     book.pages[1]='The instructions have loaded';step(.6)
@@ -133,7 +133,7 @@ class ClickedSourceTests(unittest.TestCase):
                 lua.execute(f'''
                     local name='Nom du texte';local kind={'enumItem' if kind=='item' else 'enumObject'}
                     showSource(kind,{source_id},name,{button})
-                    assert(hint=='[AFB] Chronicle: Unread')
+                    assert(hint=='[FFB] Chronicle: Unread')
                     local listed=writing()
                     if kind==enumItem then assert(listed and pageCount(listed)==0) else assert(not listed) end
                     step(12);click();dismiss();C_Item.GetItemInfo=nil
@@ -166,7 +166,7 @@ class ClickedSourceTests(unittest.TestCase):
             book.pages={};for i=1,11 do book.pages[i]='Displayed page '..i end
             function ItemTextHasNextPage() return book.page<#book.pages end
             local function openVolume(page,expected)
-                showSource(enumItem,3899,name);assert(hint=='[AFB] Chronicle: '..expected)
+                showSource(enumItem,3899,name);assert(hint=='[FFB] Chronicle: '..expected)
                 click();dismiss();book.title='Stone of the Tides';begin(page);step(.3)
             end
             openVolume(1,'Unread');local e=assertSaved('item:3899',name);close()
@@ -187,7 +187,7 @@ class ClickedSourceTests(unittest.TestCase):
                 if not title then return end
                 local name='Localized '..id
                 showSource(kind,id,name,button)
-                assert(hint=='[AFB] Chronicle: Unread',title)
+                assert(hint=='[FFB] Chronicle: Unread',title)
                 click();dismiss();begin(0);step(.3)
                 local source=kind==enumItem and 'item' or 'gameobject'
                 local e=assertSaved(source..':'..id,name)
@@ -205,7 +205,7 @@ class ClickedSourceTests(unittest.TestCase):
         lua.execute('''
             function GetLocale() return 'enUS' end
             for _,name in ipairs({'The Guardians of Tirisfal','Aegwynn and the Dragon Hunt'}) do
-                showSource(enumObject,nil,name);assert(hint=='[AFB] Chronicle: Unread')
+                showSource(enumObject,nil,name);assert(hint=='[FFB] Chronicle: Unread')
                 click();dismiss();begin(0);step(.4);close()
                 local e=assert(j:List({query=name})[1])
                 assert(e.title==name and e.identity=='' and e.pages[1].sourceTitle==book.title)
@@ -224,7 +224,7 @@ class ClickedSourceTests(unittest.TestCase):
             itemID=10840;openerGUID='Item-0-OTHER'
             begin(0);step(.4)
             assertSaved('item:10840','Crystallized Note')
-            assert(t.tooltips:Status('Crystallized Note',10839,'item')=='[AFB] Chronicle: Unread')
+            assert(t.tooltips:Status('Crystallized Note',10839,'item')=='[FFB] Chronicle: Unread')
         ''')
 
     def test_visible_source_survives_id_loss_at_mouse_down(self):
@@ -312,7 +312,7 @@ class ClickedSourceTests(unittest.TestCase):
             tooltipData={type=enumItem,id=3899,lines={{leftText='Livre'}}}
             ItemRefTooltip=GameTooltip
             GameTooltip={IsShown=function() return false end}
-            hint=nil;t.tooltips:Append(ItemRefTooltip,tooltipData);assert(hint=='[AFB] Chronicle: Unread')
+            hint=nil;t.tooltips:Append(ItemRefTooltip,tooltipData);assert(hint=='[FFB] Chronicle: Unread')
             click();begin(0);step(4);assert(not writing())
         ''')
 
@@ -321,7 +321,7 @@ class ClickedSourceTests(unittest.TestCase):
         lua.execute('''
             showSource(enumItem,10839,'Crystallized Note');click();dismiss();begin();step(1)
             local first=assertSaved('item:10839','Crystallized Note')
-            showSource(enumItem,10840,'Crystallized Note');assert(hint=='[AFB] Chronicle: Unread')
+            showSource(enumItem,10840,'Crystallized Note');assert(hint=='[FFB] Chronicle: Unread')
             click();close();dismiss();book.pages={'Second note'};begin();step(1)
             assert(#j:List({kind='writing'})==2)
             assert(first.pages[1].raw~='Second note')

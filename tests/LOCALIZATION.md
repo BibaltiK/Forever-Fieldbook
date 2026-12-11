@@ -39,7 +39,7 @@ this; ad-hoc runtimes must add the line themselves.
   these to `{tr=..., text=...}` if the stored log should stay consistent across
   languages.
 - **Event log discovery messages**: category and location inside the
-  discovery sentence stay English (`announceBestiary` in `AzerothFieldbook.lua`).
+  discovery sentence stay English (`announceBestiary` in `ForeverFieldbook.lua`).
 - **German review**: all German texts are unreviewed by a native speaker and
   have not been checked in-game, especially the long help pages in
   `TextAnnals.lua`, `TextAtlas.lua` and `TextTreasure.lua`.

@@ -492,8 +492,8 @@ function ns.CreateLoreTooltips(journal,settings)
                 end
             end
         end
-        if missing then return "[AFB] Chronicle: "..string.format(Tr("Missing pages (%s)"),table.concat(missing,", ")),false end
-        if not stored then return "[AFB] Chronicle: "..Tr("Unread"),false,not listed end
+        if missing then return "[FFB] Chronicle: "..string.format(Tr("Missing pages (%s)"),table.concat(missing,", ")),false end
+        if not stored then return "[FFB] Chronicle: "..Tr("Unread"),false,not listed end
         return nil,true
     end
     function t:Status(name,id,sourceKind)
@@ -587,10 +587,10 @@ function ns.CreateLoreTooltips(journal,settings)
         for i=1,count do
             local line=_G[tooltipName.."TextLeft"..i]
             local value=line and L.Read(line.GetText,line)
-            if type(value)=="string" and value:find("[AFB] Chronicle:",1,true) then return end
+            if type(value)=="string" and value:find("[FFB] Chronicle:",1,true) then return end
         end
         if type(tooltip.AddLine)~="function" then return end
-        tooltip:AddLine("|cff80d0ff[AFB] Chronicle:|r "..text:sub(#"[AFB] Chronicle: "+1),1,0.82,0.14,true)
+        tooltip:AddLine("|cff80d0ff[FFB] Chronicle:|r "..text:sub(#"[FFB] Chronicle: "+1),1,0.82,0.14,true)
     end
     local kind=Enum and Enum.TooltipDataType and Enum.TooltipDataType.Object
     if kind and TooltipDataProcessor and type(TooltipDataProcessor.AddTooltipPostCall)=="function" then

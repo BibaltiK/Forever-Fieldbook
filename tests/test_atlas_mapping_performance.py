@@ -46,7 +46,7 @@ class AtlasMappingTests(unittest.TestCase):
             assert(mapped('deleted')==false and issue('deleted')==missing)
             assert(mapped('unchanged')==false and issue('unchanged')=='preserved issue')
             assert(mapped('old')=='imported','exact imports do not use legacy alias conflict rules')
-            assert(#messages==1 and messages[1]=='AFB: deleted: '..missing..' Reference retained.')
+            assert(#messages==1 and messages[1]=='FFB: deleted: '..missing..' Reference retained.')
             assert(a.atlasReferenceRepairs[2])
             s.records['char2:missing']=record('late',100,true)
             repair(a,p,s,2,{z='char2:missing'})

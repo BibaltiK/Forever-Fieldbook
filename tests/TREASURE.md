@@ -429,7 +429,7 @@ relative to the **starting working tree**, not the repository's HEAD diff.
 | `TreasureMap.lua` | New independent historical map adapter |
 | `TreasureEditors.lua` | New manual recording, notes/classification and confirmed-removal editors |
 | `TreasureBook.lua` | New existing-slot registration, catalogue, details, filters and independent view state |
-| `AzerothFieldbook.lua` | Minimal additive initialization immediately after Ledger |
+| `ForeverFieldbook.lua` | Minimal additive initialization immediately after Ledger |
 | `Forever-Fieldbook.toc` | Six module entries, own SavedVariables name and version 0.15.0 |
 | `FieldbookSections.lua` | Remove only the replaced Treasure placeholder; Lore is unchanged |
 | `tests/treasure_test_harness.py` | New synthetic Forever/widget fixtures, never live seed data |

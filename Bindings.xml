@@ -1,29 +1,29 @@
 <Bindings>
-    <Binding name="AZEROTHFIELDBOOK_NEXT_PAGE" category="BINDING_HEADER_AZEROTHFIELDBOOK">
+    <Binding name="FOREVERFIELDBOOK_NEXT_PAGE" category="BINDING_HEADER_FOREVERFIELDBOOK">
         ForeverFieldbookNextPage();
     </Binding>
-    <Binding name="AZEROTHFIELDBOOK_PREVIOUS_PAGE" category="BINDING_HEADER_AZEROTHFIELDBOOK">
+    <Binding name="FOREVERFIELDBOOK_PREVIOUS_PAGE" category="BINDING_HEADER_FOREVERFIELDBOOK">
         ForeverFieldbookPreviousPage();
     </Binding>
-    <Binding name="CLASSICBESTIARY_BOOK" category="BINDING_HEADER_AZEROTHFIELDBOOK">
+    <Binding name="CLASSICBESTIARY_BOOK" category="BINDING_HEADER_FOREVERFIELDBOOK">
         ForeverFieldbookToggleBestiary();
     </Binding>
-    <Binding name="CLASSICBESTIARY_MOUSEOVER_BOOK" category="BINDING_HEADER_AZEROTHFIELDBOOK">
+    <Binding name="CLASSICBESTIARY_MOUSEOVER_BOOK" category="BINDING_HEADER_FOREVERFIELDBOOK">
         ForeverFieldbookOpenMouseover();
     </Binding>
-    <Binding name="CLASSICBESTIARY_NEXT_ENTRY" category="BINDING_HEADER_AZEROTHFIELDBOOK">
+    <Binding name="CLASSICBESTIARY_NEXT_ENTRY" category="BINDING_HEADER_FOREVERFIELDBOOK">
         ForeverFieldbookNextEntry();
     </Binding>
-    <Binding name="CLASSICBESTIARY_PREVIOUS_ENTRY" category="BINDING_HEADER_AZEROTHFIELDBOOK">
+    <Binding name="CLASSICBESTIARY_PREVIOUS_ENTRY" category="BINDING_HEADER_FOREVERFIELDBOOK">
         ForeverFieldbookPreviousEntry();
     </Binding>
-    <Binding name="AZEROTHFIELDBOOK_ATLAS_POINT" category="BINDING_HEADER_AZEROTHFIELDBOOK">
+    <Binding name="FOREVERFIELDBOOK_ATLAS_POINT" category="BINDING_HEADER_FOREVERFIELDBOOK">
         if ForeverFieldbookRecordAtlasPoint then ForeverFieldbookRecordAtlasPoint(); end
     </Binding>
-    <Binding name="AZEROTHFIELDBOOK_PIN_CAST" category="BINDING_HEADER_AZEROTHFIELDBOOK">
+    <Binding name="FOREVERFIELDBOOK_PIN_CAST" category="BINDING_HEADER_FOREVERFIELDBOOK">
         ForeverFieldbookPinLatestCast();
     </Binding>
-    <Binding name="AZEROTHFIELDBOOK_UNPIN_CAST" category="BINDING_HEADER_AZEROTHFIELDBOOK">
+    <Binding name="FOREVERFIELDBOOK_UNPIN_CAST" category="BINDING_HEADER_FOREVERFIELDBOOK">
         ForeverFieldbookUnpinLastCast();
     </Binding>
 </Bindings>

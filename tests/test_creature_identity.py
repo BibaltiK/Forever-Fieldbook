@@ -44,7 +44,7 @@ def client():
             end,
             GetCombatSessionSourceFromID=function() return {combatSpells={{spellID=spellID,creatureName=''}}} end,
         }
-        function scan() SlashCmdList.AZEROTHFIELDBOOK('scan') end
+        function scan() SlashCmdList.FOREVERFIELDBOOK('scan') end
         fire('ADDON_LOADED','ForeverFieldbook')
         messages={}
     ''')
@@ -86,8 +86,8 @@ class CreatureIdentityTests(unittest.TestCase):
         lua.execute(r'''
             C_DamageMeter.GetCombatSessionSourceFromID=function() return {combatSpells={}} end
             scan();assert(not journal.entries[creatureID])
-            SlashCmdList.AZEROTHFIELDBOOK('wipe')
-            SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
+            SlashCmdList.FOREVERFIELDBOOK('wipe')
+            SlashCmdList.FOREVERFIELDBOOK('wipe confirm')
             scan();assert(not next(journal.entries))
             fire('ADDON_LOADED','ForeverFieldbook');scan()
             assert(not next(journal.entries),'reload cannot reimport wiped roster history')

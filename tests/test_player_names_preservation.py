@@ -49,7 +49,7 @@ def full_client(root="{version=1,spellIDTooltipInitialized=true}", initialize=Tr
         lua.execute(lua_path(name).read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
         if name.endswith('PlayerNames.lua'):
             lua.execute('namesFrame=objects[#objects];namesEvent=namesFrame.scripts.OnEvent')
-        elif name.endswith('AzerothFieldbook.lua'):
+        elif name.endswith('ForeverFieldbook.lua'):
             lua.execute('main=objects[#objects];mainEvent=main.scripts.OnEvent')
     if initialize:
         lua.execute("mainEvent(main,'ADDON_LOADED','ForeverFieldbook');assert(not ns.InitializationBlocked)")

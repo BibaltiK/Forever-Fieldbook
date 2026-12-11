@@ -46,11 +46,11 @@ merchant was marked as travelling.
 | `tests/ledger_test_harness.py`, `tests/test_ledger.py` | Synthetic events, data and real widget-builder regressions |
 
 Necessary integration outside Ledger files: one initializer in
-`AzerothFieldbook.lua`; five module loads, one SavedVariable and version metadata
+`ForeverFieldbook.lua`; five module loads, one SavedVariable and version metadata
 in the TOC; removal of only the merchant placeholder definition from
 `FieldbookSections.lua`; updated tab regression tests and documentation.
 The complete modified-file list outside the new Ledger modules/tests is
-`AzerothFieldbook.lua`, `Forever-Fieldbook.toc`, `FieldbookSections.lua`,
+`ForeverFieldbook.lua`, `Forever-Fieldbook.toc`, `FieldbookSections.lua`,
 `tests/test_fieldbook_tabs.py`, `README.md`, `CHANGELOG.md`, `AGENTS.md` and
 `tests/ARCHITECTURE.md`.
 Bestiary, gathering, Atlas, Almanac, Treasure and Lore implementation files are

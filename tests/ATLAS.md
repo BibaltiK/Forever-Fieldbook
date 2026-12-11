@@ -88,7 +88,7 @@ native visual/layout verification remains a live-client check.
 | `AtlasEditors.lua` | Places/entrances, routes/waypoints, expeditions and connection pickers |
 | `AtlasReportUI.lua` | Persistent report selections, private-note opt-ins, expedition excerpts and preview |
 | `Forever-Fieldbook.toc` | Load Atlas modules; register `ForeverFieldbookAtlasDB`; version 0.12.1 |
-| `AzerothFieldbook.lua` | One additive initialization call after gathering and before future sections |
+| `ForeverFieldbook.lua` | One additive initialization call after gathering and before future sections |
 | `FieldbookSections.lua` | Remove only Atlas's placeholder; retain the other four definitions verbatim |
 | `README.md`, `CHANGELOG.md`, `AGENTS.md`, `tests/ARCHITECTURE.md` | Current-version, feature, integration and ownership documentation |
 | `tests/atlas_test_harness.py`, `tests/test_atlas.py` | Synthetic-only data and real Atlas callback coverage |

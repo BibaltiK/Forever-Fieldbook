@@ -184,10 +184,10 @@ fire('ADDON_LOADED','ForeverFieldbook')
 beginKill('personal');finishKill()
 assert(ForeverFieldbookDB.bestiary.entries[42].kills==1)
 assert(account.bestiary.entries[42].kills==3,'off routes new observations to personal storage')
-SlashCmdList.AZEROTHFIELDBOOK('wipe');SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
+SlashCmdList.FOREVERFIELDBOOK('wipe');SlashCmdList.FOREVERFIELDBOOK('wipe confirm')
 assert(next(ForeverFieldbookDB.bestiary.entries)==nil and account.bestiary.entries[42].kills==3)
 ForeverFieldbookDB=alice;fire('ADDON_LOADED','ForeverFieldbook')
-SlashCmdList.AZEROTHFIELDBOOK('wipe');SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
+SlashCmdList.FOREVERFIELDBOOK('wipe');SlashCmdList.FOREVERFIELDBOOK('wipe confirm')
 assert(next(account.bestiary.entries)==nil,'slash reset clears the active account journal')
 fire('ADDON_LOADED','ForeverFieldbook')
 assert(next(account.bestiary.entries)==nil,'reset does not reimport an old character backup')
@@ -197,4 +197,4 @@ print('PASS: actual addon event paths use the selected account/character storage
 toc = (root / 'Forever-Fieldbook.toc').read_text()
 assert '## SavedVariables: ForeverFieldbookAccountDB' in toc
 assert '## SavedVariablesPerCharacter: ForeverFieldbookDB' in toc
-assert toc.index('BestiaryJournal.lua') < toc.index('Tracking.lua') < toc.index('AzerothFieldbook.lua')
+assert toc.index('BestiaryJournal.lua') < toc.index('Tracking.lua') < toc.index('ForeverFieldbook.lua')

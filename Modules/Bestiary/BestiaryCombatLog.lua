@@ -530,7 +530,7 @@ function log:CreateDrawer(section, book, journal, selectCreature, reviewSpell)
     newer:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 12, 12)
     older:ClearAllPoints()
     older:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -12, 12)
-    local popupKey = "AZEROTHFIELDBOOK_CLEAR_COMBAT_LOG"
+    local popupKey = "FOREVERFIELDBOOK_CLEAR_COMBAT_LOG"
     if StaticPopupDialogs then
         StaticPopupDialogs[popupKey] = {
             text = Tr("Clear all saved spell observations from this character's Combat Log?"),

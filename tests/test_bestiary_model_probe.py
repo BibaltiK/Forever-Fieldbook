@@ -183,13 +183,13 @@ class ModelProbeTests(unittest.TestCase):
         lua = new_client(diagnostics=True)
         lua.execute(lua_path('BestiaryModelProbe.lua').read_text(encoding='utf-8'),'ForeverFieldbook',lua.globals().ns)
         lua.execute('''
-            SlashCmdList.AZEROTHFIELDBOOK('debug bestiary model on')
+            SlashCmdList.FOREVERFIELDBOOK('debug bestiary model on')
             assert(ns.BestiaryModelProbe.enabled and not ns.BestiaryModelProbe.model)
-            SlashCmdList.AZEROTHFIELDBOOK('debug bestiary model')
+            SlashCmdList.FOREVERFIELDBOOK('debug bestiary model')
             assert(copiedReport:find('A7 model reuse probe v2',1,true))
-            SlashCmdList.AZEROTHFIELDBOOK('debug bestiary model verify')
+            SlashCmdList.FOREVERFIELDBOOK('debug bestiary model verify')
             assert(ns.BestiaryModelProbe.verify and ns.BestiaryModelProbe.enabled)
-            SlashCmdList.AZEROTHFIELDBOOK('debug bestiary model off')
+            SlashCmdList.FOREVERFIELDBOOK('debug bestiary model off')
             assert(not ns.BestiaryModelProbe.enabled)
         ''')
 

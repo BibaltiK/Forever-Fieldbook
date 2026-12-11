@@ -3,7 +3,7 @@ local _, ns = ...
 ns.Locale:Register("deDE", {
     ["Map "]="Karte ",
     ["%s has reached 1,024 interior survey points. Recording continues. Consider running Clean Redundant Points."]="%s hat 1.024 Vermessungspunkte im Innenbereich erreicht. Die Aufzeichnung läuft weiter. Erwäge, „Redundante Punkte bereinigen“ auszuführen.",
-    ["|cff80d0ffAFB: Traveller's Atlas:|r "]="|cff80d0ffAFB: Reiseatlas:|r ",
+    ["|cff80d0ffFFB: Traveller's Atlas:|r "]="|cff80d0ffFFB: Reiseatlas:|r ",
     ["Showing all recorded zones for this unpositioned discovery."]="Es werden alle aufgezeichneten Zonen für diese nicht positionierte Entdeckung angezeigt.",
     ["Index search cleared to show the selected discovery."]="Die Indexsuche wurde gelöscht, um die ausgewählte Entdeckung anzuzeigen.",
     ["Open"]="Offen",

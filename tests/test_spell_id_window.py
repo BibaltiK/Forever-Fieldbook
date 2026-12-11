@@ -92,11 +92,11 @@ end
 lua.execute(lua_path('Locale.lua').read_text(encoding='utf-8'), 'ForeverFieldbook', lua.globals().ns)
 lua.execute(lua_path('SpellIDWindow.lua').read_text(), 'ForeverFieldbook', lua.globals().ns)
 bindings = {node.attrib['name']: node for node in ET.parse(Path(__file__).resolve().parents[1] / 'Bindings.xml').getroot()}
-for action in ('AZEROTHFIELDBOOK_PIN_CAST', 'AZEROTHFIELDBOOK_UNPIN_CAST'):
-    assert bindings[action].attrib['category'] == 'BINDING_HEADER_AZEROTHFIELDBOOK'
+for action in ('FOREVERFIELDBOOK_PIN_CAST', 'FOREVERFIELDBOOK_UNPIN_CAST'):
+    assert bindings[action].attrib['category'] == 'BINDING_HEADER_FOREVERFIELDBOOK'
     lua.execute(bindings[action].text)  # Safe before initialization.
-lua.execute('function pinBinding() ' + bindings['AZEROTHFIELDBOOK_PIN_CAST'].text + ' end')
-lua.execute('function unpinBinding() ' + bindings['AZEROTHFIELDBOOK_UNPIN_CAST'].text + ' end')
+lua.execute('function pinBinding() ' + bindings['FOREVERFIELDBOOK_PIN_CAST'].text + ' end')
+lua.execute('function unpinBinding() ' + bindings['FOREVERFIELDBOOK_UNPIN_CAST'].text + ' end')
 lua.execute(r'''
 db={}
 ns.SpellIDWindow:Initialize(db)
@@ -681,8 +681,8 @@ now=0
 local settings={spellIDWindowLocked=true}
 window:Initialize(settings)
 assert(not ForeverFieldbookPinLatestCast() and not ForeverFieldbookUnpinLastCast())
-assert(BINDING_NAME_AZEROTHFIELDBOOK_PIN_CAST=='Pin latest enemy cast')
-assert(BINDING_NAME_AZEROTHFIELDBOOK_UNPIN_CAST=='Unpin last pinned enemy cast')
+assert(BINDING_NAME_FOREVERFIELDBOOK_PIN_CAST=='Pin latest enemy cast')
+assert(BINDING_NAME_FOREVERFIELDBOOK_UNPIN_CAST=='Unpin last pinned enemy cast')
 local bar=100
 function UnitCastingInfo()
     if casting then return secret,nil,nil,nil,nil,nil,nil,nil,castID,bar end

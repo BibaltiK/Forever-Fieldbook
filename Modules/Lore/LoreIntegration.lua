@@ -105,7 +105,7 @@ function ns.InitializeLore(shell,settings,sources)
         if eventJournal and eventJournal.RecordEvent then
             eventJournal:RecordEvent(message,{kind="lore-recorded",loreID=entry.id,loreKind=entry.kind,origin=entry.origin,automatic=automatic},recorded)
         end
-        if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffAFB:|r "..message) end
+        if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffFFB:|r "..message) end
     end
     local tracking=ns.CreateLoreTracking(journal,ns.LoreSettings.db)
     if ns.CreateLoreTooltips then tracking.tooltips=ns.CreateLoreTooltips(journal,ns.LoreSettings.db) end

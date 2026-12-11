@@ -60,8 +60,8 @@ function ns.CreateBestiaryPages(journal,shell,book)
     eventLog:SetScript("OnShow",refreshEventLog)
     journal:SetEventLogChangedCallback(function() if eventLog:IsShown() then refreshEventLog() end end)
     eventLog:Hide()
-    local help,helpBody=createBookPage("ForeverFieldbookHelp",Tr("AZEROTH FIELDBOOK REWORK - HELP"),24)
-    local helpInstructions=label(helpBody,Tr("|cffffd1001. Encounter|r\nBuild a creature journal by targeting or mousing over attackable NPCs. Readable names, creature types and levels are recorded automatically. Clicking a creature adds its entry even when Location is suppressed. Automatic locations require a positive range check within 40 yards and agreement among all 25 map samples within 42 yards. Where outdoor maps overlap, the live zone name must confirm your player map. A newly recorded zone announces New Location Observed once per creature. Observations in saved zones stay silent, including after reload. Location capture checks at most once per second per creature and needs about 10 yards of movement after an accepted capture. Kills count toward credit and rewards without recording locations. A skull means the level is unknown. While flying, including flight paths, target a creature or use the mouseover-open keybinding to record it; passive hovering does not count.\n\n|cffffd100Dungeons and raids|r\nIn instances such as Hall of Thanes, the game may hide creature identity, so selecting or hovering over a creature may not add it. A later readable target or mouseover observation can create the entry. Retained damage-meter records can add abilities to an existing entry, but cannot create or restore one. Use /fieldbook scan outside combat to retry ability imports; details the game still hides cannot be recorded.\n\n|cffffd1002. Record|r\nCasts with readable spell IDs are automatically confirmed with a cyan [A]; readable buffs are recorded outside combat. A matching player aura can identify the creature that caused a debuff or control effect and record its ability with [A]. Player-controlled and unidentified casters are ignored. Cast, buff and debuff rows also have portraits for manual assignment. Hover to check the captured creature; buffs identify the recipient. Portraits keep their captured creature when targets change. Unlock its entry before assigning; restricted IDs require manual entry. Change this under Options > Ability recording. The Bestiary records Flees at low health when a creature tries to flee and Calls allies when it calls for help or reinforcements, even as part of a longer emote. The “becomes enraged!” emote marks Enrages. A verified Enrage cast or buff (spell ID 8599) records both the ability and the trait. Combat Log > Live feed shows Blizzard's filtered combat messages and additional effects on you, even with the book closed and file logging off. Hover a spell for its tooltip and the targets at the time. A name-only tooltip is a possible match. Click a readable saved spell to review it in the ability editor. Other ability observations may remain pending for your review. Add missing abilities and damage observations manually; use your own measurements for damage ranges.\n\n|cffffd1003. Review|r\nSelect a creature to review abilities, defenses, behaviour and Notes. Confirm accurate abilities, reject doubtful ones or remove unwanted records. Optional Show expected immunities in Options starts off: [Type] labels are expectations, not observed or shareable immunity marks.\n\nOpen Locations and switch between Tracking: Kills and Tracking: Observations. Violet preserves historical kill positions; cyan shows where you stood during qualified nearby observations. New observations add the zone and observer position, including while locked. Hover zone names to see retained historical subzones. Approximate historical markers are not exact creature positions.\n\n|cffffd1004. Lock Entry|r\nUse Lock this entry to protect manual edits and the saved basic information; Unlock this entry resumes editing. Locked creatures stop adding casts, channels and reliably attributed buff/debuff observations to Last observed spell IDs, even when spell IDs are restricted. Buffs use the identified recipient; debuffs use the verified caster, never an unverified target. Their unpinned rows clear; pinned casts remain. Unlock to resume observations. A locked target shows a red Suppressed target hint when the window is visible. With Auto-fade enabled, the hint does not reveal an empty window. Locking does not stop kill credit or fresh automatic abilities and behaviours. Some basic facts, such as disposition and previously unknown levels, can still update. Notes remain editable.\n\nEnable all AFB tooltips in Options starts on and controls creature facts and spell IDs. Spell observation and ID feedback in chat starts off, separately from discovery announcements.\n\nConfirmed abilities can appear in creature tooltips. Use each ability's checkbox to choose which ones appear, even while locked. Hold Ctrl over a creature for available spell descriptions.\n\n|cffffd1005. Browse|r\nNarrow the index with creature-type filters, search and sorting. Index shows or hides the A-Z filters. The Next Bestiary entry and Previous Bestiary entry keybindings follow the filtered list while the Bestiary is open and no text field has focus.\n\nOptions > Data has an individual account-wide toggle for each of the seven supported journals. Uncheck a journal to use this character's separate data; changes apply after /reload. Annals always stays character-specific. Existing character journals import once into the account journals. Later changes in the two scopes stay separate.\n\n|cffffd1006. Share|r\nOutside combat, use Share to offer one creature's information to a named player using the same addon version. Select the traits to include and review the cost before Send. Received traits appear as unverified Rumours with the sender's name. Open Rumours, then use the green tick to verify a claim or x to reject it. Unlock the entry before verifying. Beast Lore is shared separately as a free, read-only client observation with sender attribution.\n\nThe book shows knowledge earned; Share shows what remains available after spending and reservations. If delivery is uncertain, knowledge stays spent. Reopen Share and use Retry for the same report without another charge, up to three times within 24 hours."),35,0,535)
+    local help,helpBody=createBookPage("ForeverFieldbookHelp",Tr("FOREVER FIELDBOOK - HELP"),24)
+    local helpInstructions=label(helpBody,Tr("|cffffd1001. Encounter|r\nBuild a creature journal by targeting or mousing over attackable NPCs. Readable names, creature types and levels are recorded automatically. Clicking a creature adds its entry even when Location is suppressed. Automatic locations require a positive range check within 40 yards and agreement among all 25 map samples within 42 yards. Where outdoor maps overlap, the live zone name must confirm your player map. A newly recorded zone announces New Location Observed once per creature. Observations in saved zones stay silent, including after reload. Location capture checks at most once per second per creature and needs about 10 yards of movement after an accepted capture. Kills count toward credit and rewards without recording locations. A skull means the level is unknown. While flying, including flight paths, target a creature or use the mouseover-open keybinding to record it; passive hovering does not count.\n\n|cffffd100Dungeons and raids|r\nIn instances such as Hall of Thanes, the game may hide creature identity, so selecting or hovering over a creature may not add it. A later readable target or mouseover observation can create the entry. Retained damage-meter records can add abilities to an existing entry, but cannot create or restore one. Use /fieldbook scan outside combat to retry ability imports; details the game still hides cannot be recorded.\n\n|cffffd1002. Record|r\nCasts with readable spell IDs are automatically confirmed with a cyan [A]; readable buffs are recorded outside combat. A matching player aura can identify the creature that caused a debuff or control effect and record its ability with [A]. Player-controlled and unidentified casters are ignored. Cast, buff and debuff rows also have portraits for manual assignment. Hover to check the captured creature; buffs identify the recipient. Portraits keep their captured creature when targets change. Unlock its entry before assigning; restricted IDs require manual entry. Change this under Options > Ability recording. The Bestiary records Flees at low health when a creature tries to flee and Calls allies when it calls for help or reinforcements, even as part of a longer emote. The “becomes enraged!” emote marks Enrages. A verified Enrage cast or buff (spell ID 8599) records both the ability and the trait. Combat Log > Live feed shows Blizzard's filtered combat messages and additional effects on you, even with the book closed and file logging off. Hover a spell for its tooltip and the targets at the time. A name-only tooltip is a possible match. Click a readable saved spell to review it in the ability editor. Other ability observations may remain pending for your review. Add missing abilities and damage observations manually; use your own measurements for damage ranges.\n\n|cffffd1003. Review|r\nSelect a creature to review abilities, defenses, behaviour and Notes. Confirm accurate abilities, reject doubtful ones or remove unwanted records. Optional Show expected immunities in Options starts off: [Type] labels are expectations, not observed or shareable immunity marks.\n\nOpen Locations and switch between Tracking: Kills and Tracking: Observations. Violet preserves historical kill positions; cyan shows where you stood during qualified nearby observations. New observations add the zone and observer position, including while locked. Hover zone names to see retained historical subzones. Approximate historical markers are not exact creature positions.\n\n|cffffd1004. Lock Entry|r\nUse Lock this entry to protect manual edits and the saved basic information; Unlock this entry resumes editing. Locked creatures stop adding casts, channels and reliably attributed buff/debuff observations to Last observed spell IDs, even when spell IDs are restricted. Buffs use the identified recipient; debuffs use the verified caster, never an unverified target. Their unpinned rows clear; pinned casts remain. Unlock to resume observations. A locked target shows a red Suppressed target hint when the window is visible. With Auto-fade enabled, the hint does not reveal an empty window. Locking does not stop kill credit or fresh automatic abilities and behaviours. Some basic facts, such as disposition and previously unknown levels, can still update. Notes remain editable.\n\nEnable all FFB tooltips in Options starts on and controls creature facts and spell IDs. Spell observation and ID feedback in chat starts off, separately from discovery announcements.\n\nConfirmed abilities can appear in creature tooltips. Use each ability's checkbox to choose which ones appear, even while locked. Hold Ctrl over a creature for available spell descriptions.\n\n|cffffd1005. Browse|r\nNarrow the index with creature-type filters, search and sorting. Index shows or hides the A-Z filters. The Next Bestiary entry and Previous Bestiary entry keybindings follow the filtered list while the Bestiary is open and no text field has focus.\n\nOptions > Data has an individual account-wide toggle for each of the seven supported journals. Uncheck a journal to use this character's separate data; changes apply after /reload. Annals always stays character-specific. Existing character journals import once into the account journals. Later changes in the two scopes stay separate.\n\n|cffffd1006. Share|r\nOutside combat, use Share to offer one creature's information to a named player using the same addon version. Select the traits to include and review the cost before Send. Received traits appear as unverified Rumours with the sender's name. Open Rumours, then use the green tick to verify a claim or x to reject it. Unlock the entry before verifying. Beast Lore is shared separately as a free, read-only client observation with sender attribution.\n\nThe book shows knowledge earned; Share shows what remains available after spending and reservations. If delivery is uncertain, knowledge stays spent. Reopen Share and use Retry for the same report without another charge, up to three times within 24 hours."),35,0,535)
     local pointsBlock=CreateFrame("Frame",nil,helpBody,"BackdropTemplate")
     pointsBlock:SetPoint("TOPLEFT",helpInstructions,"BOTTOMLEFT",0,-18)
     pointsBlock:SetWidth(535)
@@ -97,7 +97,7 @@ function ns.CreateBestiaryPages(journal,shell,book)
         showBookPage(self)
     end)
     help:Hide(); book.help=help
-    local options,body=createBookPage("ForeverFieldbookOptions",Tr("AZEROTH FIELDBOOK REWORK - OPTIONS"),65)
+    local options,body=createBookPage("ForeverFieldbookOptions",Tr("FOREVER FIELDBOOK - OPTIONS"),65)
     options:Hide()
     options.contentTop=80
     options.scroll:ClearAllPoints()
@@ -350,8 +350,8 @@ local function buildOptionsView(model,options,body,category)
         journalCheck("displayCastIDs","DisplayCastIDs","Display Cast IDs",30,78,460)
         local traits=journalCheck("behaviourTooltips","BehaviourTooltips","Show behaviour traits in creature tooltips",30,104,460)
         tooltip(traits,"Behaviour traits in creature tooltips","Show checked Behaviour traits such as Melee, Patrols and Flees at low health. Disposition and unverified Rumours are excluded. On by default.")
-        local master=journalCheck("tooltips","Tooltips","Enable all AFB tooltips",30,130,460)
-        tooltip(master,"AFB tooltips","On by default. Controls creature abilities, behaviours, kills, Chronicle lore hints and spell IDs. Disabling also turns off the client-wide aura spell-ID preference. Individual tooltip choices are retained.")
+        local master=journalCheck("tooltips","Tooltips","Enable all FFB tooltips",30,130,460)
+        tooltip(master,"FFB tooltips","On by default. Controls creature abilities, behaviours, kills, Chronicle lore hints and spell IDs. Disabling also turns off the client-wide aura spell-ID preference. Individual tooltip choices are retained.")
         windowCheck("highlightRestrictedData","Highlight restricted data in pink",160)
     end)
     section("General","Spell ID window",function()
@@ -482,7 +482,7 @@ local function buildOptionsView(model,options,body,category)
             description("Imports this character's Lorever archive into Lorekeeper's Chronicle: writings, people, landmarks and found places. It goes into the Chronicle storage chosen above, account-wide or this character's. Preview writes nothing; a repeated import adds only what is missing. Enable Lorever once and log in so its data is loaded.",30)
             button("loreverPreview","Preview import",30,118,180,function() options.showLoreverResult(ns.LoreverImport.Run(false)) end)
             button("loreverImport","Import Lorever",222,118,180,function()
-                if StaticPopup_Show then StaticPopup_Show("AZEROTHFIELDBOOK_LOREVER_IMPORT") end
+                if StaticPopup_Show then StaticPopup_Show("FOREVERFIELDBOOK_LOREVER_IMPORT") end
             end)
             local result=description("",160)
             function options.showLoreverResult(lines) result:SetText(table.concat(lines,"\n")) end
@@ -494,7 +494,7 @@ local function buildOptionsView(model,options,body,category)
             description("Imports this character's WoW Forever Diary herbs, fish, landmarks, traders and creatures into the Gatherer's Compendium, Angler's Almanac, Traveller's Atlas, Merchant's Ledger and Bestiary. Imported Bestiary kills count in the totals but earn no points. Each storage imports once. Enable WoW Forever Diary once, log in, then /reload before importing.",30)
             button("diaryPreview","Preview import",30,118,180,function() options.showDiaryResult(ns.DiaryImport.RunAll(false)) end)
             button("diaryImport","Import diary",222,118,180,function()
-                if StaticPopup_Show then StaticPopup_Show("AZEROTHFIELDBOOK_DIARY_IMPORT") end
+                if StaticPopup_Show then StaticPopup_Show("FOREVERFIELDBOOK_DIARY_IMPORT") end
             end)
             local result=description("",160)
             function options.showDiaryResult(lines) result:SetText(table.concat(lines,"\n")) end
@@ -517,13 +517,13 @@ local function buildOptionsView(model,options,body,category)
         section("Data","Reset entire Fieldbook",function()
             description("Deletes all account journals, this character's journals and settings, and saved backups. Other characters' separate saves are not accessible and may import again when those characters log in. Two confirmations are required; the UI then reloads.",34)
             button("fullReset","Reset entire Fieldbook",30,118,230,function()
-                if StaticPopup_Show then StaticPopup_Show("AZEROTHFIELDBOOK_FULL_RESET_REVIEW") end
+                if StaticPopup_Show then StaticPopup_Show("FOREVERFIELDBOOK_FULL_RESET_REVIEW") end
             end)
         end)
     end
     section("Data","Bestiary backup and reset",function()
         button("resetBestiary","Reset Bestiary",30,34,160,function()
-            if StaticPopup_Show then StaticPopup_Show("AZEROTHFIELDBOOK_BESTIARY_RESET_CONFIRM") end
+            if StaticPopup_Show then StaticPopup_Show("FOREVERFIELDBOOK_BESTIARY_RESET_CONFIRM") end
         end)
         if model.backupWindow then
             button("backupButton","Backup Bestiary",208,34,160,function() model.backupWindow:Open(true,windowStrata()) end)
@@ -584,7 +584,7 @@ function ns.CreateFieldbookOptions(journal,shell,callbacks)
         },callbacks.onRestored)
     end
     if type(StaticPopupDialogs) == "table" then
-        StaticPopupDialogs.AZEROTHFIELDBOOK_BESTIARY_RESET_CONFIRM = {
+        StaticPopupDialogs.FOREVERFIELDBOOK_BESTIARY_RESET_CONFIRM = {
             text = string.format(Tr("Reset the %s Forever Fieldbook Bestiary? This deletes its creature entries, notes, abilities, damage records and sharing knowledge/history, plus this character's settings. Saved backups and the Event log are kept."),Tr(journal:IsAccountWideTrackingActive() and "account-wide" or "character")),
             button1 = YES, button2 = NO,
             OnAccept = function()
@@ -599,7 +599,7 @@ function ns.CreateFieldbookOptions(journal,shell,callbacks)
             end,
             timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
         }
-        StaticPopupDialogs.AZEROTHFIELDBOOK_DIARY_IMPORT = {
+        StaticPopupDialogs.FOREVERFIELDBOOK_DIARY_IMPORT = {
             text = Tr("Import this character's WoW Forever Diary herbs and fish now? Each storage imports them once; nothing is removed."),
             button1 = YES, button2 = NO,
             OnAccept = function()
@@ -609,7 +609,7 @@ function ns.CreateFieldbookOptions(journal,shell,callbacks)
             end,
             timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
         }
-        StaticPopupDialogs.AZEROTHFIELDBOOK_LOREVER_IMPORT = {
+        StaticPopupDialogs.FOREVERFIELDBOOK_LOREVER_IMPORT = {
             text = Tr("Import this character's Lorever archive into the Chronicle now? Existing entries are merged and nothing is removed. Lorever's data stays unchanged."),
             button1 = YES, button2 = NO,
             OnAccept = function()
@@ -620,15 +620,15 @@ function ns.CreateFieldbookOptions(journal,shell,callbacks)
             timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
         }
         if ns.FieldbookBackups and ns.FieldbookBackups.StageFullReset then
-            StaticPopupDialogs.AZEROTHFIELDBOOK_FULL_RESET_REVIEW={
+            StaticPopupDialogs.FOREVERFIELDBOOK_FULL_RESET_REVIEW={
                 text=Tr("Reset the entire Fieldbook? This deletes all account-wide journals, this character's journals and settings, and saved backups. Other characters' separate saves remain. Continue to the final confirmation?"),
                 button1=Tr("Continue"),button2=NO,
                 OnAccept=function()
-                    if not ns.InitializationBlocked then StaticPopup_Show("AZEROTHFIELDBOOK_FULL_RESET_CONFIRM") end
+                    if not ns.InitializationBlocked then StaticPopup_Show("FOREVERFIELDBOOK_FULL_RESET_CONFIRM") end
                 end,
                 timeout=0,whileDead=true,hideOnEscape=true,preferredIndex=3,
             }
-            StaticPopupDialogs.AZEROTHFIELDBOOK_FULL_RESET_CONFIRM={
+            StaticPopupDialogs.FOREVERFIELDBOOK_FULL_RESET_CONFIRM={
                 text=Tr("Final confirmation: permanently delete all accessible Fieldbook data, including saved backups, and reload now? This cannot be undone. Other characters' retained journals may import again when they log in."),
                 button1=Tr("Delete and reload"),button2=NO,
                 OnAccept=function()

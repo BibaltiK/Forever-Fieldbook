@@ -596,7 +596,7 @@ class EntranceTests(unittest.TestCase):
             local id=assert(next(j.entrances.records))
             assert(not j.entrances:Layer('entrance') and not c.main and not shell:GetFrame())
             local expected='|cffffd100[Recorded]|r |cff80d0ffTraveller’s Atlas:|r |cffffffffQuiet Hollow entrance |cff80d0ff[A]|r|r |cff999999(Coast 101 • 25.0, 25.0)|r'
-            assert(#chat==1 and chat[1]=='|cff80d0ffAFB:|r '..expected)
+            assert(#chat==1 and chat[1]=='|cff80d0ffFFB:|r '..expected)
             assert(#log==1 and log[1].message==expected and log[1].details.kind=='atlas-recorded')
             assert(log[1].details.entranceID==id and log[1].details.mapID==101 and log[1].details.automatic)
             assert(j.entrances:Record(observe(2501,'exit'))==id and j.entrances:Get(id).total==2)

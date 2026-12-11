@@ -108,7 +108,7 @@ class DetectedAbilityTests(unittest.TestCase):
             units.target=nil;fire('PLAYER_TARGET_CHANGED')
             units.target=spawn('reselected',false);fire('PLAYER_TARGET_CHANGED');detected(secret,103)
             assert(hint(), 'leaving the selection allows rediscovery')
-            SlashCmdList.AZEROTHFIELDBOOK('wipe');SlashCmdList.AZEROTHFIELDBOOK('wipe confirm')
+            SlashCmdList.FOREVERFIELDBOOK('wipe');SlashCmdList.FOREVERFIELDBOOK('wipe confirm')
             detected(secret,104);assert(not hint() and not next(journal.entries))
             fire('PLAYER_TARGET_CHANGED');detected(secret,105);assert(hint())
             publicTree(ForeverFieldbookDB)
