@@ -1,18 +1,18 @@
-BINDING_NAME_FOREVERFIELDBOOK_ATLAS_POINT = "Record Atlas survey point"
 local addonName, ns = ...
 local Tr = ns.Tr
+BINDING_NAME_FOREVERFIELDBOOK_ATLAS_POINT = Tr("Record Atlas survey point")
 local defaultModelRotation = math.rad(25)
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
 local function trValue(value) if type(value)=="string" then return Tr(value) end return value end
 -- Keep the copper circle at the calibrated elite position for every rank.
 local portraitHeaderX=314-(24+(-15*48/58-10-24)*1.20)
 BINDING_HEADER_FOREVERFIELDBOOK = "Forever Fieldbook"
-BINDING_NAME_CLASSICBESTIARY_BOOK = "Toggle Forever Fieldbook"
-BINDING_NAME_CLASSICBESTIARY_MOUSEOVER_BOOK = "Open Forever Fieldbook at mouseover"
-BINDING_NAME_CLASSICBESTIARY_NEXT_ENTRY = "Next Bestiary entry"
-BINDING_NAME_CLASSICBESTIARY_PREVIOUS_ENTRY = "Previous Bestiary entry"
-BINDING_NAME_FOREVERFIELDBOOK_NEXT_PAGE = "Next Page"
-BINDING_NAME_FOREVERFIELDBOOK_PREVIOUS_PAGE = "Previous Page"
+BINDING_NAME_CLASSICBESTIARY_BOOK = Tr("Toggle Forever Fieldbook")
+BINDING_NAME_CLASSICBESTIARY_MOUSEOVER_BOOK = Tr("Open Forever Fieldbook at mouseover")
+BINDING_NAME_CLASSICBESTIARY_NEXT_ENTRY = Tr("Next Bestiary entry")
+BINDING_NAME_CLASSICBESTIARY_PREVIOUS_ENTRY = Tr("Previous Bestiary entry")
+BINDING_NAME_FOREVERFIELDBOOK_NEXT_PAGE = Tr("Next Page")
+BINDING_NAME_FOREVERFIELDBOOK_PREVIOUS_PAGE = Tr("Previous Page")
 local effectGroups = {
     { "Control", { "Stun", "Root/Immobilize", "Slow/Snare", "Daze", "Fear", "Horror", "Disorient", "Sleep/Incapacitate", "Polymorph/Transform", "Charm/Possession", "Banish", "Knockback/Pull", "Disarm", "Silence" } },
     { "Combat", { "Interrupt", "School Lockout", "Damage over Time", "Heal", "Heal over Time", "Shield/Absorb", "Damage Reduction", "Damage Vulnerability", "Enrage", "Immunity/Invulnerability" } },

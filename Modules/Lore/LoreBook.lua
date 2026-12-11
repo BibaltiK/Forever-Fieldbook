@@ -145,7 +145,7 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
         return rows
     end
     function c:Overview(e)
-        local lines={L.kinds[e.kind]..(e.subtype~="" and " • "..e.subtype or ""),string.format(Tr("Created %s • Updated %s"),dateText(e.created),dateText(e.updated))}
+        local lines={L.kinds[e.kind]..(e.subtype~="" and " • "..Tr(e.subtype) or ""),string.format(Tr("Created %s • Updated %s"),dateText(e.created),dateText(e.updated))}
         if e.firstEncounter then lines[#lines+1]=string.format(Tr("First encounter %s • Last encounter %s"),dateText(e.firstEncounter),dateText(e.lastEncounter)) end
         if e.sourceTitle and e.sourceTitle~="" then lines[#lines+1]=string.format(Tr("Observed source title: %s"),e.sourceTitle) end
         if e.kind=="writing" then
@@ -209,7 +209,7 @@ function ns.CreateLoreBook(journal,tracking,shell,references)
             local p=row.page
             local source=row.report or e
             local metadata=provenance(p,row.report,L.IsMail(source))
-            if source.subtype and source.subtype~="" then metadata=metadata..string.format(Tr("\nSource type: %s"),source.subtype) end
+            if source.subtype and source.subtype~="" then metadata=metadata..string.format(Tr("\nSource type: %s"),Tr(source.subtype)) end
             if not row.report then
                 local itemID=(e.identity or ""):match('^item:(%d+)$')
                 if itemID then metadata=metadata..string.format(Tr("\nSource item ID: %s"),itemID) end

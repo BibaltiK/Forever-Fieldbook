@@ -27,7 +27,7 @@ function ns.CreateAtlasReferences(bestiary,getGathering,shell)
         return minimum,maximum
     end
 
-    result:Register("bestiary",{title="Bestiary",list=function()
+    result:Register("bestiary",{title=Tr("Bestiary"),list=function()
         local rows={}
         if not bestiary then return rows end
         -- This is the section's own visible index, including its locked-name

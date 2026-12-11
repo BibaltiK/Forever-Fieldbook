@@ -92,10 +92,10 @@ function R.Preview(v)
     local lines={Tr("Historical container report: ")..r.identity.name,Tr("Source claim: ")..r.identity.source..Tr(" (not authenticated)"),
         Tr("Past finds — current availability unknown. Acceptance records reported evidence only.")}
     for _,row in ipairs(r.encounters) do
-        lines[#lines+1]="\n"..T.Date(row.origin.at).." • "..row.origin.source.." / "..row.origin.method
+        lines[#lines+1]="\n"..T.Date(row.origin.at).." • "..row.origin.source.." / "..Tr(row.origin.method)
         lines[#lines+1]=T.Outcome(row);lines[#lines+1]=T.LocationText(row.location);lines[#lines+1]=T.captures[row.capture]
         for _,item in ipairs(row.items) do lines[#lines+1]=(item.name or "Item #"..item.itemID).." × "..item.quantity..Tr(" observed")..(item.recovered and Tr(" • source reports recovering ")..item.recovered or "") end
-        if row.access~="" then lines[#lines+1]=Tr("Access (")..row.accessMethod.."): "..row.access end
+        if row.access~="" then lines[#lines+1]=Tr("Access (")..Tr(row.accessMethod).."): "..row.access end
         if row.note~="" then lines[#lines+1]=Tr("Included note: ")..row.note end
     end
     if r.note and r.note~="" then lines[#lines+1]=Tr("Included kind note: ")..r.note end

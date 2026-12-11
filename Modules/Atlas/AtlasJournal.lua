@@ -6,14 +6,14 @@ local A={SCHEMA=1,MAX_RECORDS=5000,MAX_EXPEDITIONS=1000,MAX_STOPS=100}
 A.weatherTypes={[0]=Tr("Clear"),[1]="Rain",[2]="Snow",[3]="Sandstorm",[4]=Tr("Other weather")}
 ns.Atlas=A
 A.categories={
-    {id="cave",label=Tr("Cave / Entrance"),short="Caves",icon="Interface\\Icons\\Spell_Shadow_Twilight"},
-    {id="ruins",label="Ruins",short="Ruins",icon="Interface\\Icons\\INV_Misc_StoneTablet_01"},
-    {id="route",label=Tr("Route / Passage"),short="Routes",icon="Interface\\Icons\\Ability_Tracking"},
-    {id="crossing",label="Crossing",short="Crossings",icon="Interface\\Icons\\INV_Misc_Foot_Kodo"},
-    {id="useful",label=Tr("Useful Place"),short="Useful",icon="Interface\\Icons\\INV_Misc_Spyglass_03"},
-    {id="camp",label=Tr("Camp / Settlement"),short="Camps",icon="Interface\\Icons\\Spell_Fire_Fire"},
-    {id="landmark",label="Landmark",short="Landmarks",icon="Interface\\Icons\\INV_Misc_Map_01"},
-    {id="other",label="Other",short="Other",icon="Interface\\Icons\\INV_Misc_QuestionMark"},
+    {id="cave",label=Tr("Cave / Entrance"),short=Tr("Caves"),icon="Interface\\Icons\\Spell_Shadow_Twilight"},
+    {id="ruins",label=Tr("Ruins"),short=Tr("Ruins"),icon="Interface\\Icons\\INV_Misc_StoneTablet_01"},
+    {id="route",label=Tr("Route / Passage"),short=Tr("Routes"),icon="Interface\\Icons\\Ability_Tracking"},
+    {id="crossing",label=Tr("Crossing"),short=Tr("Crossings"),icon="Interface\\Icons\\INV_Misc_Foot_Kodo"},
+    {id="useful",label=Tr("Useful Place"),short=Tr("Useful"),icon="Interface\\Icons\\INV_Misc_Spyglass_03"},
+    {id="camp",label=Tr("Camp / Settlement"),short=Tr("Camps"),icon="Interface\\Icons\\Spell_Fire_Fire"},
+    {id="landmark",label=Tr("Landmark"),short=Tr("Landmarks"),icon="Interface\\Icons\\INV_Misc_Map_01"},
+    {id="other",label=Tr("Other"),short=Tr("Other"),icon="Interface\\Icons\\INV_Misc_QuestionMark"},
 }
 A.category={};for _,c in ipairs(A.categories) do A.category[c.id]=c end
 -- Generic validators live in Shared/Core/Util.lua. Re-export them so the rest

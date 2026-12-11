@@ -4,8 +4,8 @@ local T,U=ns.Treasure,ns.AtlasUI
 local ROW_HEIGHT,LIST_HEIGHT=60,462
 local VISIBLE_ROWS=math.ceil(LIST_HEIGHT/ROW_HEIGHT)+1
 local HISTORY_PAGE=8
-local categories={world=Tr("World finds"),portable="Portable",salvage="Salvage"}
-local knowledge={personal="Personal",reported=Tr("Reported only"),missing=Tr("No contents"),contents=Tr("Has contents")}
+local categories={world=Tr("World finds"),portable=Tr("Portable"),salvage=Tr("Salvage")}
+local knowledge={personal=Tr("Personal"),reported=Tr("Reported only"),missing=Tr("No contents"),contents=Tr("Has contents")}
 local function icon(item)
     if item and item.form=="world" then return T.WORLD_ICON end
     local value=item and item.itemID and T.Read(C_Item and C_Item.GetItemIconByID or GetItemIcon,item.itemID)
@@ -73,13 +73,13 @@ function ns.CreateTreasureBook(journal,tracking,shell)
         for i=state.historyOffset+1,math.min(#all,state.historyOffset+HISTORY_PAGE) do history[#history+1]=all[i] end
         if #all>HISTORY_PAGE then add(Tr("Showing encounters ")..(state.historyOffset+1).."–"..math.min(#all,state.historyOffset+HISTORY_PAGE)..Tr(" of ")..#all..Tr(". Use Newer / Older above the map."),nil,nil,"guidance") end
         if detail=="summary" then
-            add((e.form=="world" and Tr("World find") or Tr("Portable container")).." • "..e.category.."\n"..
+            add(T.FormLabel(e.form).." • "..T.CategoryLabel(e.category).."\n"..
                 (e.itemID and Tr("Item identity: ")..e.itemID or Tr("Provisional kind: ")..e.id..Tr(". Matching names do not prove matching kinds.")))
             add(summary.knowledge.." • "..summary.personal..Tr(" personal recorded encounters • ")..summary.reported..Tr(" reported encounters\n")..
                 summary.inspections..Tr(" personal inspections • ")..summary.recoveries..Tr(" items explicitly recorded as recovered"),nil,nil,"body",Tr("Recorded encounters"))
             add(summary.contents==0 and Tr("Contents not recorded. This does not mean the container was empty.") or Tr("Contents observations retain their own encounter, location and source. Missing items in partial captures are not confirmed absences."),nil,nil,"guidance",Tr("Contents evidence"))
             for _,v in ipairs(history) do if v.access~="" then
-                add(Tr("Access (")..(v.reported and Tr("reported / ") or "")..v.accessMethod.."): "..v.access.."\n"..T.Date(v.origin.at).." • "..T.LocationText(v.location),nil,v.id)
+                add(Tr("Access (")..(v.reported and Tr("reported / ") or "")..Tr(v.accessMethod).."): "..v.access.."\n"..T.Date(v.origin.at).." • "..T.LocationText(v.location),nil,v.id)
             end end
             add(Tr("Automatic capture records observed contents from matched world and portable containers. Use Record a find for acquisition context, access requirements and personally recovered quantities."),nil,nil,"guidance",Tr("Recording finds"))
         elseif detail=="notes" then
@@ -90,7 +90,7 @@ function ns.CreateTreasureBook(journal,tracking,shell)
         elseif detail=="contents" then
             local any=false
             for _,v in ipairs(history) do if v.facts.inspected or #v.items>0 then
-                add(T.Date(v.origin.at).." • "..(v.reported and Tr("Reported by ") or Tr("Personal / ")..v.origin.method..": ")..v.origin.source..
+                add(T.Date(v.origin.at).." • "..(v.reported and Tr("Reported by ") or Tr("Personal / ")..Tr(v.origin.method)..": ")..v.origin.source..
                     "\n"..T.LocationText(v.location).."\n"..T.captures[v.capture],nil,v.id)
                 rows[#rows].divider=any;any=true
                 for _,item in ipairs(v.items) do
@@ -107,7 +107,7 @@ function ns.CreateTreasureBook(journal,tracking,shell)
             if #list==0 then add(Tr("No encounters remain for this kind. Its personal notes and bookmark are retained.")) end
             for _,v in ipairs(list) do
                 local text=(v.id==state.encounter and Tr("Selected • ") or "")..journal:Title(journal:Get(v.kindID)).." • "..T.Date(v.origin.at)..
-                    "\n"..(v.reported and Tr("Reported by ") or Tr("Personal / ")..v.origin.method..": ")..v.origin.source.." • "..T.Outcome(v)..
+                    "\n"..(v.reported and Tr("Reported by ") or Tr("Personal / ")..Tr(v.origin.method)..": ")..v.origin.source.." • "..T.Outcome(v)..
                     "\n"..T.LocationText(v.location).."\n"..T.captures[v.capture]
                 if v.reported then text=text..Tr(" • received ")..T.Date(v.received) end
                 if v.access~="" then text=text..Tr("\nAccess (")..v.accessMethod.."): "..v.access end
@@ -220,7 +220,7 @@ function ns.CreateTreasureBook(journal,tracking,shell)
             row:ClearAllPoints();row:SetPoint("TOPLEFT",0,-(first+i-1)*ROW_HEIGHT)
             if found then
                 local e,s=found.entry,found.summary;row.name:SetText((e.bookmark and U.SavedIcon(true) or "")..T.Safe(found.title));row.icon:SetTexture(icon(e))
-                row.kind:SetText(T.Safe((e.form=="world" and "World" or "Portable").." / "..e.category.." • "..found.zone))
+                row.kind:SetText(T.Safe(T.FormLabel(e.form).." / "..T.CategoryLabel(e.category).." • "..found.zone))
                 row.knowledge:SetText((s.personal==0 and s.reported>0 and "[R] " or "")..(s.contents>0 and Tr("Contents recorded") or Tr("Contents not recorded")))
                 row:SetSelected(e.id==state.selected)
             end
@@ -240,7 +240,7 @@ function ns.CreateTreasureBook(journal,tracking,shell)
         for key,button in pairs(m.detailButtons) do button:SetSelected(state.detail==key) end
         local e=journal:Get(state.selected);local s=e and journal:Summary(e)
         m.name:SetText(e and T.Safe(journal:Title(e)) or Tr("Treasure Journal"))
-        m.summary:SetText(e and ((e.form=="world" and Tr("World find") or Tr("Portable container")).." • "..e.category.." • "..s.knowledge) or Tr("A personal guide to temporary discoveries"))
+        m.summary:SetText(e and (T.FormLabel(e.form).." • "..T.CategoryLabel(e.category).." • "..s.knowledge) or Tr("A personal guide to temporary discoveries"))
         m.counts:SetText(e and (s.personal..Tr(" personal encounters • ")..s.reported..Tr(" reported • latest observation: ")..(s.last>0 and T.Date(s.last) or "Unknown")) or Tr("Choose a known kind or record a new find."))
         local v=journal.encounters[state.encounter]
         m.focus:SetText(v and T.Safe(T.Outcome(v).." • "..T.Date(v.origin.at)) or Tr("No encounter selected"))
@@ -307,7 +307,7 @@ function ns.CreateTreasureBook(journal,tracking,shell)
                     end)
                     item:SetResponse(MenuResponse.Refresh)
                 end
-                local category=root:CreateButton("Categories")
+                local category=root:CreateButton(Tr("Categories"))
                 checkbox(category,Tr("All categories"),"category",nil)
                 for _,id in ipairs({"world","portable","salvage"}) do checkbox(category,categories[id],"category",id) end
                 root:CreateDivider();root:CreateTitle(Tr("Filters"))

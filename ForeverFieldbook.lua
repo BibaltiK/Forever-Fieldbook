@@ -91,9 +91,10 @@ local function announceBestiary(entry, title, amount, observation, categoryOnly,
     local basic = ST.journal.GetBasicInfo and ST.journal:GetBasicInfo(entry.id) or entry
     observation = observation or {}
     local category = observation.category or basic.category
-    local details = { publicString(category) and category:gsub("[|%c]", "") or "Unclassified" }
+    local cleaned = publicString(category) and category:gsub("[|%c]", "") or nil
+    local details = { cleaned and ns.Tr(cleaned) or ns.Tr("Unclassified") }
     if not categoryOnly then
-        if positiveID(observation.level) then details[#details + 1] = "Lvl" .. observation.level end
+        if positiveID(observation.level) then details[#details + 1] = string.format(ns.Tr("Lvl %s"), observation.level) end
         if publicString(observation.location) then details[#details + 1] = observation.location end
     end
     local text, recorded

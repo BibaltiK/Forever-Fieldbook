@@ -238,7 +238,7 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
         if e then
             detail={string.format("%s — %s",e.name,categoryInfo(e.category).label),
                 (e.zone~="" and e.zone or Tr("Unknown zone"))..(e.subzone~="" and " / "..e.subzone or "")..(A.Position(e) and string.format(" • %.1f, %.1f",e.x/100,e.y/100) or Tr(" • Unpositioned")),
-                string.format(Tr("Knowledge: %s (%s) • %s"),e.provenance.kind,e.provenance.source,e.explored and Tr("Explored — your assertion") or Tr("Not marked explored")),
+                string.format(Tr("Knowledge: %s (%s) • %s"),Tr(e.provenance.kind),Tr(e.provenance.source),e.explored and Tr("Explored — your assertion") or Tr("Not marked explored")),
                 string.format(Tr("Created %s • Updated %s"),U.Date(e.created),U.Date(e.updated))}
             if e.notes~="" then detail[#detail+1]=string.format(Tr("Notes: %s"),e.notes) end
             if e.access~="" then detail[#detail+1]=string.format(Tr("Access: %s"),e.access) end
@@ -607,7 +607,7 @@ function ns.CreateAtlasBook(journal,shell,adapters,eventJournal)
         group:SetPoint("TOPLEFT",660,-91);group:SetSize(262,107);group:EnableMouse(false)
         group:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=8})
         group:SetBackdropColor(0.055,0.04,0.022,0.6);group:SetBackdropBorderColor(0.45,0.30,0.13,0.75)
-        U.Label(group,"Sub-zones",12,-7,80,"GameFontNormalSmall")
+        U.Label(group,Tr("Sub-zones"),12,-7,80,"GameFontNormalSmall")
         m.labelSize=U.SmallSlider(group,"",96,-68,0,2,24,1,function(v) return tostring(v) end,function(value)
             if not journal.readOnly then state.subzoneLabelSize=value end
             c:Refresh()

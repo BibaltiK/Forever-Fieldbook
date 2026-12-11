@@ -35,7 +35,7 @@ class AnnouncementTests(unittest.TestCase):
 
     def test_single_discovery_has_exact_wording_and_colors(self):
         self.lua.execute('observe(); observe(); tick()')
-        self.assertEqual(self.messages(), [announcement('New discovery!', 'Beast • Lvl11', None)])
+        self.assertEqual(self.messages(), [announcement('New discovery!', 'Beast • Lvl 11', None)])
 
     def test_level_and_location_use_current_observation_even_when_locked(self):
         self.lua.execute('''
@@ -73,7 +73,7 @@ class AnnouncementTests(unittest.TestCase):
     def test_kill_milestones_have_exact_punctuation_and_no_level_or_zone(self):
         self.lua.execute("for i=1,101 do beginKill('kill'..i); finishKill() end")
         self.assertEqual(self.messages(), [
-            announcement('New discovery!', 'Beast • Lvl11', None),
+            announcement('New discovery!', 'Beast • Lvl 11', None),
             announcement('First kill!', 'Beast'),
             announcement('25 kills!', 'Beast'),
             announcement('50 kills!!', 'Beast', 2),
@@ -89,7 +89,7 @@ class AnnouncementTests(unittest.TestCase):
                     settings.pointAnnouncements = points
                     settings.creatureAnnouncements = discoveries
                     self.lua.execute('observe(); observe()')
-                    expected = [announcement('New discovery!', 'Beast • Lvl11', None)] if discoveries else []
+                    expected = [announcement('New discovery!', 'Beast • Lvl 11', None)] if discoveries else []
                     self.assertEqual(self.messages(), expected)
                     self.lua.execute("messages={}; units.target.level=10; zone='New location'; observe()")
                     self.assertEqual(len(self.messages()), 0)
@@ -120,7 +120,7 @@ class AnnouncementTests(unittest.TestCase):
         ''')
         self.assertEqual(self.messages(), [])
         self.lua.execute("units.target.name='Forest Lurker'; observe()")
-        self.assertEqual(self.messages(), [announcement('New discovery!', 'Beast • Lvl11', None)])
+        self.assertEqual(self.messages(), [announcement('New discovery!', 'Beast • Lvl 11', None)])
 
     def test_unreadable_details_are_not_invented_or_stringified(self):
         self.lua.execute('''

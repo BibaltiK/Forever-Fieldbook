@@ -187,7 +187,7 @@ end
 function R.Preview(value)
     local r,err=R.Normalize(value);if not r then return nil,err end
     local function where(p) return (p.zone~="" and p.zone or "Unknown zone")..(p.mapID and Tr(" [map ")..p.mapID.."]" or "")..(A.Position(p) and string.format(" (%.1f, %.1f)",p.x/100,p.y/100) or Tr(" — unpositioned")) end
-    local lines={r.title,Tr("Region: ")..r.region.name.." ("..r.region.kind..(r.region.mapID and Tr(", map ")..r.region.mapID or "")..")",Tr("Source attribution: ")..r.source..Tr(" (not authenticated)"),
+    local lines={r.title,Tr("Region: ")..r.region.name.." ("..Tr(r.region.kind)..(r.region.mapID and Tr(", map ")..r.region.mapID or "")..")",Tr("Source attribution: ")..r.source..Tr(" (not authenticated)"),
         Tr("Created: ")..r.created,Tr("Only the notes printed below are included. Routes include their recorded stop names and positions."),""}
     local function refs(e)
         for _,id in ipairs(e.related) do lines[#lines+1]=Tr("  Related in this report: ")..id end
@@ -196,7 +196,7 @@ function R.Preview(value)
     for _,e in ipairs(r.records) do
         lines[#lines+1]=e.id.." • "..e.name.." ["..A.category[e.category].label.."]"
         lines[#lines+1]=where(e)..(e.subzone~="" and " / "..e.subzone or "")
-        lines[#lines+1]=Tr("Knowledge: ")..e.knowledge.kind.." — "..e.knowledge.source
+        lines[#lines+1]=Tr("Knowledge: ")..Tr(e.knowledge.kind).." — "..Tr(e.knowledge.source)
         for i,s in ipairs(e.stops) do lines[#lines+1]=i..". "..s.name..(s.missing and Tr(" (missing reference)") or "").." — "..where(s)..(s.ref and " ["..s.ref.."]" or "") end
         for _,k in ipairs({"notes","access","interior"}) do if e[k]~=nil then lines[#lines+1]=Tr("Included ")..k..": "..e[k] end end
         if e.interiorMapID then lines[#lines+1]=Tr("Interior map: ")..e.interiorMapID end

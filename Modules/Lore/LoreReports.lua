@@ -230,7 +230,7 @@ function R.Preview(value)
         string.format(Tr("Claimed original source: %s"),r.originalSource),
         Tr("One included entry; related references never include their linked records."),
         Tr("All received material stays reported. No personal encounter, reading credit or Knowledge is granted."),
-        string.format(Tr("Pages: %s • passages: %s • locations: %s"),#r.pages,#r.passages,#r.locations),string.format(Tr("Original title: %s"),r.sourceTitle),string.format(Tr("Subtype: %s"),r.subtype)}
+        string.format(Tr("Pages: %s • passages: %s • locations: %s"),#r.pages,#r.passages,#r.locations),string.format(Tr("Original title: %s"),r.sourceTitle),string.format(Tr("Subtype: %s"),Tr(r.subtype))}
     for _,p in ipairs(r.pages) do lines[#lines+1]=string.format(Tr("\nPage %s • claimed %s / %s\n%s"),(p.number~=nil and tostring(p.number) or Tr("unknown")),Tr(p.method),p.source,L.Plain(p.raw)) end
     for _,p in ipairs(r.passages) do
         lines[#lines+1]=string.format(Tr("\n%s • %s%s"),Tr(p.nature),p.source,p.private and Tr(" • explicitly shared private passage") or '')..

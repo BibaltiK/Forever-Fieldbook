@@ -141,6 +141,7 @@ ns.Locale:Register("deDE", {
     ["This creature's rumour storage is full."]="Der Gerüchtespeicher für diese Kreatur ist voll.",
     ["Shared creature storage is full."]="Der gemeinsame Kreaturenspeicher ist voll.",
     ["Incoming report from %s: %s"]="Eingehender Bericht von %s: %s",
+    ["Incoming report from %s: %s %s"]="Eingehender Bericht von %s: %s %s",
     ["Offer sent"]="Angebot gesendet",
     ["Offer received"]="Angebot empfangen",
     ["Offer expired"]="Angebot abgelaufen",

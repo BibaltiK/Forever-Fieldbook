@@ -16,7 +16,7 @@ function ns.CreateAnglingEventLog(journal,shell)
         for i=#entries-self.index*50,math.max(1,#entries-self.index*50-49),-1 do
             local e=entries[i]
             local stamp=A.Read(date,"%Y-%m-%d %H:%M:%S",e.at) or Tr("Unknown time")
-            lines[#lines+1]="|cff999999"..A.Safe(stamp).."|r  |cffffd100"..A.Safe(e.kind).."|r\n"..A.Safe(ns.TrEvent(e))
+            lines[#lines+1]="|cff999999"..A.Safe(stamp).."|r  |cffffd100"..A.Safe(Tr(e.kind)).."|r\n"..A.Safe(ns.TrEvent(e))
         end
         text:SetText(#lines>0 and table.concat(lines,"\n\n") or
             Tr("No Almanac events recorded yet. New catches, fishing failures, pool discoveries and journal corrections will appear here.\n\nThis character keeps an ongoing history until you clear the log. Older journal entries are not reconstructed as new events."))

@@ -1,6 +1,14 @@
 local _, ns = ...
 local Tr=ns.Tr
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
+-- Stored counterparties stay English; contact names inside them are not translated.
+local function counterpartyLabel(value)
+    if type(value)~="string" then return value end
+    for _,prefix in ipairs({"Merchant: ","Trainer: "}) do
+        if value:sub(1,#prefix)==prefix then return Tr(prefix)..value:sub(#prefix+1) end
+    end
+    return Tr(value)
+end
 local L,U,R=ns.Ledger,ns.AtlasUI,ns.LedgerReports
 local date=L.Date
 local trainingColors={available="ff80e680",unavailable="ffff8080",used="ff999999",unknown="ffffd100"}
@@ -734,7 +742,7 @@ function ns.CreateLedgerBook(journal,tracking,shell,eventJournal)
             local iso=L.Read(_G.date,"%Y-%m-%d %H:%M",entry.at) or ""
             if entry.last then iso=iso.." "..(L.Read(_G.date,"%Y-%m-%d %H:%M",entry.last) or "") end
             local party=entry.source=="loot" and ((entry.context and Tr(entry.context) or Tr("Looted cash"))..(entry.counterparty and (" — "..entry.counterparty) or "")) or entry.source=="discrepancy" and Tr("Login balance discrepancy")
-                or (entry.counterparty and Tr(entry.counterparty)) or (entry.context and Tr("Purchase / training")) or (entry.amount>0 and Tr("Unidentified income") or Tr("Unidentified expenditure"))
+                or (entry.counterparty and counterpartyLabel(entry.counterparty)) or (entry.context and Tr("Purchase / training")) or (entry.amount>0 and Tr("Unidentified income") or Tr("Unidentified expenditure"))
             local searchable=(stamp.." "..iso.." "..(entry.context or "").." "..party):lower()
             if (not p.direction or (p.direction=="income" and entry.amount>0) or (p.direction=="expense" and entry.amount<0))
                 and searchable:find(query,1,true) then

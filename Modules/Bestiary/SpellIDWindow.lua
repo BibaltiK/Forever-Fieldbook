@@ -7,8 +7,8 @@ end
 local function textFont(base) return ns.TextSize and ns.TextSize:Font(base) or base end
 local window = {}
 ns.SpellIDWindow = window
-BINDING_NAME_FOREVERFIELDBOOK_PIN_CAST = "Pin latest enemy cast"
-BINDING_NAME_FOREVERFIELDBOOK_UNPIN_CAST = "Unpin last pinned enemy cast"
+BINDING_NAME_FOREVERFIELDBOOK_PIN_CAST = Tr("Pin latest enemy cast")
+BINDING_NAME_FOREVERFIELDBOOK_UNPIN_CAST = Tr("Unpin last pinned enemy cast")
 local recordedAbility
 local creatureLocked
 local updateTargetSuppression
@@ -160,7 +160,7 @@ local function castTooltip(row, owner)
         GameTooltip:SetText(row.candidate and row.candidate.name or row.castTitle)
     elseif row.candidate then GameTooltip:AddLine(row.candidate.name, 1, 0.82, 0.4) end
     if row.candidate and row.candidate.description then
-        GameTooltip:AddLine(row.candidate.description, 0.7, 0.7, 0.7, true)
+        GameTooltip:AddLine(Tr(row.candidate.description), 0.7, 0.7, 0.7, true)
     end
     if row.pinned then
         GameTooltip:AddLine(Tr("Pinned. This cast stays until you unpin it."), 0.5, 0.82, 1, true)
@@ -197,7 +197,7 @@ local function portraitTooltip(row)
         GameTooltip:AddLine(Tr("Assigned to this creature in the Bestiary."), 0.5, 1, 0.5, true)
         GameTooltip:AddLine(Tr("Left-click: open this creature in the Bestiary."),1,1,1,true)
     else
-        GameTooltip:AddLine(row.candidate.description or Tr("Your target when this effect was detected. The caster is unverified."), 1, 0.82, 0.4, true)
+        GameTooltip:AddLine(row.candidate.description and Tr(row.candidate.description) or Tr("Your target when this effect was detected. The caster is unverified."), 1, 0.82, 0.4, true)
         if row.candidate.casterName then GameTooltip:AddLine(string.format(Tr("Cast by: %s"), row.candidate.casterName), 0.7, 0.7, 0.7, true) end
         if validID(row.rawID) then
             GameTooltip:AddLine(string.format(Tr("Click to assign Spell ID %s to this creature in the Bestiary."), row.rawID), 1, 1, 1, true)

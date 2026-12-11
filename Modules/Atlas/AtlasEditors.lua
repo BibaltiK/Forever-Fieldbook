@@ -10,8 +10,8 @@ function ns.InstallAtlasEditors(c)
         p.mapID=U.Field(p,Tr("Map ID (optional)"),x,y,140,10)
         p.zone=U.Field(p,Tr("Observed zone label"),x+160,y,width-160,160)
         p.subzone=U.Field(p,Tr("Subzone (optional)"),x,y-59,width-260,160)
-        p.x=U.Field(p,"X: 0–100",x+width-240,y-59,105,16)
-        p.y=U.Field(p,"Y: 0–100",x+width-115,y-59,105,16)
+        p.x=U.Field(p,Tr("X: 0–100"),x+width-240,y-59,105,16)
+        p.y=U.Field(p,Tr("Y: 0–100"),x+width-115,y-59,105,16)
     end
     local function fillLocation(p,d)
         for _,k in ipairs({"mapID","zone","subzone"}) do p[k]:SetText(d[k] or "") end
@@ -185,7 +185,7 @@ function ns.InstallAtlasEditors(c)
                 for _,control in ipairs({self.accessLabel,self.accessScroll,self.interior,self.interiorMapID,self.caveHint}) do control:SetShown(not self.expedition) end
                 self.interior.fieldLabel:SetShown(not self.expedition);self.interiorMapID.fieldLabel:SetShown(not self.expedition)
                 self.source:SetText(self.expedition and Tr("Use Save & connections to link places, routes, creatures and gathering discoveries.")
-                    or Tr("Knowledge source: ")..((d.provenance and d.provenance.kind) or "recorded")..Tr(". Saving a location never marks it explored."))
+                    or Tr("Knowledge source: ")..Tr((d.provenance and d.provenance.kind) or "recorded")..Tr(". Saving a location never marks it explored."))
                 if d.entrance then
                     local e=d.evidence
                     self.locationHint:SetText(Tr("Exterior position only. Map and observed area labels belong to the evidence. Grey ticks are suggestions; choose a category and Save to confirm it in gold."))
@@ -291,8 +291,8 @@ function ns.InstallAtlasEditors(c)
                     end
                 end)
                 row:SetHeight(38);row:SetNormalFontObject(textFont("GameFontHighlightSmall"))
-                row.up=U.Button(p,"Up",573,y,64,function() local d=j:Get(p.id);if j:MoveStop(d,row.index,row.index-1) then j:Save(d,p.id);p:Render();c:Refresh() end end)
-                row.down=U.Button(p,"Down",644,y,74,function() local d=j:Get(p.id);if j:MoveStop(d,row.index,row.index+1) then j:Save(d,p.id);p:Render();c:Refresh() end end)
+                row.up=U.Button(p,Tr("Up"),573,y,64,function() local d=j:Get(p.id);if j:MoveStop(d,row.index,row.index-1) then j:Save(d,p.id);p:Render();c:Refresh() end end)
+                row.down=U.Button(p,Tr("Down"),644,y,74,function() local d=j:Get(p.id);if j:MoveStop(d,row.index,row.index+1) then j:Save(d,p.id);p:Render();c:Refresh() end end)
                 row.remove=U.Button(p,Tr("Remove"),726,y,124,function() local d=j:Get(p.id);table.remove(d.stops,row.index);j:Save(d,p.id);p:Render();c:Refresh() end)
                 p.rows[i]=row
             end

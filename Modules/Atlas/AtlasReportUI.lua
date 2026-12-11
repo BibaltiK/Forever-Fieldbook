@@ -26,7 +26,7 @@ function ns.InstallAtlasReportUI(c)
             for id,on in pairs(d.records) do if on~=true then d.records[id]=nil end end
             for id,on in pairs(d.notes) do if on~=true or not d.records[id] then d.notes[id]=nil end end
             d.expeditions=type(d.expeditions)=="table" and d.expeditions or {}
-            d.region=type(d.region)=="table" and d.region or {kind="selection",name="Selected discoveries"}
+            d.region=type(d.region)=="table" and d.region or {kind="selection",name=Tr("Selected discoveries")}
             p.titleEdit=U.Field(p,Tr("Report title"),24,-56,480,160);p.titleEdit:SetText(d.title or "")
             p.region=U.Field(p,Tr("Region / selection name"),525,-56,330,160);p.region:SetText(d.region.name or "")
             p.titleEdit:SetScript("OnTextChanged",function() d.title=p.titleEdit:GetText() end)

@@ -7,8 +7,13 @@ for _,key in ipairs({"Public","Read","Text","Safe","Number","Integer","Array","C
 T.ICON="Interface\\Icons\\INV_Box_03"
 T.WORLD_ICON="Interface\\Icons\\INV_Box_01"
 T.VISION=Tr("Record discovered chests, locked containers and salvage opportunities. Distinguish sightings from opened finds, with locations, observed contents and personal notes.")
-T.contexts={world=Tr("World find"),acquired="Acquired",opened=Tr("Contents inspected"),carried=Tr("Observed carried")}
+T.contexts={world=Tr("World find"),acquired=Tr("Acquired"),opened=Tr("Contents inspected"),carried=Tr("Observed carried")}
 T.captures={missing=Tr("Contents not recorded"),partial=Tr("Partial contents capture"),full=Tr("Full contents capture (player assertion)")}
+-- Stored kinds and forms stay English identifiers; these label them for display.
+T.forms={world=Tr("World find"),portable=Tr("Portable container")}
+T.categories={container=Tr("Container"),find=Tr("Recoverable find"),salvage=Tr("Salvage")}
+function T.FormLabel(id) return T.forms[id] or id end
+function T.CategoryLabel(id) return T.categories[id] or id end
 function T.Name(v) if T.Text(v,160) and not v:find('%c') then return v end end
 function T.Key(a,b) return #a..":"..a..#b..":"..b end
 function T.Player()
@@ -52,7 +57,7 @@ function T.LocationText(p)
 end
 function T.Outcome(v)
     local out={T.contexts[v.context]}
-    if v.facts.sighted and v.context=="world" then out[#out+1]="Sighted" end
+    if v.facts.sighted and v.context=="world" then out[#out+1]=Tr("Sighted") end
     if v.facts.attempted then out[#out+1]=Tr("Access attempted") end
     if v.facts.inspected and v.context~="opened" then out[#out+1]=Tr("Contents inspected") end
     if v.result~="" then out[#out+1]=v.result end
