@@ -164,8 +164,11 @@ translations are excluded. No missing archive text is filled from Spoken.
 
 The title's Play/Stop control follows the selected page; the overview uses the
 first matching preserved page. It hides for unavailable recordings, discovery
-locks, disabled parts and Location view. Before playback it rechecks
-`CompendiumHas(book)` and `HasAudio(page)`, then calls
+locks, disabled parts and Location view. Before playback it rechecks the
+Readables tab, the book's discovery (`IsBookFound(book)`, or Spoken's
+Unlock Unfound Readables setting) and `HasAudio(page)`. Spoken's Compendium
+index is not consulted, because it omits books that exist only in a language
+pack; the discovery lock still applies to them. It then calls
 `PlayFrom(page, true, true)` so archive playback is deliberate browsing and does
 not mark the book found/read. Spoken's whole-book option can narrate later pages,
 including pages absent from the archive. Stop removes only that book's narration.

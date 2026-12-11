@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.60.1-0.2.0 - Unreleased
+## v1.60.1-0.2.1 - Unreleased
 
 Imports from two older addons into Fieldbook. Every import is a one-time action per storage (account-wide or character-specific, as chosen under Options > Data), starts with a preview that writes nothing, and is reverted completely if any record is refused. The source saved variables are only read, never written.
 
@@ -16,6 +16,7 @@ Imports from two older addons into Fieldbook. Every import is a one-time action 
 - `SavedVariablesOptional` declarations for `LoreverDB`, `WFDiaryChar` and `WFDiaryDB`, so the saved data is readable when the source addon is disabled (after one login with it enabled).
 - Test runner: `test_fieldbook_tabs.py` is excluded from the run until it is fixed (known failure, ToDo).
 - German translations for all new messages; one duplicate translation key was removed.
+- Lorekeeper's Chronicle can play Spoken narration for writings that exist only in a Spoken language pack. Spoken's Compendium index omits those books, which hid the Play button. The check now uses Spoken's discovery state (found, or Unlock Unfound Readables) and the Readables tab, as before, without the index.
 
 ---
 

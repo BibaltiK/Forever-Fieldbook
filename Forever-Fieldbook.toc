@@ -3,7 +3,7 @@
 ## IconTexture: Interface\Icons\INV_Misc_Book_02
 ## Notes: A personal monster journal for World of Warcraft.
 ## Author: Spinkler
-## Version: 1.60.1-0.2.0
+## Version: 1.60.1-0.2.1
 ## OptionalDeps: ShardSource
 ## SavedVariablesPerCharacter: ForeverFieldbookDB, ForeverFieldbookGatheringDB, ForeverFieldbookAtlasDB, ForeverFieldbookAnglingDB, ForeverFieldbookLedgerDB, ForeverFieldbookTreasureDB, ForeverFieldbookLoreDB, ForeverFieldbookAnnalsDB
 ## SavedVariables: ForeverFieldbookAccountDB, ForeverFieldbookBackupDB

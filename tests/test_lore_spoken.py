@@ -5,7 +5,9 @@ from test_lore_ui import new_lore_ui
 
 
 SPOKEN = r'''
-    compatible=true;partOn=true;unlocked=true;audio=true;narrating=false
+    compatible=true;partOn=true;unlocked=true;audio=true;narrating=false;tab=true
+    SpokenCompendium={Tab=function(_,id) assert(id=='readables');if tab then return {} end end}
+    SpokenReadablesSettings={unlockUnfound=false}
     checksums={['Recorded first page']=101,['Recorded third page']=103,
         ['Aufgezeichnete Seite']=201,['<HTML>Recorded first page</HTML>']=999}
     corpus={index={['Observed title']={[1]={[101]=11},[3]={[103]=13}}},
@@ -20,7 +22,7 @@ SPOKEN = r'''
         PackLanguage=function(_,pack) return pack.language end,
         GetClientLanguage=function() return 'enUS' end,
         PlaceOf=function(_,id) if id==11 or id==13 then return 10 end end,
-        CompendiumHas=function(_,book) assert(book==10);return unlocked end,
+        IsBookFound=function(_,book) assert(book==10);return unlocked end,
         HasAudio=function(_,id) assert(id==11 or id==13);return audio end,
         IsPartOn=function() return partOn end,
         IsNarrating=function(_,book) assert(book==10);return narrating end,
@@ -90,7 +92,11 @@ class LoreSpokenTests(unittest.TestCase):
         self.lua.execute('''
             local e=recorded();local target=c.spokenTarget
             unlocked=false;click(m.spoken);assert(not played and not m.spoken:IsShown())
+            SpokenReadablesSettings.unlockUnfound=true;tick();assert(m.spoken:IsShown())
+            SpokenReadablesSettings.unlockUnfound=false;tick();assert(not m.spoken:IsShown())
             unlocked=true;tick();assert(m.spoken:IsShown())
+            tab=false;tick();assert(not m.spoken:IsShown())
+            tab=true;tick();assert(m.spoken:IsShown())
             partOn=false;tick();assert(not m.spoken:IsShown())
             partOn=true;audio=false;tick();assert(not m.spoken:IsShown())
             audio=true;tick();assert(m.spoken:IsShown())
