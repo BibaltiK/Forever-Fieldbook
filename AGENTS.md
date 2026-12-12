@@ -403,7 +403,9 @@ and remaining checks. This confirmation does not authorize an automatic 1.0
 transition; the operator must explicitly decide. Earlier versions may be stable Releases.
 The operator designated sharing as 0.9.0, section navigation as 0.10.0 and Herbs & Minerals as
 0.11.0, Traveller’s Atlas as 0.12.0, Angler’s Almanac as 0.13.0, Merchant’s Ledger as 0.14.0,
-Treasure Journal as 0.15.0, and Lorekeeper's Chronicle as 0.16.0.
+Treasure Journal as 0.15.0, and Lorekeeper's Chronicle as 0.16.0. The Item Compendium is
+recorded as 0.3.0 in the release version `1.60.1-0.3.0`, kept by the operator's decision
+rather than the sequence above.
 Recommend subsequent patch or minor versions by accumulated scope under Version
 consistency; apply version changes only when authorized.
 
