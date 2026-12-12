@@ -3,7 +3,7 @@ local Tr = ns.Tr
 
 ns.TrackingSections = {{"bestiary","Bestiary"},{"gathering","Gatherer's Compendium"},
     {"atlas","Traveller's Atlas"},{"angling","Angler's Almanac"},{"ledger","Merchant's Ledger"},
-    {"treasure","Treasure Journal"},{"lore","Lorekeeper's Chronicle"}}
+    {"treasure","Treasure Journal"},{"lore","Lorekeeper's Chronicle"},{"items","Item Compendium"}}
 function ns.GetSectionAccountTracking(db,section)
     local choices=db.accountTrackingSections
     if type(choices)=="table" and type(choices[section])=="boolean" then return choices[section] end
@@ -939,6 +939,7 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
             if trackingDB.bestiary.deletedEntries then trackingDB.bestiary.deletedEntries[id]=nil end
             deletedSelections[id]=nil
         end
+        local existed = self.entries[id] ~= nil
         local entry = self.entries[id]
         if not entry then
             entry = { id = id, category = "Unclassified", abilities = {}, damage = {}, locations = {}, offenses = {}, resistances = {}, immunities = {}, behaviours = {}, kills = 0, confirmed = false }
@@ -972,7 +973,7 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
             end
         end
         if not wasNamed and self:GetCreatureName(id) and restoreObservations then restoreObservations(self, id) end
-        return entry, discovered
+        return entry, discovered, existed
     end
     function journal:ExistingUnitEntry(unit)
         local ok,id=pcall(identify,unit)
@@ -1114,11 +1115,11 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
                 self:Touch()
             end
             self:ObserveTameability(unit)
-            local _,discovered=self:Ensure(id, false, nil, observation)
+            local _,discovered,existed=self:Ensure(id, false, nil, observation)
             observation.entryAnnouncement=not wasPersonal
             local zone=prototypeObservation(self,entry,unit,liveGUID,observation)
             recordDiscovery(self, self.entries[id], level, zone, observation)
-            if not wasPersonal and onEntryAdded then onEntryAdded(entry,discovered,observation,creditFor(id).discovered) end
+            if not wasPersonal and onEntryAdded then onEntryAdded(entry,discovered,observation,creditFor(id).discovered,existed) end
             return id
         end
         local name = creatureName(read(UnitName, unit))
@@ -1127,7 +1128,7 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
         local wasNamed = self.entries[id] and creatureName(self.entries[id].name)
         local wasPersonal = self.entries[id] and self.entries[id].personalEncountered
         local unclassified = not self.entries[id] or self.entries[id].category == "Unclassified"
-        local entry, discovered = self:Ensure(id, false, name, observation)
+        local entry, discovered, existed = self:Ensure(id, false, name, observation)
         if not entry then return end
         self:MarkFactionAffiliation(id, affiliation, questObjective)
         observation.entryAnnouncement=not wasNamed or not wasPersonal
@@ -1167,7 +1168,7 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
         if unclassified and entry.category == "Critter" and self:GetLockNewCritters() then
             self:SetEntryConfirmed(id,true,true)
         end
-        if (not wasNamed or not wasPersonal) and onEntryAdded then onEntryAdded(entry, discovered, observation, creditFor(id).discovered) end
+        if (not wasNamed or not wasPersonal) and onEntryAdded then onEntryAdded(entry, discovered, observation, creditFor(id).discovered, existed) end
         if changed then self:Touch() end
         return id
     end
@@ -1495,16 +1496,16 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
         if not number(id) or not creatureName(name) then return false end
         local wasNamed = self:GetCreatureName(id)
         local wasPersonal = self.entries[id] and self.entries[id].personalEncountered
-        local entry, discovered = self:Ensure(id, false, name)
+        local entry, discovered, existed = self:Ensure(id, false, name)
         if not entry or (wasNamed and wasPersonal) then return false end
-        if onEntryAdded then onEntryAdded(entry, discovered, nil, creditFor(id).discovered) end
+        if onEntryAdded then onEntryAdded(entry, discovered, nil, creditFor(id).discovered, existed) end
         return true
     end
     function journal:Offer(id, name, origin, spellID, observedCreatureName)
         name = clean(name, 100)
         if not name or name:lower() == "attack" then return end
         local wasNamed = self:GetCreatureName(id)
-        local entry, discovered = self:Ensure(id, false, observedCreatureName)
+        local entry, discovered, existed = self:Ensure(id, false, observedCreatureName)
         if not entry or entry.confirmed then return end
         local knownByID = false
         if number(spellID) then
@@ -1523,7 +1524,7 @@ function ns.CreateBestiaryJournal(db, identify, trackingDB)
             entry.abilities[name].spellID = spellID
             self:Touch()
         end
-        if not wasNamed and onEntryAdded then onEntryAdded(entry, discovered, nil, creditFor(id).discovered) end
+        if not wasNamed and onEntryAdded then onEntryAdded(entry, discovered, nil, creditFor(id).discovered, existed) end
         return true
     end
     function journal:SetEntryConfirmed(id, confirmed, automatic)

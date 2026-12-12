@@ -1,4 +1,4 @@
-# Forever Fieldbook 1.60.1-0.2.1 (Pre-1.0)
+# Forever Fieldbook 1.60.1-0.3.0 (Pre-1.0)
 
 Bestiary Options includes a master FFB tooltip switch (on by default) and separate
 spell observation/ID chat feedback (off by default). Player debuffs and Loss of

@@ -195,7 +195,10 @@ function ns.ReportTrackingTransition(settings, say)
     for _,section in ipairs(ns.TrackingSections) do
         local key=section[1];local on=ns.GetSectionAccountTracking(settings,key)
         selected[key]=on
-        local prior=settings.accountTrackingSectionsActive and settings.accountTrackingSectionsActive[key]
+        local recorded=settings.accountTrackingSectionsActive
+        local prior=recorded and recorded[key]
+        -- A journal added after the last recorded scope starts without a change.
+        if prior==nil and recorded then prior=on end
         if prior==nil then prior=settings.accountTrackingActive end
         if type(prior)=="boolean" and prior~=on then changed=true end
         local list=on and shared or personal;list[#list+1]=section[2]
@@ -203,7 +206,7 @@ function ns.ReportTrackingTransition(settings, say)
     enabled=#shared>0
     local imported, deferred = {}, {}
     for _,section in ipairs({{"bestiary","Bestiary"},{"gathering","Gatherer's Compendium"},{"atlas","Traveller’s Atlas"},
-        {"angling","Angler’s Almanac"},{"ledger","Merchant’s Ledger"},{"treasure","Treasure Journal"},{"lore","Lorekeeper's Chronicle"}}) do
+        {"angling","Angler’s Almanac"},{"ledger","Merchant’s Ledger"},{"treasure","Treasure Journal"},{"lore","Lorekeeper's Chronicle"},{"items","Item Compendium"}}) do
         local result = trackingResult and trackingResult[section[1]]
         if result == "imported" then imported[#imported+1] = section[2]
         elseif result == "deferred" then deferred[#deferred+1] = section[2] end

@@ -197,6 +197,7 @@ function ns.CreateTreasureJournal(saved)
         if method=="observed" or not v.timeUnknown then encounter.origin.at=encounter.recordedAt end
         self.encounters[encounter.id]=encounter;db.encounters[encounter.id]=encounter
         if ns.RecordFieldbookDiscovery then ns.RecordFieldbookDiscovery("treasure",e,self) end
+        if ns.ItemsRecordContents then ns.ItemsRecordContents(e,encounter) end
         self:Changed(e.id);return e,encounter
     end
     function j:History(id)

@@ -1467,7 +1467,7 @@ function ns.CreateLedgerBook(journal,tracking,shell,eventJournal)
             if context and context.zone then c:Reset(context.zone) else c:Refresh() end
             c:RefreshCashFlow();c.main.details:SetVerticalScroll(state.detailScroll or 0)
         end})
-    journal.onContactDiscovered=function(entry)
+    journal.onContactDiscovered=function(entry,updated)
         if eventJournal and eventJournal:GetCreatureAnnouncement() and DEFAULT_CHAT_FRAME then
             local role=entry.roles.trainer and Tr("Trainer") or entry.roles.merchant and Tr("Merchant")
             if not role then
@@ -1475,7 +1475,7 @@ function ns.CreateLedgerBook(journal,tracking,shell,eventJournal)
                     if entry.roles[key] then role=key=="repair" and Tr("Repairer") or L.roles[key];break end
                 end
             end
-            DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffFFB:|r |cffffd100["..Tr("New discovery!").."]|r |cff80d0ff"..shell.sections.merchants.definition.title..":|r |cffffffff"..
+            DEFAULT_CHAT_FRAME:AddMessage("|cff80d0ffFFB:|r |cffffd100["..Tr(updated and "Entry updated" or "New discovery!").."]|r |cff80d0ff"..shell.sections.merchants.definition.title..":|r |cffffffff"..
                 L.Safe(entry.name).."|r |cff999999("..(role or Tr("Contact"))..")|r")
         end
     end

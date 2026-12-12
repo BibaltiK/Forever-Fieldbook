@@ -17,7 +17,7 @@ from kill_test_harness import new_client
 from test_player_names_preservation import full_client
 
 
-IDS = ['bestiary', 'gathering', 'atlas', 'annals', 'merchants', 'treasure', 'angling', 'lore']
+IDS = ['bestiary', 'gathering', 'atlas', 'annals', 'merchants', 'treasure', 'angling', 'lore', 'items']
 
 
 def visibility_client(module, factory):

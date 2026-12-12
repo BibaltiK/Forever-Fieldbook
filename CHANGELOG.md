@@ -1,5 +1,28 @@
 # Changelog
 
+## v1.60.1-0.3.0 - Unreleased
+
+Adds the Item Compendium, a personal record of items you have found, looted or seen offered by merchants. It starts from the Bestiary loot you already have and fills in as you play.
+
+- New **Item Compendium** section, placed after the other journals. Each entry lists its total finds and observed quantities, plus its sources with separate counters: creature drops, pickpocketing (counted separately), containers recorded by the Treasure Journal, and merchant offers from the Merchant's Ledger (listed as where an item is sold; not counted as finds). Gatherer nodes and fishing are not included.
+- Facts are read from the game when available and shown as "not observed" otherwise: quest item status (from the item class), the profession (from the item subclass), and recipe product and reagents (from the recipe schematic or the recipe tooltip item links). Nothing is guessed from names.
+- Recipes known on the character are read from an open profession window (`/fieldbook items`, or automatically when a profession window opens). Each recipe is read once. Their products and reagents get "made by recipe" and "needed for recipe" relations, shown in the compendium and in item tooltips, even before those items are found. The list hides entries without finds by default; the filter "Include recipe-only items" shows them.
+- One-time imports for existing characters: quest rewards from the Adventurer's Annals history, bag contents and bank contents (the bank only after it has been opened once). They run automatically after login or with `/fieldbook items`, report in chat, and never repeat for the same character.
+- Quest items that a quest giver hands over are recorded when they appear in the bags. Quest reward items that the Annals already recorded are not counted twice.
+- Item tooltips (anywhere in the client) show total finds, pickpocket finds, category and recipe relations when the item is in the compendium. The tooltip uses the client's tooltip data processor.
+- Performance: the list refreshes once per batch of changes, and the search waits briefly after typing; the list is reused until the data or a filter changes.
+- Safe start: if the compendium fails to start, the error is reported in chat and the minimap button and other journals still load.
+- `/fieldbook items recipe <itemID>` prints a recipe tooltip's lines and how the parser reads them, for checking recipe data on the client.
+- The character's existing Bestiary drops and pickpocket loot are imported once into the compendium. Later Bestiary resets do not affect it.
+- Options > Data includes an "Item Compendium" account-wide toggle, like the other journals; it inherits the global preference until set.
+- Whole-Fieldbook backups include the new `ForeverFieldbookItemsDB` store (ten snapshot roots), and older backups without it remain restorable.
+- Quest rewards are recorded at turn-in: guaranteed rewards always, the chosen reward when the reward choice was observed (shared with the Adventurer's Annals reward capture). Quest rewards count as finds under the source "Quest reward".
+- Filter button: source, quest items only, recipes only, and sort order (name, newest first, most finds, most items). The list is narrower so its scrollbar no longer covers the detail panel.
+- Hovering any item in the client shows its total finds, pickpocket finds, category (quest item, recipe profession, item class) when recorded.
+- Bestiary and Merchant's Ledger show "Entry updated" instead of "New discovery!" when an existing entry gains new observations.
+- German translations for the section, its help and its messages.
+- Version: `1.60.1-0.3.0` (minor: new section and storage). Not yet published.
+
 ## v1.60.1-0.2.1 - Unreleased
 
 Imports from two older addons into Fieldbook. Every import is a one-time action per storage (account-wide or character-specific, as chosen under Options > Data), starts with a preview that writes nothing, and is reverted completely if any record is refused. The source saved variables are only read, never written.
@@ -18,6 +41,7 @@ Imports from two older addons into Fieldbook. Every import is a one-time action 
 - German translations for all new messages; one duplicate translation key was removed.
 - Removed leftover names from earlier renames. The German help and options headers read "FOREVER FIELDBOOK". The chat prefix, Chronicle tooltip hints and tooltip switch use "FFB" instead of "AFB". The internal file is `ForeverFieldbook.lua`, and the blocked-actions command is `/ffbblocked`. Keybinding names are now `FOREVERFIELDBOOK_*`, so existing key bindings for Fieldbook actions must be set again after updating. Report, backup and sharing format identifiers (`AFB1`, `AFBWB1`, `AFB-LORE` and similar, and the `AFBShare` addon-message prefix) are unchanged, so existing reports and backups still import.
 - German display text completed for the Treasure Journal (categories, forms, captures, editor menus), Atlas categories and knowledge sources, Angler's Almanac event kinds, Bestiary announcements and spell-ID tooltips, Lorekeeper's Chronicle prefix, types and import messages, Merchant's Ledger counterparties, and Sharing transfer messages, and the Bestiary option labels and keybinding names (Options > Keybindings) that were still English. Stored identifiers stay English; only their display is translated.
+- Bestiary chat messages say "Aktualisiert" (Updated) for an existing creature entry that gains its first credit on this character, instead of "Neue Entdeckung!" (New discovery!). "New discovery!" now appears only for entries created in that action. Merchant's Ledger contacts (merchants, trainers, flight masters and other services) use the same wording: an existing contact seen by you for the first time is announced as "Aktualisiert".
 - Lorekeeper's Chronicle can play Spoken narration for writings that exist only in a Spoken language pack. Spoken's Compendium index omits those books, which hid the Play button. The check now uses Spoken's discovery state (found, or Unlock Unfound Readables) and the Readables tab, as before, without the index.
 
 ---

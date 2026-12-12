@@ -162,6 +162,7 @@ ns.Locale:Register("deDE", {
     ["Enter the plain in-game buff name."]="Gib den Buff-Namen so ein, wie er im Spiel steht (ohne Sonderzeichen).",
     ["Entry observed"]="Eintrag beobachtet",
     ["Entry restored"]="Eintrag wiederhergestellt",
+    ["Entry updated"]="Aktualisiert",
     ["Epic"]="Episch",
     ["Every page begins with an encounter or an accepted report.\n\nSelect an entry from the index to review your notes."]="Jede Seite beginnt mit einer Begegnung oder einem angenommenen Bericht.\n\nWähle im Index einen Eintrag, um deine Notizen zu prüfen.",
     ["Expected from creature type; not verified for this creature in Forever. Uncheck to override."]="Aus dem Kreaturentyp erwartet; in Forever für diese Kreatur nicht bestätigt. Abwählen, um zu überschreiben.",

@@ -3,9 +3,9 @@
 ## IconTexture: Interface\Icons\INV_Misc_Book_02
 ## Notes: A personal monster journal for World of Warcraft.
 ## Author: Spinkler
-## Version: 1.60.1-0.2.1
+## Version: 1.60.1-0.3.0
 ## OptionalDeps: ShardSource
-## SavedVariablesPerCharacter: ForeverFieldbookDB, ForeverFieldbookGatheringDB, ForeverFieldbookAtlasDB, ForeverFieldbookAnglingDB, ForeverFieldbookLedgerDB, ForeverFieldbookTreasureDB, ForeverFieldbookLoreDB, ForeverFieldbookAnnalsDB
+## SavedVariablesPerCharacter: ForeverFieldbookDB, ForeverFieldbookGatheringDB, ForeverFieldbookAtlasDB, ForeverFieldbookAnglingDB, ForeverFieldbookLedgerDB, ForeverFieldbookTreasureDB, ForeverFieldbookLoreDB, ForeverFieldbookAnnalsDB, ForeverFieldbookItemsDB
 ## SavedVariables: ForeverFieldbookAccountDB, ForeverFieldbookBackupDB
 ## SavedVariablesOptional: LoreverDB, WFDiaryChar, WFDiaryDB
 
@@ -21,6 +21,7 @@ Locales\deDE\TextAtlas.lua
 Locales\deDE\TextTreasure.lua
 Locales\deDE\TextLore.lua
 Locales\deDE\TextAnnals.lua
+Locales\deDE\TextItems.lua
 Shared\Core\Util.lua
 Shared\Core\Identity.lua
 Shared\Core\Modules.lua
@@ -133,6 +134,10 @@ Modules\Annals\AnnalsMap.lua
 Modules\Annals\AnnalsBook.lua
 Modules\Annals\AnnalsIntegration.lua
 Modules\Annals\Annals.lua
+Modules\Items\ItemsJournal.lua
+Modules\Items\ItemsTracking.lua
+Modules\Items\ItemsBook.lua
+Modules\Items\Items.lua
 FieldbookSections.lua
 Modules\Bestiary\BestiaryPages.lua
 FieldbookSettings.lua

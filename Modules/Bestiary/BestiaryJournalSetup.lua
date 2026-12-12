@@ -56,10 +56,11 @@ function W.Wire(journal, env)
                 or (observation and discoveryTitles[observation.kind])
             if title then env.announce(entry, title, amount, observation, killTitles[reason] ~= nil,journal:GetPointAnnouncements()) end
         end)
-        journal:SetEntryAddedCallback(function(entry, discovered, observation, previouslyCredited)
+        journal:SetEntryAddedCallback(function(entry, discovered, observation, previouslyCredited, existed)
             if ns.RecordFieldbookDiscovery then ns.RecordFieldbookDiscovery("bestiary",entry,journal) end
             local chatEnabled=journal:GetCreatureAnnouncement()
-            local title=discovered and "New discovery!" or (previouslyCredited and "Entry restored" or "Entry observed")
+            local title=discovered and (existed and "Entry updated" or "New discovery!")
+                or (previouslyCredited and "Entry restored" or "Entry observed")
             env.announce(entry,title,nil,observation,false,chatEnabled)
         end)
         journal:SetDiscoveryRecordedCallback(function(entry, observation)

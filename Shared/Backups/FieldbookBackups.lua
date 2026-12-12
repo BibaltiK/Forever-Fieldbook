@@ -8,7 +8,7 @@ local B={VERSION=1,MAX_BYTES=256*1024*1024,MAX_NODES=4000000,MAX_DEPTH=64,
 ns.FieldbookBackups=B
 B.roots={"ForeverFieldbookDB","ForeverFieldbookAccountDB","ForeverFieldbookGatheringDB",
     "ForeverFieldbookAtlasDB","ForeverFieldbookAnglingDB","ForeverFieldbookLedgerDB",
-    "ForeverFieldbookTreasureDB","ForeverFieldbookLoreDB","ForeverFieldbookAnnalsDB"}
+    "ForeverFieldbookTreasureDB","ForeverFieldbookLoreDB","ForeverFieldbookAnnalsDB","ForeverFieldbookItemsDB"}
 -- Stage deletion; live observers retain old tables until a fresh namespace.
 function B.StageFullReset()
     if ns.InitializationBlocked or not ns.HoldForFieldbookRestore then return false end
@@ -31,7 +31,7 @@ function B.ApplyFullReset()
     ForeverFieldbookBackupDB=nil
     return true
 end
-local sections={gathering=3,atlas=4,angling=5,ledger=6,treasure=7,lore=8}
+local sections={gathering=3,atlas=4,angling=5,ledger=6,treasure=7,lore=8,items=10}
 local rootSet={};for _,name in ipairs(B.roots) do rootSet[name]=true end
 local function public(v) return not (issecretvalue and issecretvalue(v)) end
 local function plain(v) return public(v) and type(v)=="table" and getmetatable(v)==nil end
@@ -213,7 +213,7 @@ local collections={
     angling={"waters","spots","pools","items","aggregates","history","sessions","recent","recentOrder","waterKeys",
         "poolKeys","itemKeys","aggregateKeys","reported","claims","reportOrigins","state","merged","hoverKeys","eventLog"},
     ledger={"contacts","state","aliases","reportKeys","references","contactAliases"},
-    treasure={"kinds","encounters","state"},lore={"entries","state","aliases"},
+    treasure={"kinds","encounters","state"},lore={"entries","state","aliases"},items={"items"},
 }
 local function tables(root,names)
     for _,name in ipairs(names) do need(root[name]==nil or plain(root[name]),"Malformed saved collection: %s.",name) end
@@ -262,6 +262,12 @@ local function section(key,value)
     end
     -- Lore/Treasure deliberately retain invalid records outside their active
     -- views. Do not feed them through report validators or discard quarantine.
+    if key=="items" then
+        for id,e in pairs(value.items or {}) do
+            need(integer(id,1,2147483647) and plain(e) and e.id==id and plain(e.sources),"Invalid items record.")
+        end
+        return
+    end
     if key=="lore" or key=="treasure" then return end
     local maps=({gathering={"entries"},atlas={"records","expeditions"},
         angling={"waters","spots","pools","items","aggregates","reported","merged","claims","reportOrigins"},ledger={"contacts"}})[key]
@@ -616,7 +622,7 @@ function B.Summary(snapshot)
     for _,spec in ipairs({{"gathering","Gatherer's Compendium",{"entries"}},{"atlas","Traveller's Atlas",{"records","expeditions"}},
         {"angling","Angler's Almanac",{"waters","pools","items","spots","merged","aggregates","reported"}},
         {"ledger","Merchant's Ledger",{"contacts"}},{"treasure","Treasure Journal",{"kinds","encounters"}},
-        {"lore","Lorekeeper's Chronicle",{"entries"}}}) do
+        {"lore","Lorekeeper's Chronicle",{"entries"}},{"items","Item Compendium",{"items"}}}) do
         local shared,personal=0,0
         for _,field in ipairs(spec[3]) do
             shared=shared+entries(store(store(account,"sections"),spec[1]),field)

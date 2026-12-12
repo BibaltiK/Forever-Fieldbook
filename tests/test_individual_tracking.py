@@ -6,7 +6,7 @@ from test_account_summaries import client
 class IndividualTrackingTests(unittest.TestCase):
     def test_each_journal_can_be_the_only_shared_or_only_personal_store(self):
         for default in ('true', 'false'):
-            for section in ('bestiary', 'gathering', 'atlas', 'angling', 'ledger', 'treasure', 'lore'):
+            for section in ('bestiary', 'gathering', 'atlas', 'angling', 'ledger', 'treasure', 'lore', 'items'):
                 with self.subTest(default=default, section=section):
                     other = 'false' if default == 'true' else 'true'
                     lua = client('{version=1,accountWideTracking=' + default +
@@ -17,7 +17,7 @@ class IndividualTrackingTests(unittest.TestCase):
                         assert(db.accountTrackingKey)
                         local personal={gathering=ForeverFieldbookGatheringDB,atlas=ForeverFieldbookAtlasDB,
                             angling=ForeverFieldbookAnglingDB,ledger=ForeverFieldbookLedgerDB,
-                            treasure=ForeverFieldbookTreasureDB,lore=ForeverFieldbookLoreDB}
+                            treasure=ForeverFieldbookTreasureDB,lore=ForeverFieldbookLoreDB,items=ForeverFieldbookItemsDB}
                         for _,section in ipairs(ns.TrackingSections) do
                             local key=section[1];local on=ns.GetSectionAccountTracking(db,key)
                             if key=='bestiary' then

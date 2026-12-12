@@ -1955,7 +1955,7 @@ class AnnalsTests(unittest.TestCase):
     def test_full_toc_ui_navigation_and_link_resolution(self):
         l=full_client()
         l.execute('''
-            local c=ns.AnnalsController;assert(c and #c.shell.order==8)
+            local c=ns.AnnalsController;assert(c and #c.shell.order==9)
             c.shell:ShowSection('annals');assert(c.main)
             assert(c.main.slider.track,'journey slider needs an opaque track')
             local color=c.main.slider.track.colorTexture

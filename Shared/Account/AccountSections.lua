@@ -384,7 +384,7 @@ local function mergeTreasure(target,source,key)
     for field,value in pairs(source) do if target[field]==nil then target[field]=copy(value) end end
 end
 local mergers={gathering=mergeGathering,atlas=mergeAtlas,angling=mergeAngling,ledger=mergeLedger,
-    lore=mergeLore,treasure=mergeTreasure}
+    lore=mergeLore,treasure=mergeTreasure,items=function(target,source) ns.Items.Merge(target,source) end}
 local settings
 ns.ActiveSectionStores={}
 function ns.InitializeSectionTracking(value)
@@ -539,6 +539,7 @@ function ns.SelectSectionStorage(section,personal)
     end
     local account=ForeverFieldbookAccountDB
     local supported=section=="lore" and ns.Lore.SupportsStore or section=="treasure" and ns.Treasure.SupportsStore
+        or section=="items" and ns.Items.SupportsStore
         or section=="atlas" and ns.AtlasEntrances and ns.AtlasEntrances.SupportsStore
     local prior=account.sections and account.sections[section]
     if supported and (not supported(personal) or (prior~=nil and not supported(prior))) then

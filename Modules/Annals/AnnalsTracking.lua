@@ -715,6 +715,7 @@ function ns.CreateAnnalsTracking(j,shell)
             local s=reward and reward.questID==id and at-reward.at<=600 and A.Copy(reward) or nil
             db.pending[id]={kind='completed',at=at,title=text or (s and s.title),location=loc,snapshot=s,
                 xp=A.Int(xp,0,2147483647) and xp or nil,money=A.Int(money,0,2147483647) and money or nil,token=s and s.token,sequence=j:Sequence()}
+            if s and ns.ItemsRecordQuestReward then ns.ItemsRecordQuestReward(id,text or s.title,s) end
             later(0.2,function() t:Flush(id) end)
         end
     end

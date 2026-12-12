@@ -41,7 +41,7 @@ class AccountSummaryTests(unittest.TestCase):
             local personal=literal(ForeverFieldbookDB.bestiary)
             j:SetAccountWideTracking(true);assert(not summary(),'option is pending until reload')
             boot();local text=assert(summary())
-            assert(text:find("One-time import completed for: Bestiary, Gatherer's Compendium, Traveller’s Atlas, Angler’s Almanac, Merchant’s Ledger, Treasure Journal, Lorekeeper's Chronicle.",1,true),text)
+            assert(text:find("One-time import completed for: Bestiary, Gatherer's Compendium, Traveller’s Atlas, Angler’s Almanac, Merchant’s Ledger, Treasure Journal, Lorekeeper's Chronicle, Item Compendium.",1,true),text)
             assert(text:find('Original character journals retained separately.',1,true))
             assert(text:find('not continuously synchronized',1,true))
             assert(literal(ForeverFieldbookDB.bestiary)==personal)
@@ -85,7 +85,7 @@ class AccountSummaryTests(unittest.TestCase):
                 lua.execute(r'''
                     local original=ForeverFieldbookLoreDB;local before=literal(original)
                     boot();local text=assert(summary())
-                    assert(text:find("One-time import completed for: Bestiary, Gatherer's Compendium, Traveller’s Atlas, Angler’s Almanac, Merchant’s Ledger, Treasure Journal.",1,true))
+                    assert(text:find("One-time import completed for: Bestiary, Gatherer's Compendium, Traveller’s Atlas, Angler’s Almanac, Merchant’s Ledger, Treasure Journal, Item Compendium.",1,true))
                     assert(text:find("Migration deferred for: Lorekeeper's Chronicle; saved data preserved.",1,true))
                     assert(ForeverFieldbookLoreDB==original and literal(original)==before)
                     assert(not ForeverFieldbookAccountDB.sections.lore)

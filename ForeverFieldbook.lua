@@ -260,6 +260,17 @@ SlashCmdList.FOREVERFIELDBOOK = function(message)
         for _,line in ipairs(ns.LoreverImport.Run(command=="lorever confirm")) do say(line) end
         return
     end
+    local recipeID = command:match("^items recipe ?(%S*)$")
+    if recipeID and ns.ItemsRecipeDebug then
+        for _,line in ipairs(ns.ItemsRecipeDebug(tonumber(recipeID))) do say(line) end
+        return
+    end
+    if (command=="items" or command=="items import") and ns.ItemsRunImports then
+        local lines,hint=ns.ItemsRunImports()
+        for _,line in ipairs(lines) do say(line) end
+        if hint then say(hint) end
+        return
+    end
     if (command=="diary" or command=="diary confirm") and ns.DiaryImport then
         for _,line in ipairs(ns.DiaryImport.RunAll(command=="diary confirm")) do say(line) end
         return

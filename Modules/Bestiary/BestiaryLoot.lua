@@ -199,6 +199,7 @@ function ns.StartBestiaryLoot(journal)
                     end
                     item.quantity=item.quantity+quantity-old
                     if old==0 then item.drops=item.drops+1 end
+                    if ns.ItemsRecordDrop then ns.ItemsRecordDrop(sample.id,sample.entry.name,id,quantity-old,sample.pocket,old==0) end
                     previous.items[id]=quantity;changed=true
                 end
             end

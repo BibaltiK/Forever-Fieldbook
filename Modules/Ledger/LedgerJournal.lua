@@ -302,6 +302,7 @@ function ns.CreateLedgerJournal(saved)
             if ambiguous then return end
         end
         local newlyAdded=not e
+        local wasPersonal=e and e.personal==true
         if not e then
             e=self:New(v.name);if not e then return end
             for _,other in pairs(db.contacts) do if other~=e and other.npcID==v.npcID then e.ambiguous=true;break end end
@@ -312,7 +313,7 @@ function ns.CreateLedgerJournal(saved)
         for role in pairs(roles or {}) do if L.roles[role] then e.roles[role]=self:Origin(e,"role:"..role,at) end end
         self:Sighting(e,location,at);self:Changed(e.id)
         if ns.RecordFieldbookDiscovery then ns.RecordFieldbookDiscovery("merchants",e,self) end
-        if newlyAdded and self.onContactDiscovered then self.onContactDiscovered(e) end
+        if self.onContactDiscovered and (newlyAdded or not wasPersonal) then self.onContactDiscovered(e,not newlyAdded) end
         return e
     end
     function j:Manual(v)

@@ -457,6 +457,10 @@ function ns.CreateLedgerTracking(journal)
             complete=false;reason="Inspection changed while reading"
         end
         journal:Scan(visit,rows,complete,reason)
+        if merchant and ns.ItemsRecordVendor then
+            local contact=journal:Get(visit.contact)
+            if contact then ns.ItemsRecordVendor(contact.name,rows) end
+        end
         if merchant then for _,v in ipairs(rows) do
             if v.itemID and (not v.name or v.recipe==nil) then
                 local observationKey=v.observationKey or L.GoodKey(v)

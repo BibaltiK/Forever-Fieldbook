@@ -72,7 +72,7 @@ class AddonSettingsTests(unittest.TestCase):
             local before=capture()
             local tabs=openPage(root.name)
             for _,id in ipairs(shell.order) do assert(tabs.sectionVisibility[id]:GetChecked()==(id~='lore')) end
-            assert(#shell.order==8 and not tabs.darkMode)
+            assert(#shell.order==9 and not tabs.darkMode)
             for _,name in ipairs(root.children) do openPage(name) end
             assert(panels.General.darkMode:GetChecked() and panels.Journals.autoLockKills:GetText()=='17')
             assert(not panels.Data.trackingSections.atlas:GetChecked())
